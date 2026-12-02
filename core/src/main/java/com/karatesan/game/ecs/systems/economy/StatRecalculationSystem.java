@@ -19,8 +19,10 @@ import com.karatesan.game.debug.DebugDisplay;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
 import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
+import com.karatesan.game.ecs.components.perks.Buff;
 import com.karatesan.game.ecs.components.perks.LastStandComponent;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
+import com.karatesan.game.ecs.components.perks.RuntimeStatBuffsComponent;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
@@ -75,6 +77,7 @@ public class StatRecalculationSystem extends EntitySystem {
         ProjectileTemplateComponent tmpl = Mappers.template.get(player);
         HealthComponent hp = Mappers.health.get(player);
         LastStandComponent lastStand = Mappers.lastStand.get(player);
+        RuntimeStatBuffsComponent runtimeStats = Mappers.runtimeBuffs.get(player);
         // ── 0b. Snapshot current values if debug overlay is on ──
 
         boolean logging = DebugDisplay.isEnabled();
@@ -170,15 +173,17 @@ public class StatRecalculationSystem extends EntitySystem {
         // ── 11. Write health regen  ─────────────────────
         hp.hpRegen = pb.hpRegen + d("hpRegen");
         hp.hpRegenMultiplier = pb.hpRegenMultiplier + d("hpRegenMultiplier");
-
-        // ── 12. Write last stand ─────────────────────
-
-        if (lastStand != null && lastStand.isActive) {
-            off.damageMultiplier += lastStand.damageMultiplier;
-            off.critChance = MathUtils.clamp(lastStand.critChance + off.critChance, config.critChanceFloor,
-                config.critChanceCeiling);
-            mov.maxSpeed *= (1.0f + lastStand.moveSpeedMultiplier);
-            wpn.projectileCount += lastStand.projectileCount;
+        // ── 12. Write runtime stats ─────────────────────
+        for (Buff buff : runtimeStats.activeBuffs) {
+            DebugDisplay.logDebug(buff.stat);
+            switch (buff.stat) {
+                case "damageMultiplier" -> off.damageMultiplier += buff.value;
+                case "critChance" ->
+                    off.critChance = MathUtils.clamp(buff.value + off.critChance, config.critChanceFloor,
+                        config.critChanceCeiling);
+                case "moveSpeedMultiplier" -> mov.maxSpeed *= (1.0f + buff.value);
+                case "projectileCount" -> wpn.projectileCount += (int) buff.value;
+            }
         }
 
         //FOR DEBUG

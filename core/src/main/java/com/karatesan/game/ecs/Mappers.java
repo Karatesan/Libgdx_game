@@ -58,6 +58,8 @@ public final class Mappers {
         LifeStealComponent.class);
     public static final ComponentMapper<LastStandComponent> lastStand = ComponentMapper.getFor(
         LastStandComponent.class);
+    public static final ComponentMapper<RuntimeStatBuffsComponent> runtimeBuffs = ComponentMapper.getFor(
+        RuntimeStatBuffsComponent.class);
 
 
     // ── Weapon ──────────────────────────────────────────
@@ -71,7 +73,8 @@ public final class Mappers {
     public static final ComponentMapper<BulletComponent> bullet = ComponentMapper.getFor(BulletComponent.class);
     public static final ComponentMapper<DamagePayloadComponent> damage = ComponentMapper.getFor(
         DamagePayloadComponent.class);
-    public static final ComponentMapper<PierceStampComponent> pierce = ComponentMapper.getFor(PierceStampComponent.class);
+    public static final ComponentMapper<PierceStampComponent> pierce = ComponentMapper.getFor(
+        PierceStampComponent.class);
     public static final ComponentMapper<ProjectileDistanceTravelledComponent> distanceTravelled = ComponentMapper.getFor(
         ProjectileDistanceTravelledComponent.class);
     public static final ComponentMapper<RicochetStampComponent> ricochet = ComponentMapper.getFor(
@@ -103,15 +106,16 @@ public final class Mappers {
     public static final ComponentMapper<LevelUpComponent> levelUp = ComponentMapper.getFor(LevelUpComponent.class);
     public static final ComponentMapper<FatalDamageComponent> fatalDamage = ComponentMapper.getFor(
         FatalDamageComponent.class);
-    public static final ComponentMapper<PendingRemovalComponent> dead = ComponentMapper.getFor(PendingRemovalComponent.class);
+    public static final ComponentMapper<PendingRemovalComponent> dead = ComponentMapper.getFor(
+        PendingRemovalComponent.class);
     public static final ComponentMapper<InvincibilityComponent> invincibility = ComponentMapper.getFor(
         InvincibilityComponent.class);
     public static final ComponentMapper<StatsRecalculationFlag> recalcFlag = ComponentMapper.getFor(
         StatsRecalculationFlag.class);
     public static final ComponentMapper<PerkChoiceComponent> perkChoice = ComponentMapper.getFor(
         PerkChoiceComponent.class);
-    public static final ComponentMapper<ResolvedHitComponent> resolvedHit =
-        ComponentMapper.getFor(ResolvedHitComponent.class);
+    public static final ComponentMapper<ResolvedHitComponent> resolvedHit = ComponentMapper.getFor(
+        ResolvedHitComponent.class);
 
     // ── XP ───────────────────────────────────────────
     public static final ComponentMapper<XpComponent> xp = ComponentMapper.getFor(XpComponent.class);

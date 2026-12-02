@@ -18,7 +18,7 @@ import com.karatesan.game.ecs.systems.combat.CombatEventFinalizationSystem;
 import com.karatesan.game.ecs.systems.combat.CombatResolutionSystem;
 import com.karatesan.game.ecs.systems.feedback.FloatingCombatTextSystem;
 import com.karatesan.game.ecs.systems.combat.ProjectileAfterHitSystem;
-import com.karatesan.game.ecs.systems.perks.ConditionalBuffSystem;
+import com.karatesan.game.ecs.systems.perks.LastStandPerkSystem;
 import com.karatesan.game.ecs.systems.perks.HpRegenSystem;
 import com.karatesan.game.ecs.systems.core.*;
 import com.karatesan.game.ecs.systems.debug.DebugDisplaySystem;
@@ -102,7 +102,7 @@ public class FirstScreen implements Screen {
         engine.addSystem(new FloatingCombatTextSystem(entityFactory));
         engine.addSystem(new OnKillSystem());
         engine.addSystem(new CombatEventFinalizationSystem());
-        engine.addSystem(new ConditionalBuffSystem());
+        engine.addSystem(new LastStandPerkSystem(context));
         engine.addSystem(new MagnetSystem(context, config));
         engine.addSystem(new PickupSystem(context));
         engine.addSystem(new XpProcessingSystem(context));    // priority 5

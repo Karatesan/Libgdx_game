@@ -4,32 +4,32 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.PooledEngine;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
+import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.data.blueprints.PlayerBlueprint;
 import com.karatesan.game.data.blueprints.WeaponBlueprint;
 import com.karatesan.game.data.registry.BlueprintRegistry;
-import com.karatesan.game.debug.DebugDisplay;
+import com.karatesan.game.ecs.components.combat.ContactDamageComponent;
+import com.karatesan.game.ecs.components.combat.DamagePayloadComponent;
 import com.karatesan.game.ecs.components.combat.projectile.*;
-import com.karatesan.game.ecs.components.stats.HealthComponent;
-import com.karatesan.game.ecs.components.weapon.WeaponComponent;
-import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
-import com.karatesan.game.config.GameConfig;
-import com.karatesan.game.ecs.components.economy.*;
-import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
-import com.karatesan.game.ecs.components.render.FloatingTextComponent;
-import com.karatesan.game.ecs.components.combat.*;
 import com.karatesan.game.ecs.components.core.LifeTimeComponent;
 import com.karatesan.game.ecs.components.core.SessionComponent;
+import com.karatesan.game.ecs.components.economy.*;
+import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
+import com.karatesan.game.ecs.components.perks.RuntimeStatBuffsComponent;
 import com.karatesan.game.ecs.components.physics.HitboxComponent;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
+import com.karatesan.game.ecs.components.render.FloatingTextComponent;
 import com.karatesan.game.ecs.components.render.ShapeComponent;
 import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
+import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.stats.OffensiveStatsComponent;
 import com.karatesan.game.ecs.components.stats.UtilityStatsComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.tag.PlayerComponent;
-import com.karatesan.game.ecs.components.combat.ContactDamageComponent;
+import com.karatesan.game.ecs.components.weapon.WeaponComponent;
+import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
 
 public class EntityFactory {
     private static final float[] OFFSET_X = {-13f, 0f, 13f, -19f, 19f, -10f, 10f, 0f};
@@ -102,6 +102,7 @@ public class EntityFactory {
         projectileTemplate.pierceDamageRetention = config.pierceDamageRetention;
 
         LevelDataComponent levelComponent = engine.createComponent(LevelDataComponent.class);
+        RuntimeStatBuffsComponent runtimeStats = engine.createComponent(RuntimeStatBuffsComponent.class);
         // Glue the components to the Entity
         player.add(transform);
         player.add(velocity);
@@ -117,6 +118,7 @@ public class EntityFactory {
         player.add(projectileTemplate);
         player.add(weaponState);
         player.add(levelComponent);
+        player.add(runtimeStats);
         equipBasicWeapon(player, wb);
 
         // Add the finished Entity to the Engine

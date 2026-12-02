@@ -1,0 +1,34 @@
+# AI context ignore file (gitignore syntax)
+# Keeps core/src/, assets/data/, and root Gradle/README files.
+
+# Ignore build & IDE artifacts
+.gradle/
+.idea/
+.codemie/
+build/
+*/build/
+*.class
+*.iml
+
+# Ignore Gradle wrapper & local config
+gradle/
+gradlew
+gradlew.bat
+local.properties
+project_structure.txt
+
+# Ignore platform launchers & resources (un-ignore if debugging platform-specific issues)
+android/
+lwjgl3/
+
+# Ignore binary/UI/engine assets (keep assets/data/)
+assets/ui/
+assets/com/
+assets/assets.txt
+*.png
+*.jpg
+*.ttf
+*.fnt
+*.atlas
+*.ico
+*.icns
