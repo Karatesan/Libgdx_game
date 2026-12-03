@@ -18,7 +18,8 @@
       "standardPct": 100,
       "swarmerPct": 0,
       "tankPct": 0,
-      "hpScale": 0.85
+      "hpScale": 0.85,
+      "damageScale": 1.00
     },
     {
       "spawnInterval": 1.70,
@@ -26,7 +27,8 @@
       "standardPct": 85,
       "swarmerPct": 15,
       "tankPct": 0,
-      "hpScale": 0.90
+      "hpScale": 0.90,
+      "damageScale": 1.00
     },
     {
       "spawnInterval": 1.40,
@@ -34,7 +36,8 @@
       "standardPct": 70,
       "swarmerPct": 30,
       "tankPct": 0,
-      "hpScale": 1.00
+      "hpScale": 1.00,
+      "damageScale": 1.00
     },
     {
       "spawnInterval": 0.90,
@@ -42,7 +45,8 @@
       "standardPct": 50,
       "swarmerPct": 35,
       "tankPct": 15,
-      "hpScale": 1.10
+      "hpScale": 1.10,
+      "damageScale": 1.05
     },
     {
       "spawnInterval": 0.75,
@@ -50,7 +54,8 @@
       "standardPct": 40,
       "swarmerPct": 40,
       "tankPct": 20,
-      "hpScale": 1.15
+      "hpScale": 1.15,
+      "damageScale": 1.12
     },
     {
       "spawnInterval": 0.70,
@@ -58,7 +63,8 @@
       "standardPct": 35,
       "swarmerPct": 45,
       "tankPct": 20,
-      "hpScale": 1.20
+      "hpScale": 1.20,
+      "damageScale": 1.20
     },
     {
       "spawnInterval": 0.65,
@@ -66,7 +72,8 @@
       "standardPct": 30,
       "swarmerPct": 45,
       "tankPct": 25,
-      "hpScale": 1.30
+      "hpScale": 1.30,
+      "damageScale": 1.30
     },
     {
       "spawnInterval": 0.55,
@@ -74,7 +81,8 @@
       "standardPct": 25,
       "swarmerPct": 50,
       "tankPct": 25,
-      "hpScale": 1.40
+      "hpScale": 1.40,
+      "damageScale": 1.40
     },
     {
       "spawnInterval": 0.50,
@@ -82,7 +90,8 @@
       "standardPct": 25,
       "swarmerPct": 45,
       "tankPct": 30,
-      "hpScale": 1.50
+      "hpScale": 1.50,
+      "damageScale": 1.50
     },
     {
       "spawnInterval": 0.45,
@@ -90,7 +99,8 @@
       "standardPct": 20,
       "swarmerPct": 50,
       "tankPct": 30,
-      "hpScale": 1.65
+      "hpScale": 1.65,
+      "damageScale": 1.60
     },
     {
       "spawnInterval": 0.40,
@@ -98,7 +108,8 @@
       "standardPct": 20,
       "swarmerPct": 50,
       "tankPct": 30,
-      "hpScale": 1.80
+      "hpScale": 1.80,
+      "damageScale": 1.68
     },
     {
       "spawnInterval": 0.35,
@@ -106,7 +117,8 @@
       "standardPct": 15,
       "swarmerPct": 50,
       "tankPct": 35,
-      "hpScale": 2.00
+      "hpScale": 2.00,
+      "damageScale": 1.76
     },
     {
       "spawnInterval": 0.35,
@@ -114,7 +126,8 @@
       "standardPct": 15,
       "swarmerPct": 45,
       "tankPct": 40,
-      "hpScale": 2.25
+      "hpScale": 2.25,
+      "damageScale": 1.84
     },
     {
       "spawnInterval": 0.35,
@@ -122,20 +135,23 @@
       "standardPct": 10,
       "swarmerPct": 50,
       "tankPct": 40,
-      "hpScale": 2.50
+      "hpScale": 2.50,
+      "damageScale": 1.92
     },
     {
-      "spawnInterval": 0.40,
-      "spawnCount": 6,
-      "standardPct": 20,
+      "spawnInterval": 0.35,
+      "spawnCount": 7,
+      "standardPct": 10,
       "swarmerPct": 50,
-      "tankPct": 30,
-      "hpScale": 2.40
+      "tankPct": 40,
+      "hpScale": 2.80,
+      "damageScale": 2.00
     }
   ],
   "iFramesDuration": 0.40,
-  "fireRateFloor": 0.08,
-  "fireRateCeiling": 3.0,
+  "armorConstant": 50,
+  "minFireCooldown": 0.08,
+  "maxFireCooldown": 3.0,
   "critChanceFloor": 0,
   "critChanceCeiling": 0.8,
   "bulletSize": 4,
@@ -144,6 +160,12 @@
 
   "xpFormulaBase": 10,
   "xpFormulaExponent": 1.25,
+  "basePerkChoices": 3,
+  "ownedPerkWeight": 2.0,
+  "maxPerkSlots": 8,
+  "startingRerolls": 1,
+  "startingBanishes": 0,
+  "skipHealPercent": 0.20,
 
   "pierceDamageRetention": 0.85,
   "ricochetBaseRetention": 0.85,

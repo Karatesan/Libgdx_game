@@ -17,25 +17,20 @@ public class BloodthirstPerkHandler implements PerkHandler {
     }
 
     @Override
-    public void create(JsonValue perkData) {
-
-    }
-
-    @Override
-    public void onAcquire(Entity player, int level, PerkLevel[] levels, Engine engine) {
+    public void onAcquire(Entity player, PerkLevel current, Engine engine) {
         LifeStealComponent lifeStealComponent = Mappers.lifeSteal.get(player);
         if (lifeStealComponent == null) {
             lifeStealComponent = engine.createComponent(LifeStealComponent.class);
             player.add(lifeStealComponent);
         }
         lifeStealComponent.flatHpPerKill = playerBlueprint.flatHpPerKill;
-        for (int i = 0; i < level; i++) {
-            for (JsonValue effectNode = levels[i].behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
-                String type = effectNode.getString("target");
-                if (type.equals("flatHpPerKill")) {
-                    int value = effectNode.getInt("value");
-                    lifeStealComponent.flatHpPerKill += value;
-                }
+        lifeStealComponent.maxHealPerSecond = 0f;
+        if (current.behavioralConfig == null) return;
+        for (JsonValue effectNode = current.behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
+            if ("ON_KILL_EFFECT".equals(effectNode.getString("type", ""))
+                && "HEAL_FLAT".equals(effectNode.getString("effect", ""))) {
+                lifeStealComponent.flatHpPerKill += effectNode.getInt("value");
+                lifeStealComponent.maxHealPerSecond = effectNode.getFloat("maxHealPerSecond", 0f);
             }
         }
     }

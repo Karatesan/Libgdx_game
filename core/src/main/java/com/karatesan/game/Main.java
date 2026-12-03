@@ -65,16 +65,11 @@ public class Main extends Game {
 
     @Override
     public void dispose() {
-        if (screen != null) screen.hide();
+        super.dispose();
+        if (screen != null) screen.dispose();
         spriteBatch.dispose();
         textureRegion.getTexture().dispose();
         uiFont.dispose();
         floorTexture.dispose();
-        super.dispose();
-    }
-
-    @Override
-    public void render() {
-        super.render();
     }
 }

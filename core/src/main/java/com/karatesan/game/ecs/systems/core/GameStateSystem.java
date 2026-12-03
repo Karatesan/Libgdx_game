@@ -4,35 +4,32 @@ import com.badlogic.ashley.core.*;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
-import com.karatesan.game.ecs.components.event.FatalDamageComponent;
-import com.karatesan.game.ecs.components.stats.HealthComponent;
+import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.InvincibilityComponent;
 import com.karatesan.game.ecs.components.core.SessionComponent;
+import com.karatesan.game.ecs.components.economy.LevelDataComponent;
+import com.karatesan.game.ecs.components.event.FatalDamageComponent;
 import com.karatesan.game.ecs.components.event.LevelUpComponent;
 import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
+import com.karatesan.game.ecs.components.perks.LastStandComponent;
+import com.karatesan.game.ecs.components.perks.LifeStealComponent;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
+import com.karatesan.game.ecs.components.physics.VelocityComponent;
+import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
-import com.karatesan.game.ecs.components.tag.EnemyComponent;
-import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.tag.PlayerComponent;
 import com.karatesan.game.ecs.utility.PausableSystem;
 import com.karatesan.game.ecs.utility.State;
 
 public class GameStateSystem extends EntitySystem {
 
+    private static final Family NON_PERSISTENT = Family.exclude(PlayerComponent.class, SessionComponent.class).get();
+
     private final GameContext context;
     private final GameConfig config;
-
-    private final ComponentMapper<SessionComponent> sessionMapper = ComponentMapper.getFor(SessionComponent.class);
-    private final ComponentMapper<FatalDamageComponent> fatalDamageMapper = ComponentMapper.getFor(
-        FatalDamageComponent.class);
-    private final ComponentMapper<LevelUpComponent> levelUpMapper = ComponentMapper.getFor(LevelUpComponent.class);
-    private final ComponentMapper<HealthComponent> healthMapper = ComponentMapper.getFor(HealthComponent.class);
-    private final ComponentMapper<TransformComponent> transformMapper = ComponentMapper.getFor(
-        TransformComponent.class);
 
     public GameStateSystem(GameContext context, GameConfig config) {
         this.context = context;
@@ -45,10 +42,10 @@ public class GameStateSystem extends EntitySystem {
         Entity player = context.getPlayer();
         if (sessionEntity == null || player == null) return;
 
-        SessionComponent session = sessionMapper.get(sessionEntity);
+        SessionComponent session = Mappers.session.get(sessionEntity);
 
         switch (session.currentState) {
-            case PLAYING -> handlePlaying(deltaTime, session, player);
+            case PLAYING -> handlePlaying(session, player);
             case GAME_OVER -> handleGameOver(session);
             case LEVEL_UP -> handleLevelUp(session, player);
         }
@@ -56,14 +53,14 @@ public class GameStateSystem extends EntitySystem {
 
     // ── State Handlers ──────────────────────────────────────────────
 
-    private void handlePlaying(float deltaTime, SessionComponent session, Entity player) {
+    private void handlePlaying(SessionComponent session, Entity player) {
         // State exit checks — priority ordered
-        if (fatalDamageMapper.has(player)) {
+        if (Mappers.fatalDamage.has(player)) {
             transitionTo(State.GAME_OVER, session);
             return;
         }
 
-        if (levelUpMapper.has(player)) {
+        if (Mappers.levelUp.has(player)) {
             transitionTo(State.LEVEL_UP, session);
             return;
         }
@@ -79,7 +76,7 @@ public class GameStateSystem extends EntitySystem {
     private void handleLevelUp(SessionComponent session, Entity player) {
         // LevelUpComponent is removed by the perk selection UI/system
         // once the player has made their choice
-        if (!levelUpMapper.has(player)) {
+        if (!Mappers.levelUp.has(player)) {
             transitionTo(State.PLAYING, session);
         }
     }
@@ -100,34 +97,41 @@ public class GameStateSystem extends EntitySystem {
     // ── Run Reset ───────────────────────────────────────────────────
 
     private void resetRun(SessionComponent session) {
-        Entity player = context.getPlayer();
         PooledEngine engine = (PooledEngine) getEngine();
-
-        resetPlayer(player);
+        resetPlayer(context.getPlayer(), engine);
         resetSession(session);
         clearEntities(engine);
     }
 
-    private void resetPlayer(Entity player) {
-        // Clear death and invincibility state
+    private void resetPlayer(Entity player, PooledEngine engine) {
         player.remove(FatalDamageComponent.class);
         player.remove(InvincibilityComponent.class);
+        player.remove(LevelUpComponent.class);
+        player.remove(LifeStealComponent.class);
+        player.remove(LastStandComponent.class);
 
-        // Clear all perks
-        PerkInventoryComponent inv = Mappers.perks.get(player);
-        inv.acquiredPerks.clear();
+        PerkInventoryComponent inventory = Mappers.perks.get(player);
+        inventory.reset();
+        inventory.rerolls = config.startingRerolls;
+        inventory.banishes = config.startingBanishes;
+        Mappers.runtimeBuffs.get(player).reset();
+        LevelDataComponent level = Mappers.level.get(player);
+        level.reset();
+        level.xpToNextLevel = config.xpThreshold(level.currentLevel);
+        Mappers.weaponState.get(player).reset();
 
-        // Trigger full stat rebuild from base
+        VelocityComponent vel = Mappers.velocity.get(player);
+        vel.x = 0f;
+        vel.y = 0f;
+
         if (!Mappers.recalcFlag.has(player)) {
-            player.add(((PooledEngine) getEngine()).createComponent(StatsRecalculationFlag.class));
+            player.add(engine.createComponent(StatsRecalculationFlag.class));
         }
 
-        // Restore health
-        HealthComponent health = healthMapper.get(player);
+        HealthComponent health = Mappers.health.get(player);
         health.currentHp = health.maxHp;
 
-        // Center on screen
-        TransformComponent transform = transformMapper.get(player);
+        TransformComponent transform = Mappers.transform.get(player);
         transform.x = config.viewportWidth / 2f;
         transform.y = config.viewportHeight / 2f;
     }
@@ -135,16 +139,12 @@ public class GameStateSystem extends EntitySystem {
     private void resetSession(SessionComponent session) {
         session.timeSurvived = 0f;
         session.currentWave = 1;
+        session.killCount = 0;
         session.waveTextTimer = config.waveTextDuration;
     }
 
     private void clearEntities(PooledEngine engine) {
-        markForDeath(engine, Family.all(EnemyComponent.class).get());
-        markForDeath(engine, Family.all(BulletComponent.class).get());
-    }
-
-    private void markForDeath(PooledEngine engine, Family family) {
-        ImmutableArray<Entity> entities = engine.getEntitiesFor(family);
+        ImmutableArray<Entity> entities = engine.getEntitiesFor(NON_PERSISTENT);
         for (int i = 0; i < entities.size(); i++) {
             entities.get(i).add(engine.createComponent(PendingRemovalComponent.class));
         }

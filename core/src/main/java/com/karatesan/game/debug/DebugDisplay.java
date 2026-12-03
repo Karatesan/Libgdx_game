@@ -7,9 +7,8 @@ import java.util.Iterator;
 
 public final class DebugDisplay {
 
-    private static final OrderedMap<String, String> entries = new OrderedMap<>();
+    private static final OrderedMap<String, StringBuilder> entries = new OrderedMap<>();
     private static final OrderedMap<String, TimedEntry> timedEntries = new OrderedMap<>();
-    private static final StringBuilder sb = new StringBuilder(64);
     private static boolean enabled = true;
 
     private DebugDisplay() {}
@@ -25,60 +24,55 @@ public final class DebugDisplay {
         }
     }
 
+    // ── Buffer lookup (zero-GC) ─────────────────────────
+
+    public static StringBuilder acquire(String key) {
+        if (!enabled) return null;
+        StringBuilder buf = entries.get(key);
+        if (buf == null) {
+            buf = new StringBuilder(32);
+            entries.put(key, buf);
+        } else {
+            buf.setLength(0);
+        }
+        return buf;
+    }
+
     // ── Simple types ────────────────────────────────────
 
     public static void log(String key, String value) {
-        if (enabled) entries.put(key, value);
+        StringBuilder buf = acquire(key);
+        if (buf != null) buf.append(value);
     }
 
     public static void log(String key, int value) {
-        if (enabled) entries.put(key, Integer.toString(value));
+        StringBuilder buf = acquire(key);
+        if (buf != null) buf.append(value);
     }
 
     public static void log(String key, boolean value) {
-        if (enabled) entries.put(key, Boolean.toString(value));
+        StringBuilder buf = acquire(key);
+        if (buf != null) buf.append(value);
     }
 
     // ── Float with decimals ─────────────────────────────
 
     public static void log(String key, float value) {
-        if (!enabled) return;
-        sb.setLength(0);
-        appendFloat(sb, value, 2);
-        entries.put(key, sb.toString());
+        StringBuilder buf = acquire(key);
+        if (buf != null) appendFloat(buf, value, 2);
     }
 
     public static void log(String key, float value, String suffix) {
-        if (!enabled) return;
-        sb.setLength(0);
-        appendFloat(sb, value, 1);
-        sb.append(suffix);
-        entries.put(key, sb.toString());
-    }
-
-    // ── Compound entries ────────────────────────────────
-
-    public static void logCompound(String key, Object... parts) {
-        if (!enabled) return;
-        sb.setLength(0);
-        for (Object part : parts) {
-            if (part instanceof Float f) {
-                appendFloat(sb, f, 1);
-            } else {
-                sb.append(part);
-            }
-        }
-        entries.put(key, sb.toString());
+        StringBuilder buf = acquire(key);
+        if (buf == null) return;
+        appendFloat(buf, value, 1);
+        buf.append(suffix);
     }
 
     // ── Timed entries ───────────────────────────────────
 
     public static void logTimed(String key, String value, float seconds) {
         if (enabled) timedEntries.put(key, new TimedEntry(value, seconds));
-    }
-
-    public static void logDebug(String key) {
-        if (enabled) timedEntries.put("", new TimedEntry(key, 2f));
     }
 
     public static void tick(float deltaTime) {
@@ -94,7 +88,7 @@ public final class DebugDisplay {
 
     // ── Float formatting without String.format ──────────
 
-    private static void appendFloat(StringBuilder sb, float value, int decimals) {
+    public static void appendFloat(StringBuilder sb, float value, int decimals) {
         if (value < 0) {
             sb.append('-');
             value = -value;
@@ -114,7 +108,7 @@ public final class DebugDisplay {
 
     public static boolean isEnabled() { return enabled; }
 
-    public static OrderedMap<String, String> entries() { return entries; }
+    public static OrderedMap<String, StringBuilder> entries() { return entries; }
 
     public static void clear() {
         entries.clear();

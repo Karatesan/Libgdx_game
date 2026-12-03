@@ -4,10 +4,11 @@ public enum PerkEffectType {
     // ── Working now ──────────────────────────
     STAT_MODIFIER,
     TRAIT_ADDITION,
+    ON_ACQUIRE,
+    STAT_OVERRIDE,
+    ON_KILL_EFFECT,
 
 //    // ── Parsed but ignored until systems exist ──
-//    STAT_OVERRIDE,
-    ON_KILL_EFFECT,
 //    ON_CRIT_EFFECT,
 //    ON_EXPLOSION_EFFECT,
 //    ON_KILL_STACK,

@@ -9,18 +9,18 @@ public class LevelUpController {
     private boolean perkUIBuilt = false;
     private final LevelUpUIBuilder uiBuilder;
     private final Stage stage;
-    private final PerkSelectionListener perkCallback;
 
-    public LevelUpController(LevelUpUIBuilder uiBuilder, Stage stage, PerkSelectionListener perkCallback) {
+    public LevelUpController(LevelUpUIBuilder uiBuilder, Stage stage) {
         this.uiBuilder = uiBuilder;
         this.stage = stage;
-        this.perkCallback = perkCallback;
     }
 
-    public void update(State currentState, PerkInventoryComponent inventory, float playerLuckStat, float deltaTime) {
+    public boolean update(State currentState, PerkInventoryComponent inventory, float playerLuckStat,
+                          int offerCount, int currentWave, float deltaTime) {
         if (currentState == State.LEVEL_UP) {
             if (!perkUIBuilt) {
-                perkUIBuilt = uiBuilder.buildPerkUI(playerLuckStat, inventory);
+                perkUIBuilt = uiBuilder.buildPerkUI(playerLuckStat, offerCount, currentWave, inventory);
+                if (!perkUIBuilt) return false;
             }
             stage.act(deltaTime);
             stage.draw();
@@ -28,14 +28,6 @@ public class LevelUpController {
             stage.clear();
             perkUIBuilt = false;
         }
-    }
-
-    public void reset() {
-        stage.clear();
-        perkUIBuilt = false;
-    }
-
-    public boolean isActive() {
-        return perkUIBuilt;
+        return true;
     }
 }

@@ -37,8 +37,8 @@ public class FloatingCombatTextSystem extends IteratingSystem {
                 } else if (hit.finalDamage < hit.rawDamage) {
                     factory.createDamageText(hit.x, hit.y, hit.finalDamage, FloatingTextStyle.ARMORED);
                 } else {
-                    factory.createDamageText(hit.x, hit.y, hit.finalDamage, hit.sourceType.equals(
-                        HitSourceType.EXPLOSION) ? FloatingTextStyle.EXPLOSION : FloatingTextStyle.DAMAGE);
+                    factory.createDamageText(hit.x, hit.y, hit.finalDamage,
+                        hit.sourceType == HitSourceType.EXPLOSION ? FloatingTextStyle.EXPLOSION : FloatingTextStyle.DAMAGE);
                 }
                 break;
             default:

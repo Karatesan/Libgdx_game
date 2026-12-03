@@ -24,6 +24,8 @@ public class XpProcessingSystem extends IteratingSystem implements PausableSyste
     @Override
     protected void processEntity(Entity xpEntity, float deltaTime) {
         Entity player = context.getPlayer();
+        if (player == null) return;
+
         LevelDataComponent levelData = Mappers.level.get(player);
         UtilityStatsComponent utility = Mappers.utility.get(player);
 

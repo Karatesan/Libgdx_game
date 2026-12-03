@@ -5,6 +5,8 @@ import com.badlogic.ashley.utils.ImmutableArray;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileHitHistoryComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
+import com.karatesan.game.ecs.components.stats.HealthComponent;
+import com.karatesan.game.ecs.components.tag.EnemyComponent;
 
 public final class ProjectileTargetingHelper {
 
@@ -33,11 +35,17 @@ public final class ProjectileTargetingHelper {
                 continue;
             }
 
-            if (Mappers.dead.has(candidate)) {
+            if (Mappers.pendingRemoval.has(candidate) || Mappers.deathEvent.has(candidate)) {
                 continue;
             }
 
-            if (history.hitTargets.contains(candidate)) {
+            HealthComponent health = Mappers.health.get(candidate);
+            if (health != null && health.currentHp <= 0f) {
+                continue;
+            }
+
+            EnemyComponent enemy = Mappers.enemy.get(candidate);
+            if (enemy != null && history != null && history.hitTargetIds.contains(enemy.entityId)) {
                 continue;
             }
 

@@ -14,8 +14,6 @@ public class PlayerBlueprint {
     public float critMultiplier = 1.50f;
     public float damageMultiplier = 1.f;
     public float flatHpPerKill = 0;
-    public float flatHpPerHit = 0;
-    public float percentageOfDamageDealtHeal = 0;
 
 
     // Defensive

@@ -22,9 +22,8 @@ import com.karatesan.game.ecs.logic.combat.effects.ExplosionHitEffect;
 import com.karatesan.game.ecs.logic.combat.effects.ProjectileHitEffect;
 import com.karatesan.game.ecs.logic.combat.projectile.ProjectileImpactContext;
 import com.karatesan.game.ecs.logic.combat.projectile.ProjectileTargetingHelper;
-import com.karatesan.game.ecs.utility.PausableSystem;
 
-public final class ProjectileAfterHitSystem extends IteratingSystem implements PausableSystem {
+public final class ProjectileAfterHitSystem extends IteratingSystem {
 
     private final Array<ProjectileHitEffect> hitEffects = new Array<>();
     private final Array<ProjectileContinuationRule> continuationRules = new Array<>();
@@ -68,7 +67,7 @@ public final class ProjectileAfterHitSystem extends IteratingSystem implements P
             throw new IllegalStateException("Projectile hit has null source bullet.");
         }
 
-        if (Mappers.dead.has(bullet)) {
+        if (Mappers.pendingRemoval.has(bullet)) {
             return;
         }
 
@@ -97,13 +96,13 @@ public final class ProjectileAfterHitSystem extends IteratingSystem implements P
 
     private boolean shouldProcessProjectileAftermath(HitOutcome outcome) {
         return switch (outcome) {
-            case DAMAGED, KILLED, IMMUNE, DODGED -> true;
+            case DAMAGED, KILLED, IMMUNE -> true;
             default -> false;
         };
     }
 
     private void killBullet(Entity bullet) {
-        if (!Mappers.dead.has(bullet)) {
+        if (!Mappers.pendingRemoval.has(bullet)) {
             bullet.add(getEngine().createComponent(PendingRemovalComponent.class));
         }
     }

@@ -13,7 +13,9 @@ public final class PierceContinuationRule implements ProjectileContinuationRule 
         if (pierce == null || pierce.remaining <= 0) {
             return false;
         }
-        pierce.remaining--;
+        if (pierce.remaining < PierceStampComponent.INFINITE_PIERCE) {
+            pierce.remaining--;
+        }
         context.payload.currentDamage *= pierce.damageRetention;
 
         return true;

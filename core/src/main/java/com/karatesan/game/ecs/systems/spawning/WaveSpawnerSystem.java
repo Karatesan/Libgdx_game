@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
+import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
@@ -17,10 +18,6 @@ import com.karatesan.game.ecs.utility.PausableSystem;
 import com.karatesan.game.spawning.Formation;
 
 public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
-
-    private final ComponentMapper<TransformComponent> transformMapper = ComponentMapper.getFor(
-        TransformComponent.class);
-    private final ComponentMapper<SessionComponent> sessionMapper = ComponentMapper.getFor(SessionComponent.class);
 
     private final EntityFactory entityFactory;
     private final GameContext context;
@@ -43,6 +40,7 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
     private int currentSwarmerPct;
     private int currentTankPct;
     private float currentHpScale;
+    private float currentDamageScale;
     private Formation currentFormation = Formation.SCATTER;
 
     public WaveSpawnerSystem(EntityFactory entityFactory, GameContext context, GameConfig config,
@@ -65,9 +63,12 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
         Entity player = context.getPlayer();
         if (sessionEntity == null || player == null) return;
 
-        SessionComponent session = sessionMapper.get(sessionEntity);
+        SessionComponent session = Mappers.session.get(sessionEntity);
 
-        if (session.currentWave > lastProcessedWave) {
+        if (session.currentWave != lastProcessedWave) {
+            if (session.currentWave < lastProcessedWave) {
+                spawnTimer = 0f;
+            }
             lastProcessedWave = session.currentWave;
             applyWaveDefinition(session.currentWave);
         }
@@ -103,6 +104,7 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
         currentSwarmerPct = entry.swarmerPct;
         currentTankPct = entry.tankPct;
         currentHpScale = entry.hpScale;
+        currentDamageScale = entry.damageScale;
     }
 
     private void rollFormation() {
@@ -126,7 +128,7 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
     // ── Spawning ────────────────────────────────────────────────────
 
     private void spawnWave(Entity player, int spawnCount) {
-        TransformComponent pTransform = transformMapper.get(player);
+        TransformComponent pTransform = Mappers.transform.get(player);
 
         if (currentFormation == Formation.CLUSTER) {
             spawnClusterFormation(pTransform, spawnCount);
@@ -140,7 +142,7 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
             Vector2 pos = calculateSpawnPosition(pTransform, angle);
 
             EnemyType type = rollEnemyType();
-            entityFactory.createEnemy(pos.x, pos.y, type, currentHpScale);
+            entityFactory.createEnemy(pos.x, pos.y, type, currentHpScale, currentDamageScale);
         }
     }
 
@@ -194,7 +196,7 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
             float y = clusterY[clusterIndex] + MathUtils.sinDeg(jitterAngle) * jitterDistance;
 
             EnemyType type = rollEnemyType();
-            entityFactory.createEnemy(x, y, type, currentHpScale);
+            entityFactory.createEnemy(x, y, type, currentHpScale, currentDamageScale);
         }
     }
 

@@ -12,7 +12,5 @@
   "pickupRadius": 75,
   "xpMultiplier": 10.0,
   "luck": 0,
-  "flatHpPerKill": 0,
-  "flatHpPerHit": 0,
-  "percentageOfDamageDealtHeal": 0
+  "flatHpPerKill": 0
 }

@@ -3,14 +3,18 @@ package com.karatesan.game.ecs.systems.economy;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.Gdx;
+import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
+import com.karatesan.game.data.perk.PerkDefinition;
+import com.karatesan.game.data.perk.PerkEffect;
+import com.karatesan.game.data.perk.PerkLevel;
+import com.karatesan.game.data.registry.PerkRegistry;
+import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.event.LevelUpComponent;
 import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
 import com.karatesan.game.ecs.components.perks.PerkChoiceComponent;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
-import com.karatesan.game.ecs.Mappers;
-import com.karatesan.game.data.perk.PerkDefinition;
-import com.karatesan.game.data.registry.PerkRegistry;
+import com.karatesan.game.ecs.components.stats.HealthComponent;
 
 public class PerkApplicationSystem extends EntitySystem {
 
@@ -18,10 +22,12 @@ public class PerkApplicationSystem extends EntitySystem {
 
     private final PerkRegistry registry;
     private final GameContext context;
+    private final GameConfig config;
 
-    public PerkApplicationSystem(PerkRegistry registry, GameContext context) {
+    public PerkApplicationSystem(PerkRegistry registry, GameContext context, GameConfig config) {
         this.registry = registry;
         this.context = context;
+        this.config = config;
     }
 
     @Override
@@ -32,14 +38,17 @@ public class PerkApplicationSystem extends EntitySystem {
         PerkChoiceComponent choice = Mappers.perkChoice.get(player);
         if (choice == null) return;
 
-        PerkInventoryComponent inventory = Mappers.perks.get(player);
-        PerkDefinition definition = registry.get(choice.perkId);
-
-        if (definition == null) {
-            Gdx.app.error(TAG, "Unknown perk: " + choice.perkId);
+        if (choice.skipped) {
+            HealthComponent health = Mappers.health.get(player);
+            if (health != null && config.skipHealPercent > 0f) {
+                health.currentHp = Math.min(health.maxHp, health.currentHp + health.maxHp * config.skipHealPercent);
+            }
             cleanUp(player);
             return;
         }
+
+        PerkInventoryComponent inventory = Mappers.perks.get(player);
+        PerkDefinition definition = registry.get(choice.perkId);
 
         int nextLevel = inventory.getLevel(choice.perkId) + 1;
         if (nextLevel > definition.maxLevel) {
@@ -48,8 +57,19 @@ public class PerkApplicationSystem extends EntitySystem {
             return;
         }
         // Record in inventory
+        if (!inventory.acquiredPerks.containsKey(choice.perkId)) {
+            inventory.acquisitionOrder.add(choice.perkId);
+        }
         inventory.acquiredPerks.put(choice.perkId, nextLevel);
         registry.applyPerk(player, choice.perkId, nextLevel, getEngine());
+
+        PerkLevel levelData = definition.getLevel(nextLevel);
+        for (PerkEffect effect : levelData.onAcquireEffects) {
+            switch (effect.target) {
+                case "GRANT_REROLL" -> inventory.rerolls += (int) effect.value;
+                case "GRANT_BANISH" -> inventory.banishes += (int) effect.value;
+            }
+        }
 
         // Flag for stat rebuild — StatRecalculationSystem handles the math
         if (!Mappers.recalcFlag.has(player)) {

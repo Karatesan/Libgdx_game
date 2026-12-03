@@ -3,6 +3,7 @@ package com.karatesan.game.ecs.systems.movement;
 import com.badlogic.ashley.core.*;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.karatesan.game.config.GameConfig;
+import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.physics.HitboxComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
@@ -10,10 +11,6 @@ import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class EnemySeparationSystem extends EntitySystem implements PausableSystem {
-
-    private final ComponentMapper<TransformComponent> tm = ComponentMapper.getFor(TransformComponent.class);
-    private final ComponentMapper<HitboxComponent> hm = ComponentMapper.getFor(HitboxComponent.class);
-    private final ComponentMapper<VelocityComponent> vm = ComponentMapper.getFor(VelocityComponent.class);
 
     private ImmutableArray<Entity> enemies;
     private final GameConfig config;
@@ -39,14 +36,14 @@ public class EnemySeparationSystem extends EntitySystem implements PausableSyste
         // Optimized Double Loop: N * (N - 1) / 2
         for (int i = 0; i < enemies.size(); i++) {
             Entity e1 = enemies.get(i);
-            TransformComponent t1 = tm.get(e1);
-            HitboxComponent h1 = hm.get(e1);
-            VelocityComponent v1 = vm.get(e1);
+            TransformComponent t1 = Mappers.transform.get(e1);
+            HitboxComponent h1 = Mappers.hitbox.get(e1);
+            VelocityComponent v1 = Mappers.velocity.get(e1);
 
             for (int j = i + 1; j < enemies.size(); j++) {
                 Entity e2 = enemies.get(j);
-                TransformComponent t2 = tm.get(e2);
-                HitboxComponent h2 = hm.get(e2);
+                TransformComponent t2 = Mappers.transform.get(e2);
+                HitboxComponent h2 = Mappers.hitbox.get(e2);
 
                 float dx = t1.x - t2.x;
                 float dy = t1.y - t2.y;
@@ -66,16 +63,16 @@ public class EnemySeparationSystem extends EntitySystem implements PausableSyste
                     float nx = dx / distance;
                     float ny = dy / distance;
 
-                    // Calculate the push force based on how deep the overlap is
-                    float pushX = nx * overlap * separationForce * deltaTime;
-                    float pushY = ny * overlap * separationForce * deltaTime;
+                    // Calculate the push velocity based on how deep the overlap is
+                    float pushX = nx * overlap * separationForce;
+                    float pushY = ny * overlap * separationForce;
 
                     // Push Enemy 1 AWAY from Enemy 2
                     v1.x += pushX;
                     v1.y += pushY;
 
                     // Push Enemy 2 AWAY from Enemy 1 (Opposite direction)
-                    VelocityComponent v2 = vm.get(e2);
+                    VelocityComponent v2 = Mappers.velocity.get(e2);
                     v2.x -= pushX;
                     v2.y -= pushY;
                 }

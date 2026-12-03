@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.PooledEngine;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.karatesan.game.config.GameConfig;
+import com.karatesan.game.data.blueprints.EnemyBlueprint;
 import com.karatesan.game.data.blueprints.PlayerBlueprint;
 import com.karatesan.game.data.blueprints.WeaponBlueprint;
 import com.karatesan.game.data.registry.BlueprintRegistry;
@@ -34,8 +35,9 @@ import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
 public class EntityFactory {
     private static final float[] OFFSET_X = {-13f, 0f, 13f, -19f, 19f, -10f, 10f, 0f};
     private static final float[] OFFSET_Y = {15f, 20f, 15f, 5f, 5f, 30f, 30f, 5f};
-    private static final Color[] colors = {Color.RED, Color.BLUE, Color.FIREBRICK, Color.DARK_GRAY, Color.FOREST};
+    private static final Color EXPLOSION_COLOR = new Color(Color.ORANGE.r, Color.ORANGE.g, Color.ORANGE.b, 0.8f);
     private int textOffsetIndex = 0;
+    private int nextEnemyId = 1;
 
     private final PooledEngine engine;
     private final GameConfig config;
@@ -63,6 +65,8 @@ public class EntityFactory {
         HealthComponent health = engine.createComponent(HealthComponent.class);
         HitboxComponent hitbox = engine.createComponent(HitboxComponent.class);
         PerkInventoryComponent inventory = engine.createComponent(PerkInventoryComponent.class);
+        inventory.rerolls = config.startingRerolls;
+        inventory.banishes = config.startingBanishes;
         WeaponStateComponent weaponState = engine.createComponent(WeaponStateComponent.class);
         OffensiveStatsComponent offensiveStats = engine.createComponent(OffensiveStatsComponent.class);
         DefenseStatsComponent defensiveComponent = engine.createComponent(DefenseStatsComponent.class);
@@ -80,13 +84,16 @@ public class EntityFactory {
         movement.maxSpeed = pb.moveSpeed;
 
         health.maxHp = pb.maxHp;
+        health.permanentMaxHp = pb.maxHp;
         health.currentHp = pb.maxHp;
         health.hpRegen = pb.hpRegen;
+        health.hpRegenMultiplier = pb.hpRegenMultiplier;
 
         hitbox.radius = pb.size / 2; // Half of size
 
         offensiveStats.critMultiplier = pb.critMultiplier;
         offensiveStats.critChance = pb.critChance;
+        offensiveStats.damageMultiplier = pb.damageMultiplier;
 
         defensiveComponent.dodgeChance = pb.dodgeChance;
         defensiveComponent.armor = pb.armor;
@@ -102,6 +109,7 @@ public class EntityFactory {
         projectileTemplate.pierceDamageRetention = config.pierceDamageRetention;
 
         LevelDataComponent levelComponent = engine.createComponent(LevelDataComponent.class);
+        levelComponent.xpToNextLevel = config.xpThreshold(levelComponent.currentLevel);
         RuntimeStatBuffsComponent runtimeStats = engine.createComponent(RuntimeStatBuffsComponent.class);
         // Glue the components to the Entity
         player.add(transform);
@@ -126,7 +134,7 @@ public class EntityFactory {
         return player;
     }
 
-    public void createEnemy(float x, float y, EnemyType type, float currentHpScale) {
+    public void createEnemy(float x, float y, EnemyType type, float currentHpScale, float currentDamageScale) {
         Entity enemy = engine.createEntity();
 
         TransformComponent transform = engine.createComponent(TransformComponent.class);
@@ -143,48 +151,28 @@ public class EntityFactory {
 
         //Defense
         DefenseStatsComponent defense = engine.createComponent(DefenseStatsComponent.class);
-        defense.dodgeChance = 0f;
-        defense.armor = 0;
 
         // 1. Base Components (Every enemy gets these)
         EnemyComponent enemyComp = engine.createComponent(EnemyComponent.class);
         LootDropComponent xpDrop = engine.createComponent(LootDropComponent.class);
         ContactDamageComponent contactDamage = engine.createComponent(ContactDamageComponent.class);
 
-        // 3. The Data-Driven Configuration
-        switch (type) {
-            case STANDARD:
-                health.maxHp = 20f * currentHpScale;
-                movement.maxSpeed = 100f;
-                hitbox.radius = 15f;
-                transform.size = 30f; // Visual size (Diameter)
-                shape.color = Color.WHITE;
-                xpDrop.xpValue = 3;
-                contactDamage.damage = 15;
-                break;
-
-            case SWARMER:
-                health.maxHp = 5f * currentHpScale; // Dies in 1 hit usually
-                movement.maxSpeed = 220f; // Extremely fast!
-                hitbox.radius = 8f; // Harder to hit
-                transform.size = 16f;
-                shape.color = Color.RED; // Red = Danger/Fast
-                xpDrop.xpValue = 1;
-                contactDamage.damage = 8;
-                break;
-
-            case TANK:
-                health.maxHp = 150f * currentHpScale; // Bullet sponge
-                movement.maxSpeed = 40f; // Very slow, creeping doom
-                hitbox.radius = 35f; // Massive body blocks bullets
-                transform.size = 70f;
-                shape.color = Color.ROYAL; // Purple/Blue = Heavy
-                xpDrop.xpValue = 15;
-                contactDamage.damage = 30;
-                break;
+        EnemyBlueprint eb = blueprints.getEnemy(type);
+        if (eb == null) {
+            throw new IllegalArgumentException("Missing enemy blueprint for type: " + type);
         }
+        enemyComp.type = type;
+        enemyComp.entityId = nextEnemyId++;
+        if (nextEnemyId <= 0) nextEnemyId = 1;
 
+        health.maxHp = eb.maxHp * currentHpScale;
         health.currentHp = health.maxHp;
+        movement.maxSpeed = eb.moveSpeed;
+        hitbox.radius = eb.hitboxRadius;
+        transform.size = eb.visualSize;
+        shape.color = eb.parsedColor;
+        xpDrop.xpValue = (int) eb.xpDrop;
+        contactDamage.damage = eb.contactDamage * currentDamageScale;
 
         enemy.add(transform).add(velocity).add(health).add(movement).add(hitbox).add(shape).add(enemyComp).add(
             contactDamage).add(xpDrop).add(defense);
@@ -198,7 +186,7 @@ public class EntityFactory {
         WeaponComponent weapon = engine.createComponent(WeaponComponent.class);
         weapon.minDamage = wb.minDamage;
         weapon.maxDamage = wb.maxDamage;
-        weapon.fireRate = wb.fireRate;
+        weapon.fireCooldown = wb.fireCooldown;
         weapon.projectileCount = wb.projectileCount;
         weapon.spreadAngle = wb.spreadAngle;
         weapon.inaccuracy = wb.inaccuracy;
@@ -211,21 +199,23 @@ public class EntityFactory {
     // --- BULLET SPAWNER ---
     public void createBullet(Entity owner, TransformComponent playerTransform, WeaponComponent weapon,
                              ProjectileTemplateComponent projectileTemplate, OffensiveStatsComponent stats,
-                             float angle) {
+                             float angle, float leadDistance) {
 
         Entity bullet = engine.createEntity();
 
         float rolledDamage = MathUtils.random(weapon.minDamage, weapon.maxDamage);
         float baseDamage = rolledDamage * stats.damageMultiplier;
 
-        TransformComponent transform = engine.createComponent(TransformComponent.class);
-        transform.x = playerTransform.x;
-        transform.y = playerTransform.y;
-        transform.z = 2;
-        transform.size = config.bulletSize;
-        transform.rotation = angle;
-
         float angleRad = angle * MathUtils.degreesToRadians;
+
+        TransformComponent transform = engine.createComponent(TransformComponent.class);
+        transform.x = playerTransform.x + MathUtils.cos(angleRad) * leadDistance;
+        transform.y = playerTransform.y + MathUtils.sin(angleRad) * leadDistance;
+        transform.prevX = transform.x;
+        transform.prevY = transform.y;
+        transform.z = 2;
+        transform.size = config.bulletSize * 2f;
+        transform.rotation = angle;
 
         VelocityComponent velocity = engine.createComponent(VelocityComponent.class);
         velocity.x = MathUtils.cos(angleRad) * weapon.projectileSpeed;
@@ -234,8 +224,7 @@ public class EntityFactory {
 
         BulletComponent bulletTag = engine.createComponent(BulletComponent.class);
         bulletTag.range = weapon.range;
-        bulletTag.startX = playerTransform.x;
-        bulletTag.startY = playerTransform.y;
+        bulletTag.distanceTravelled = leadDistance;
 
         DamagePayloadComponent payload = engine.createComponent(DamagePayloadComponent.class);
         payload.owner = owner;
@@ -243,6 +232,7 @@ public class EntityFactory {
         payload.currentDamage = baseDamage;
         payload.critChance = stats.critChance;
         payload.critMultiplier = stats.critMultiplier;
+        payload.procDepth = 0;
 
         if (projectileTemplate.ricochetChance > 0f && projectileTemplate.ricochetCount > 0) {
             RicochetStampComponent ricochet = engine.createComponent(RicochetStampComponent.class);
@@ -261,8 +251,8 @@ public class EntityFactory {
 
         if (projectileTemplate.explosionChance > 0) {
             ExplosionStampComponent ex = engine.createComponent(ExplosionStampComponent.class);
-            ex.explosionDamageRatio = config.explosionDamageRatio;
-            ex.explosionRadius = config.explosionRadius;
+            ex.explosionDamageRatio = projectileTemplate.explosionDamageRatio;
+            ex.explosionRadius = projectileTemplate.explosionRadius;
             ex.explosionChance = projectileTemplate.explosionChance;
             bullet.add(ex);
         }
@@ -270,18 +260,20 @@ public class EntityFactory {
         HitboxComponent hitbox = engine.createComponent(HitboxComponent.class);
         hitbox.radius = config.bulletSize;
 
+        ShapeComponent shape = engine.createComponent(ShapeComponent.class);
+        shape.color = Color.WHITE;
+
         bullet.add(transform);
         bullet.add(velocity);
-        bullet.add(engine.createComponent(ShapeComponent.class));
+        bullet.add(shape);
         bullet.add(bulletTag);
         bullet.add(payload);
         bullet.add(hitbox);
-        bullet.add(engine.createComponent(ProjectileDistanceTravelledComponent.class));
         bullet.add(engine.createComponent(ProjectileHitHistoryComponent.class));
         engine.addEntity(bullet);
     }
 
-    public void createExplosion(float x, float y, float damage, Entity owner, float critChance, float critMultiplier) {
+    public void createExplosion(float x, float y, float radius, float damage, Entity owner, int parentProcDepth) {
         Entity explosion = engine.createEntity();
         LifeTimeComponent lifetime = engine.createComponent(LifeTimeComponent.class);
 
@@ -289,11 +281,11 @@ public class EntityFactory {
         transform.x = x;
         transform.y = y;
         transform.z = 2;
-        transform.size = config.explosionRadius;
+        transform.size = radius * 2f;
         transform.rotation = 0;
 
         HitboxComponent hitbox = engine.createComponent(HitboxComponent.class);
-        hitbox.radius = config.explosionRadius;
+        hitbox.radius = radius;
 
         lifetime.timer = 1;
         lifetime.maxTime = 1;
@@ -302,14 +294,14 @@ public class EntityFactory {
         payload.owner = owner;
         payload.baseDamage = damage;
         payload.currentDamage = damage;
-        payload.critChance = critChance;
-        payload.critMultiplier = critMultiplier;
+        payload.critChance = 0f;
+        payload.critMultiplier = 1f;
+        payload.procDepth = parentProcDepth + 1;
 
         ExplosionComponent explosionComponent = engine.createComponent(ExplosionComponent.class);
 
         ShapeComponent shape = engine.createComponent(ShapeComponent.class);
-        shape.color = Color.ORANGE;
-        shape.color.a = 0.8f;
+        shape.color = EXPLOSION_COLOR;
 
         explosion.add(payload).add(lifetime).add(transform).add(shape).add(hitbox).add(explosionComponent);
         engine.addEntity(explosion);
@@ -323,92 +315,39 @@ public class EntityFactory {
     }
 
     public void createDamageText(float x, float y, float damage, FloatingTextStyle floatingTextStyle) {
-        Entity text = engine.createEntity();
-
-        // 1. Setup Lifetime
-        LifeTimeComponent lifetime = engine.createComponent(LifeTimeComponent.class);
-
-        // 2. Setup Text Data (Store INT, not String)
-        FloatingTextComponent txt = engine.createComponent(FloatingTextComponent.class);
-        txt.damageValue = MathUtils.round(damage);
-        txt.color = floatingTextStyle.color;
-
-        //Pick scale based on damage type
-        if (floatingTextStyle == FloatingTextStyle.CRIT) {
-            txt.scale = FloatingTextStyle.CRIT.scale;
-            lifetime.timer = FloatingTextStyle.CRIT.lifetime;
-            lifetime.maxTime = FloatingTextStyle.CRIT.lifetime;
-        } else if (floatingTextStyle == FloatingTextStyle.ARMORED) {
-            txt.scale = FloatingTextStyle.ARMORED.scale;
-            lifetime.timer = FloatingTextStyle.ARMORED.lifetime;
-            lifetime.maxTime = FloatingTextStyle.ARMORED.lifetime;
-        } else {
-            txt.scale = FloatingTextStyle.DAMAGE.scale;
-            lifetime.timer = FloatingTextStyle.DAMAGE.lifetime;
-            lifetime.maxTime = FloatingTextStyle.DAMAGE.lifetime;
-        }
-
-        // 3. Setup Position (Copy enemy's current position)
-        TransformComponent transform = engine.createComponent(TransformComponent.class);
-        transform.x = x + OFFSET_X[textOffsetIndex];
-        transform.y = y + OFFSET_Y[textOffsetIndex];
-        transform.z = 3;
-
-        // 4. Setup "Fountain" Velocity (Jitter)
-        VelocityComponent velocity = engine.createComponent(VelocityComponent.class);
-        // Multiply the X offset by 1.5.
-        // If it spawned at -20 (left), it flies left at -30 speed.
-        // If it spawned at +30 (right), it flies right at +45 speed.
-        velocity.x = OFFSET_X[textOffsetIndex] * 0.35f;
-
-        // Give it a base upward speed (40f), plus a little extra based on its Y offset.
-        // Higher spawning numbers will fly slightly faster so they don't get rear-ended.
-        velocity.y = 10f + (OFFSET_Y[textOffsetIndex] * 0.27f);
-
-        textOffsetIndex++;
-        if (textOffsetIndex >= OFFSET_X.length) {
-            textOffsetIndex = 0;
-        }
-        text.add(lifetime).add(txt).add(transform).add(velocity);
-        engine.addEntity(text);
+        createFloatingTextEntity(x, y, floatingTextStyle, MathUtils.round(damage), null);
     }
 
     public void createFloatingText(float x, float y, String text, FloatingTextStyle type) {
+        createFloatingTextEntity(x, y, type, 0, text);
+    }
+
+    private void createFloatingTextEntity(float x, float y, FloatingTextStyle style, int damageValue, String text) {
         Entity textEntity = engine.createEntity();
 
-        // 1. Setup Lifetime
         LifeTimeComponent lifetime = engine.createComponent(LifeTimeComponent.class);
-        lifetime.timer = 0.5f;
-        lifetime.maxTime = 0.5f;
+        lifetime.timer = style.lifetime;
+        lifetime.maxTime = style.lifetime;
 
-        // 2. Setup Text Data (Store INT, not String)
-        FloatingTextComponent floatingTextComponent = engine.createComponent(FloatingTextComponent.class);
-        floatingTextComponent.color = type.color;
-        floatingTextComponent.text = text;
+        FloatingTextComponent floatingText = engine.createComponent(FloatingTextComponent.class);
+        floatingText.damageValue = damageValue;
+        floatingText.text = text;
+        floatingText.color = style.color;
+        floatingText.scale = style.scale;
 
-        // 3. Setup Position (Copy enemy's current position)
         TransformComponent transform = engine.createComponent(TransformComponent.class);
         transform.x = x + OFFSET_X[textOffsetIndex];
         transform.y = y + OFFSET_Y[textOffsetIndex];
         transform.z = 3;
 
-        // 4. Setup "Fountain" Velocity (Jitter)
+        // Fountain drift scales outward from spawn offset so concurrent numbers separate visually
         VelocityComponent velocity = engine.createComponent(VelocityComponent.class);
-        // Multiply the X offset by 1.5.
-        // If it spawned at -20 (left), it flies left at -30 speed.
-        // If it spawned at +30 (right), it flies right at +45 speed.
         velocity.x = OFFSET_X[textOffsetIndex] * 0.35f;
-
-        // Give it a base upward speed (40f), plus a little extra based on its Y offset.
-        // Higher spawning numbers will fly slightly faster so they don't get rear-ended.
         velocity.y = 10f + (OFFSET_Y[textOffsetIndex] * 0.27f);
 
-        textOffsetIndex++;
-        if (textOffsetIndex >= OFFSET_X.length) {
-            textOffsetIndex = 0;
-        }
+        textOffsetIndex = (textOffsetIndex + 1) % OFFSET_X.length;
 
-        textEntity.add(lifetime).add(floatingTextComponent).add(transform).add(velocity);
+        textEntity.add(lifetime).add(floatingText).add(transform).add(velocity);
         engine.addEntity(textEntity);
     }
 

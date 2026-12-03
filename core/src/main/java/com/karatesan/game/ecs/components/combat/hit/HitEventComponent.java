@@ -20,6 +20,11 @@ public class HitEventComponent implements Component, Pool.Poolable {
 
     public float x;
     public float y;
+    public int procDepth;
+
+    public boolean canTriggerProcs() {
+        return procDepth == 0;
+    }
 
     @Override
     public void reset() {
@@ -38,10 +43,11 @@ public class HitEventComponent implements Component, Pool.Poolable {
 
         x = 0f;
         y = 0f;
+        procDepth = 0;
     }
 
     @Override
     public String toString() {
-        return "HitEventComponent{" + "target=" + target + ", source=" + source + ", attacker=" + attacker + ", sourceType=" + sourceType + ", outcome=" + outcome + ", rawDamage=" + rawDamage + ", finalDamage=" + finalDamage + ", crit=" + crit + ", lethal=" + lethal + ", x=" + x + ", y=" + y + '}';
+        return "HitEventComponent{" + "target=" + target + ", source=" + source + ", attacker=" + attacker + ", sourceType=" + sourceType + ", outcome=" + outcome + ", rawDamage=" + rawDamage + ", finalDamage=" + finalDamage + ", crit=" + crit + ", lethal=" + lethal + ", x=" + x + ", y=" + y + ", procDepth=" + procDepth + '}';
     }
 }

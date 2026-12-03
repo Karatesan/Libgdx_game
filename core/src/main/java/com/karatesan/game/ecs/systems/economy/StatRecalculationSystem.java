@@ -3,7 +3,9 @@ package com.karatesan.game.ecs.systems.economy;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.ObjectMap;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
@@ -13,6 +15,7 @@ import com.karatesan.game.data.perk.PerkDefinition;
 import com.karatesan.game.data.perk.PerkEffect;
 import com.karatesan.game.data.perk.PerkEffectType;
 import com.karatesan.game.data.perk.PerkLevel;
+import com.karatesan.game.data.perk.StatKeys;
 import com.karatesan.game.data.registry.BlueprintRegistry;
 import com.karatesan.game.data.registry.PerkRegistry;
 import com.karatesan.game.debug.DebugDisplay;
@@ -20,7 +23,6 @@ import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
 import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
 import com.karatesan.game.ecs.components.perks.Buff;
-import com.karatesan.game.ecs.components.perks.LastStandComponent;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
 import com.karatesan.game.ecs.components.perks.RuntimeStatBuffsComponent;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
@@ -32,6 +34,7 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 
 public class StatRecalculationSystem extends EntitySystem {
 
+    private static final String TAG = "StatRecalculationSystem";
 
     private final GameContext context;
     private final GameConfig config;
@@ -40,13 +43,15 @@ public class StatRecalculationSystem extends EntitySystem {
 
     private final ObjectMap<String, Float> statDeltas = new ObjectMap<>();
     private final ObjectMap<String, Float> traitDeltas = new ObjectMap<>();
+    private final ObjectMap<String, Float> statOverrides = new ObjectMap<>();
 
     private static final float DELTA_DISPLAY_SECONDS = 10f;
     private final StringBuilder deltaSb = new StringBuilder(48);
 
-    //FOR DEBUG
-    private static final int SNAPSHOT_SIZE = 25;
-    private final float[] snapshot = new float[SNAPSHOT_SIZE];
+    // FOR DEBUG
+    private final FloatArray snapshot = new FloatArray(32);
+    private boolean debugSnapshotOnly;
+    private int debugIdx;
 
     public StatRecalculationSystem(GameContext context, GameConfig config, BlueprintRegistry blueprints,
                                    PerkRegistry perkRegistry) {
@@ -76,12 +81,16 @@ public class StatRecalculationSystem extends EntitySystem {
         MovementComponent mov = Mappers.movement.get(player);
         ProjectileTemplateComponent tmpl = Mappers.template.get(player);
         HealthComponent hp = Mappers.health.get(player);
-        LastStandComponent lastStand = Mappers.lastStand.get(player);
         RuntimeStatBuffsComponent runtimeStats = Mappers.runtimeBuffs.get(player);
+
         // ── 0b. Snapshot current values if debug overlay is on ──
 
         boolean logging = DebugDisplay.isEnabled();
-        if (logging) snapshotStats(wpn, off, def, util, mov, tmpl, hp);
+        if (logging) {
+            snapshot.clear();
+            debugSnapshotOnly = true;
+            visitDebugStats(wpn, off, def, util, mov, tmpl, hp);
+        }
 
         // ── 1. Load base values ─────────────────────────────────
 
@@ -92,16 +101,20 @@ public class StatRecalculationSystem extends EntitySystem {
 
         statDeltas.clear();
         traitDeltas.clear();
+        statOverrides.clear();
 
         // ── 3. Accumulate all perk effects ──────────────────────
 
         PerkInventoryComponent inv = Mappers.perks.get(player);
-        for (ObjectMap.Entry<String, Integer> entry : inv.acquiredPerks) {
-            PerkDefinition perkDef = perkRegistry.get(entry.key);
-            if (perkDef == null) continue;
+        for (int i = 0; i < inv.acquisitionOrder.size; i++) {
+            String perkId = inv.acquisitionOrder.get(i);
+            int currentLevel = inv.getLevel(perkId);
+            if (currentLevel <= 0) continue;
 
-            int currentLevel = entry.value;
-            for (int lvl = 1; lvl <= currentLevel && lvl <= perkDef.maxLevel; lvl++) {
+            PerkDefinition perkDef = perkRegistry.get(perkId);
+
+            int cappedLevel = Math.min(currentLevel, perkDef.maxLevel);
+            for (int lvl = 1; lvl <= cappedLevel; lvl++) {
                 PerkLevel levelData = perkDef.getLevel(lvl);
                 if (levelData == null) continue;
 
@@ -113,18 +126,48 @@ public class StatRecalculationSystem extends EntitySystem {
                     }
                 }
             }
+
+            PerkLevel currentData = perkDef.getLevel(cappedLevel);
+            if (currentData != null) {
+                for (PerkEffect effect : currentData.statOverrides) {
+                    if (statOverrides.containsKey(effect.target)) {
+                        Gdx.app.log(TAG,
+                            "Override conflict on '" + effect.target + "': '" + perkId + "' overrides previous value");
+                    }
+                    statOverrides.put(effect.target, effect.value);
+                }
+            }
+        }
+
+        float permanentMaxHpDelta = d("maxHp");
+
+        // ── 3b. Accumulate active runtime buffs ─────────────────
+
+        if (runtimeStats != null) {
+            for (int i = 0; i < runtimeStats.activeBuffs.size; i++) {
+                Buff buff = runtimeStats.activeBuffs.get(i);
+                if (StatKeys.TRAITS.contains(buff.stat)) {
+                    traitDeltas.put(buff.stat, traitDeltas.get(buff.stat, 0f) + buff.value);
+                } else if (StatKeys.STATS.contains(buff.stat)) {
+                    statDeltas.put(buff.stat, statDeltas.get(buff.stat, 0f) + buff.value);
+                } else {
+                    Gdx.app.error(TAG, "Unknown runtime buff stat: " + buff.stat);
+                }
+            }
         }
 
         // ── 4. Write weapon stats ───────────────────────────────
 
-        wpn.minDamage = wb.minDamage + d("minDamage");
-        wpn.maxDamage = wb.maxDamage + d("maxDamage");
-        wpn.fireRate = wb.fireRate * (1f + d("fireRateMultiplier"));
-        wpn.fireRate = MathUtils.clamp(wpn.fireRate, config.fireRateFloor, config.fireRateCeiling);
-        wpn.projectileCount = wb.projectileCount + (int) d("projectileCount");
+        wpn.minDamage = Math.max(0f, wb.minDamage + d("minDamage"));
+        wpn.maxDamage = Math.max(wpn.minDamage, wb.maxDamage + d("maxDamage"));
+        float fireRateDenom = Math.max(0.01f, 1f + d("fireRateBonus"));
+        wpn.fireCooldown = MathUtils.clamp(
+            wb.fireCooldown * (1f + d("fireCooldownPenalty")) / fireRateDenom,
+            config.minFireCooldown, config.maxFireCooldown);
+        wpn.projectileCount = Math.max(1, wb.projectileCount + (int) d("projectileCount"));
         wpn.spreadAngle = Math.max(0f, wb.spreadAngle + d("spreadAngle"));
         wpn.inaccuracy = Math.max(0f, wb.inaccuracy + d("inaccuracy"));
-        wpn.projectileSpeed = wb.projectileSpeed + d("projectileSpeed");
+        wpn.projectileSpeed = Math.max(0f, wb.projectileSpeed + d("projectileSpeed"));
         wpn.range = Math.max(50f, wb.range + d("range"));
 
         // ── 5. Write offensive stats ────────────────────────────
@@ -132,7 +175,7 @@ public class StatRecalculationSystem extends EntitySystem {
         off.critChance = MathUtils.clamp(pb.critChance + d("critChance"), config.critChanceFloor,
             config.critChanceCeiling);
         off.critMultiplier = Math.max(1f, pb.critMultiplier + d("critMultiplier"));
-        off.damageMultiplier = pb.damageMultiplier + d("damageMultiplier");
+        off.damageMultiplier = Math.max(0f, pb.damageMultiplier + d("damageMultiplier"));
 
         // ── 6. Write defensive stats ────────────────────────────
 
@@ -144,51 +187,60 @@ public class StatRecalculationSystem extends EntitySystem {
         util.pickupRadius = pb.pickupRadius * (1.0f + d("pickupRadius"));
         util.xpMultiplier = pb.xpMultiplier * (1.0f + d("xpMultiplier"));
         util.luck = pb.luck + d("luck");
+        util.extraPerkChoices = (int) t("EXTRA_PERK_CHOICE");
 
         // ── 8. Write movement ───────────────────────────────────
 
-        mov.maxSpeed = pb.moveSpeed * (1.0f + d("moveSpeed"));
+        mov.maxSpeed = Math.max(0f, pb.moveSpeed * (1.0f + d("moveSpeedMultiplier")));
 
         // ── 9. Write projectile template ────────────────────────
 
         tmpl.pierceCount = (int) t("PIERCE");
-        tmpl.pierceDamageRetention = config.pierceDamageRetention;
+        tmpl.pierceDamageRetention = Math.min(1f, config.pierceDamageRetention + d("pierceDamageRetention"));
         tmpl.ricochetChance = t("RICOCHET_CHANCE");
         tmpl.ricochetCount = (int) t("RICOCHET_COUNT");
         tmpl.ricochetDamageRetention = config.ricochetBaseRetention + d("ricochetDamageRetention");
         tmpl.explosionChance = t("EXPLOSION_CHANCE");
-        tmpl.explosionRadius = config.explosionRadius;
-        tmpl.explosionDamageRatio = config.explosionDamageRatio;
+        tmpl.explosionRadius = config.explosionRadius * (1f + d("explosionRadiusMultiplier"));
+        tmpl.explosionDamageRatio = config.explosionDamageRatio + d("explosionDamageRatio");
         tmpl.knockbackForce = d("knockbackForce");
 
-        // ── 10. Handle maxHp proportionally ─────────────────────
+        // ── 10. Handle maxHp (permanent gains heal, losses clamp) ─
 
-        float prevMax = hp.maxHp;
-        float newMax = pb.maxHp + d("maxHp");
-        hp.maxHp = newMax;
-        if (prevMax > 0f && prevMax != newMax) {
-            hp.currentHp = hp.currentHp * (newMax / prevMax);
+        float prevPermanentMax = hp.permanentMaxHp;
+        float newPermanentMax = Math.max(1f, pb.maxHp + permanentMaxHpDelta);
+        float finalMax = Math.max(1f, pb.maxHp + d("maxHp"));
+        hp.permanentMaxHp = newPermanentMax;
+        hp.maxHp = finalMax;
+        if (newPermanentMax > prevPermanentMax) {
+            hp.currentHp += (newPermanentMax - prevPermanentMax);
         }
+        hp.currentHp = Math.min(hp.currentHp, hp.maxHp);
 
-        // ── 11. Write health regen  ─────────────────────
+        // ── 11. Write health regen ──────────────────────────────
+
         hp.hpRegen = pb.hpRegen + d("hpRegen");
-        hp.hpRegenMultiplier = pb.hpRegenMultiplier + d("hpRegenMultiplier");
-        // ── 12. Write runtime stats ─────────────────────
-        for (Buff buff : runtimeStats.activeBuffs) {
-            DebugDisplay.logDebug(buff.stat);
-            switch (buff.stat) {
-                case "damageMultiplier" -> off.damageMultiplier += buff.value;
-                case "critChance" ->
-                    off.critChance = MathUtils.clamp(buff.value + off.critChance, config.critChanceFloor,
-                        config.critChanceCeiling);
-                case "moveSpeedMultiplier" -> mov.maxSpeed *= (1.0f + buff.value);
-                case "projectileCount" -> wpn.projectileCount += (int) buff.value;
+        hp.hpRegenMultiplier = Math.max(0f, pb.hpRegenMultiplier + d("hpRegenMultiplier"));
+
+        // ── 12. Apply STAT_OVERRIDE last (wins over perks + buffs) ─
+
+        applyStatOverrides(wpn);
+
+        // FOR DEBUG
+        if (logging) {
+            debugIdx = 0;
+            debugSnapshotOnly = false;
+            visitDebugStats(wpn, off, def, util, mov, tmpl, hp);
+        }
+    }
+
+    private void applyStatOverrides(WeaponComponent wpn) {
+        for (ObjectMap.Entry<String, Float> entry : statOverrides) {
+            switch (entry.key) {
+                case "projectileCount" -> wpn.projectileCount = Math.max(1, (int) (float) entry.value);
+                default -> Gdx.app.log(TAG, "Unsupported STAT_OVERRIDE target: " + entry.key);
             }
         }
-
-        //FOR DEBUG
-        if (logging) logDeltas(wpn, off, def, util, mov, tmpl, hp);
-
     }
 
     // ── Delta helpers ───────────────────────────────────
@@ -221,75 +273,54 @@ public class StatRecalculationSystem extends EntitySystem {
             frac *= 10;
             deltaSb.append((int) frac % 10);
         }
-
     }
 
     private float d(String key) {return statDeltas.get(key, 0f);}
 
     private float t(String key) {return traitDeltas.get(key, 0f);}
 
-    //FOR DEBUG
+    // FOR DEBUG
 
-    private void snapshotStats(WeaponComponent wpn, OffensiveStatsComponent off, DefenseStatsComponent def,
-                               UtilityStatsComponent util, MovementComponent mov, ProjectileTemplateComponent tmpl,
-                               HealthComponent hp) {
-        int i = 0;
-        snapshot[i++] = wpn.minDamage;
-        snapshot[i++] = wpn.maxDamage;
-        snapshot[i++] = wpn.fireRate;
-        snapshot[i++] = wpn.projectileCount;
-        snapshot[i++] = wpn.spreadAngle;
-        snapshot[i++] = wpn.projectileSpeed;
-        snapshot[i++] = wpn.range;
-        snapshot[i++] = off.critChance;
-        snapshot[i++] = off.critMultiplier;
-        snapshot[i++] = off.damageMultiplier;
-        snapshot[i++] = def.armor;
-        snapshot[i++] = def.dodgeChance;
-        snapshot[i++] = util.pickupRadius;
-        snapshot[i++] = util.xpMultiplier;
-        snapshot[i++] = util.luck;
-        snapshot[i++] = mov.maxSpeed;
-        snapshot[i++] = tmpl.pierceCount;
-        snapshot[i++] = tmpl.ricochetChance;
-        snapshot[i++] = tmpl.ricochetCount;
-        snapshot[i++] = tmpl.ricochetDamageRetention;
-        snapshot[i++] = tmpl.explosionChance;
-        snapshot[i++] = tmpl.knockbackForce;
-        snapshot[i++] = hp.maxHp;
-        snapshot[i++] = hp.hpRegenMultiplier;
-        snapshot[i] = hp.hpRegen;
-
+    private void track(String label, float val) {
+        if (debugSnapshotOnly) snapshot.add(val);
+        else logDelta(label, snapshot.get(debugIdx++), val);
     }
 
-    private void logDeltas(WeaponComponent wpn, OffensiveStatsComponent off, DefenseStatsComponent def,
-                           UtilityStatsComponent util, MovementComponent mov, ProjectileTemplateComponent tmpl,
-                           HealthComponent hp) {
-        int i = 0;
-        logDelta("minDamage", snapshot[i++], wpn.minDamage);
-        logDelta("maxDamage", snapshot[i++], wpn.maxDamage);
-        logDelta("fireRate", snapshot[i++], wpn.fireRate);
-        logDelta("projCount", (int) snapshot[i++], wpn.projectileCount);
-        logDelta("spreadAngle", snapshot[i++], wpn.spreadAngle);
-        logDelta("projSpeed", snapshot[i++], wpn.projectileSpeed);
-        logDelta("range", snapshot[i++], wpn.range);
-        logDelta("critChance", snapshot[i++], off.critChance);
-        logDelta("critMult", snapshot[i++], off.critMultiplier);
-        logDelta("dmgMult", snapshot[i++], off.damageMultiplier);
-        logDelta("armor", snapshot[i++], def.armor);
-        logDelta("dodgeChance", snapshot[i++], def.dodgeChance);
-        logDelta("pickupRadius", snapshot[i++], util.pickupRadius);
-        logDelta("xpMult", snapshot[i++], util.xpMultiplier);
-        logDelta("luck", snapshot[i++], util.luck);
-        logDelta("moveSpeed", snapshot[i++], mov.maxSpeed);
-        logDelta("pierce", (int) snapshot[i++], tmpl.pierceCount);
-        logDelta("ricoChance", snapshot[i++], tmpl.ricochetChance);
-        logDelta("ricoCount", (int) snapshot[i++], tmpl.ricochetCount);
-        logDelta("ricoRetention", snapshot[i++], tmpl.ricochetDamageRetention);
-        logDelta("explosionChance", snapshot[i++], tmpl.explosionChance);
-        logDelta("knockback", snapshot[i++], tmpl.knockbackForce);
-        logDelta("maxHp", snapshot[i++], hp.maxHp);
-        logDelta("hpRegenMultiplier", snapshot[i], hp.hpRegenMultiplier);
-        logDelta("hpRegen", snapshot[i] * snapshot[++i], hp.hpRegenMultiplier * hp.hpRegen);
+    private void trackInt(String label, int val) {
+        if (debugSnapshotOnly) snapshot.add(val);
+        else logDelta(label, (int) snapshot.get(debugIdx++), val);
+    }
+
+    private void visitDebugStats(WeaponComponent wpn, OffensiveStatsComponent off, DefenseStatsComponent def,
+                                 UtilityStatsComponent util, MovementComponent mov, ProjectileTemplateComponent tmpl,
+                                 HealthComponent hp) {
+        track("minDamage", wpn.minDamage);
+        track("maxDamage", wpn.maxDamage);
+        track("fireCooldown", wpn.fireCooldown);
+        trackInt("projCount", wpn.projectileCount);
+        track("spreadAngle", wpn.spreadAngle);
+        track("inaccuracy", wpn.inaccuracy);
+        track("projSpeed", wpn.projectileSpeed);
+        track("range", wpn.range);
+        track("critChance", off.critChance);
+        track("critMult", off.critMultiplier);
+        track("dmgMult", off.damageMultiplier);
+        track("armor", def.armor);
+        track("dodgeChance", def.dodgeChance);
+        track("pickupRadius", util.pickupRadius);
+        track("xpMult", util.xpMultiplier);
+        track("luck", util.luck);
+        trackInt("extraChoices", util.extraPerkChoices);
+        track("moveSpeed", mov.maxSpeed);
+        trackInt("pierce", tmpl.pierceCount);
+        track("pierceRetention", tmpl.pierceDamageRetention);
+        track("ricoChance", tmpl.ricochetChance);
+        trackInt("ricoCount", tmpl.ricochetCount);
+        track("ricoRetention", tmpl.ricochetDamageRetention);
+        track("explosionChance", tmpl.explosionChance);
+        track("explosionRadius", tmpl.explosionRadius);
+        track("explosionDmgRatio", tmpl.explosionDamageRatio);
+        track("maxHp", hp.maxHp);
+        track("hpRegen", hp.hpRegen * hp.hpRegenMultiplier);
     }
 }

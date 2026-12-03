@@ -1,11 +1,10 @@
 package com.karatesan.game.ecs.systems.movement;
 
-import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
-import com.badlogic.gdx.math.MathUtils;
 import com.karatesan.game.config.GameContext;
+import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
@@ -14,32 +13,44 @@ import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class EnemySystem extends IteratingSystem implements PausableSystem {
 
-    private final ComponentMapper<TransformComponent> tm = ComponentMapper.getFor(TransformComponent.class);
-    private final ComponentMapper<VelocityComponent> vm = ComponentMapper.getFor(VelocityComponent.class);
-    private final ComponentMapper<MovementComponent> mm = ComponentMapper.getFor(MovementComponent.class);
-
     private final GameContext context;
+    private float playerX;
+    private float playerY;
 
     public EnemySystem(GameContext context) {
-        super(Family.all(EnemyComponent.class, TransformComponent.class, VelocityComponent.class).get());
+        super(Family.all(EnemyComponent.class, TransformComponent.class, VelocityComponent.class, MovementComponent.class).get());
         this.context = context;
     }
 
     @Override
-    protected void processEntity(Entity entity, float deltaTime) {
+    public void update(float deltaTime) {
         Entity player = context.getPlayer();
-        if (player == null) return; // Don't move if there is no player
+        if (player == null) return;
 
-        TransformComponent enemyPos = tm.get(entity);
-        VelocityComponent enemyVel = vm.get(entity);
-        TransformComponent playerPos = tm.get(player);
-        MovementComponent movement = mm.get(entity);
+        TransformComponent playerPos = Mappers.transform.get(player);
+        playerX = playerPos.x;
+        playerY = playerPos.y;
 
-        // Calculate angle to player
-        float angleRad = MathUtils.atan2(playerPos.y - enemyPos.y, playerPos.x - enemyPos.x);
+        super.update(deltaTime);
+    }
 
-        // Move toward player at 100 units per second
-        enemyVel.x = MathUtils.cos(angleRad) * movement.maxSpeed;
-        enemyVel.y = MathUtils.sin(angleRad) * movement.maxSpeed;
+    @Override
+    protected void processEntity(Entity entity, float deltaTime) {
+        TransformComponent enemyPos = Mappers.transform.get(entity);
+        VelocityComponent enemyVel = Mappers.velocity.get(entity);
+        MovementComponent movement = Mappers.movement.get(entity);
+
+        float dx = playerX - enemyPos.x;
+        float dy = playerY - enemyPos.y;
+        float distSq = dx * dx + dy * dy;
+
+        if (distSq > 0.0001f) {
+            float invDist = movement.maxSpeed / (float) Math.sqrt(distSq);
+            enemyVel.x = dx * invDist;
+            enemyVel.y = dy * invDist;
+        } else {
+            enemyVel.x = 0f;
+            enemyVel.y = 0f;
+        }
     }
 }

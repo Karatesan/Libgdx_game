@@ -65,7 +65,7 @@ public class FirstScreen implements Screen {
         BlueprintRegistry blueprintRegistry = new BlueprintRegistry();
         blueprintRegistry.load();
 
-        perkRegistry = new PerkRegistry(Gdx.files.internal("data/perks2.json"), blueprintRegistry);
+        perkRegistry = new PerkRegistry(Gdx.files.internal("data/perks2.json"), blueprintRegistry, config);
 
         camera = new OrthographicCamera();
         // Our game world is 800x600 units
@@ -86,39 +86,39 @@ public class FirstScreen implements Screen {
         entityFactory.createPlayer(config.viewportWidth / 2, config.viewportHeight / 2);
         entityFactory.createSession();
 
-        engine.addSystem(new PlayerInputSystem(camera, context));
+        engine.addSystem(new PlayerInputSystem(viewport, context));
         engine.addSystem(new HpRegenSystem());
         engine.addSystem(new WeaponSystem(entityFactory, context));
         engine.addSystem(new InvincibilitySystem());
         engine.addSystem(new EnemySystem(context));
         engine.addSystem(new EnemySeparationSystem(config));
         engine.addSystem(new MovementSystem());
-        engine.addSystem(new BulletRangeSystem());
         engine.addSystem(new CameraSystem(camera, context));
         engine.addSystem(new WaveSpawnerSystem(entityFactory, context, config, camera));
         engine.addSystem(new CollisionSystem(context));
         engine.addSystem(new CombatResolutionSystem(config));
         engine.addSystem(new ProjectileAfterHitSystem(entityFactory));
+        engine.addSystem(new BulletRangeSystem());
         engine.addSystem(new FloatingCombatTextSystem(entityFactory));
         engine.addSystem(new OnKillSystem());
+        engine.addSystem(new OnDeathSystem(entityFactory, context));
         engine.addSystem(new CombatEventFinalizationSystem());
         engine.addSystem(new LastStandPerkSystem(context));
         engine.addSystem(new MagnetSystem(context, config));
         engine.addSystem(new PickupSystem(context));
-        engine.addSystem(new XpProcessingSystem(context));    // priority 5
-        engine.addSystem(new LevelUpSystem(context, config));
-        engine.addSystem(new GameStateSystem(context, config));                          // 0
-        engine.addSystem(new PerkApplicationSystem(perkRegistry, context));              // 1
+        engine.addSystem(new XpProcessingSystem(context));
+        engine.addSystem(new LevelUpSystem(context, config, perkRegistry));
+        engine.addSystem(new PerkApplicationSystem(perkRegistry, context, config));
+        engine.addSystem(new GameStateSystem(context, config));
         engine.addSystem(new StatRecalculationSystem(context, config, blueprintRegistry, perkRegistry));
         engine.addSystem(new SessionTimerSystem(config, context));
-        engine.addSystem(new RenderSystem(game.spriteBatch, game.shapeDrawer, game.uiFont, camera, game.floorTexture));
-        engine.addSystem(
-            new UISystem(game.spriteBatch, game.uiFont, game.shapeDrawer, uiViewport, uiStage, perkRegistry));
-        // engine.addSystem(new CooldownSystem());
-        engine.addSystem(new OnDeathSystem(entityFactory, context));
         engine.addSystem(new LifeTimeSystem());
         engine.addSystem(new CleanupSystem());
-        engine.addSystem(new DebugDisplaySystem(game.spriteBatch, context, config));
+        engine.addSystem(new RenderSystem(game.spriteBatch, game.shapeDrawer, game.uiFont, camera, game.floorTexture));
+        engine.addSystem(
+            new UISystem(game.spriteBatch, game.uiFont, game.shapeDrawer, uiViewport, uiStage, perkRegistry, context,
+                config));
+        engine.addSystem(new DebugDisplaySystem(game.spriteBatch, context, uiViewport));
     }
 
     @Override
@@ -129,11 +129,6 @@ public class FirstScreen implements Screen {
         // 3. Tell the batch to use the Camera's coordinates
         game.spriteBatch.setProjectionMatrix(camera.combined);
         engine.update(delta);
-
-        //draw UI on top
-        uiViewport.apply();
-        uiStage.act(delta);
-        uiStage.draw();
     }
 
     @Override
@@ -154,8 +149,8 @@ public class FirstScreen implements Screen {
 
     @Override
     public void dispose() {
+        engine.removeAllSystems();
         engine.removeAllEntities();
+        uiStage.dispose();
     }
-
-    public enum State {PLAYING, GAME_OVER}
 }

@@ -10,10 +10,4 @@ public class Buff {
         this.value = value;
         this.stat = stat;
     }
-
-    public Buff(Buff buff) {
-        this.sourceId = buff.sourceId;
-        this.value = buff.value;
-        this.stat = buff.stat;
-    }
 }

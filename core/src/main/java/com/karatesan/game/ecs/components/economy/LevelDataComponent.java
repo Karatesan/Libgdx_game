@@ -9,6 +9,8 @@ public class LevelDataComponent implements Component, Pool.Poolable {
     public int currentLevel = 1;
     @Override
     public void reset() {
-
+        currentXp = 0;
+        xpToNextLevel = 10;
+        currentLevel = 1;
     }
 }

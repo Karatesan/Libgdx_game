@@ -14,6 +14,10 @@ import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class WeaponSystem extends EntitySystem implements PausableSystem {
 
+    private static final int MAX_SHOTS_PER_FRAME = 3;
+    private static final float MIN_SPREAD_PER_EXTRA_PROJ = 3f;
+    private static final float MAX_FALLBACK_SPREAD = 15f;
+
     private final EntityFactory entityFactory;
     private final GameContext context;
 
@@ -25,30 +29,52 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
     @Override
     public void update(float deltaTime) {
         Entity player = context.getPlayer();
+        if (player == null) return;
+
         TransformComponent transform = Mappers.transform.get(player);
         OffensiveStatsComponent stats = Mappers.offense.get(player);
         WeaponComponent weapon = Mappers.weapon.get(player);
         ProjectileTemplateComponent bulletData = Mappers.template.get(player);
         WeaponStateComponent weaponStateComponent = Mappers.weaponState.get(player);
 
+        if (transform == null || stats == null || weapon == null || bulletData == null || weaponStateComponent == null) {
+            return;
+        }
+
         weaponStateComponent.shootTimer += deltaTime;
 
-        if (weaponStateComponent.isShooting && weaponStateComponent.shootTimer >= weapon.fireRate) {
-            for (int i = 0; i < weapon.projectileCount; i++) {
-                shootAndCreateBullet(player, stats, weapon, transform, (float) i, bulletData);
+        if (!weaponStateComponent.isShooting) {
+            weaponStateComponent.shootTimer = Math.min(weaponStateComponent.shootTimer, weapon.fireCooldown);
+            return;
+        }
+
+        if (weapon.fireCooldown > 0f && weaponStateComponent.shootTimer >= weapon.fireCooldown) {
+            boolean multiShot = weaponStateComponent.shootTimer >= weapon.fireCooldown * 2f;
+            int shotsFired = 0;
+            while (weaponStateComponent.shootTimer >= weapon.fireCooldown && shotsFired < MAX_SHOTS_PER_FRAME) {
+                weaponStateComponent.shootTimer -= weapon.fireCooldown;
+                float leadDistance = multiShot ? weaponStateComponent.shootTimer * weapon.projectileSpeed : 0f;
+                for (int i = 0; i < weapon.projectileCount; i++) {
+                    shootAndCreateBullet(player, stats, weapon, transform, (float) i, bulletData, leadDistance);
+                }
+                shotsFired++;
             }
-            weaponStateComponent.shootTimer = 0;
+            weaponStateComponent.shootTimer = Math.min(weaponStateComponent.shootTimer, weapon.fireCooldown);
         }
     }
 
     private void shootAndCreateBullet(Entity owner, OffensiveStatsComponent stats, WeaponComponent weapon,
-                                      TransformComponent transform, float i, ProjectileTemplateComponent bulletData) {
+                                      TransformComponent transform, float i, ProjectileTemplateComponent bulletData,
+                                      float leadDistance) {
         float baseAngleDeg = transform.rotation;
         float angleOffset = 0;
 
         if (weapon.projectileCount > 1) {
+            float effectiveSpread = weapon.spreadAngle > 0f
+                ? weapon.spreadAngle
+                : Math.min(MAX_FALLBACK_SPREAD, (weapon.projectileCount - 1) * MIN_SPREAD_PER_EXTRA_PROJ);
             float fraction = i / (weapon.projectileCount - 1);
-            angleOffset = (fraction - 0.5f) * weapon.spreadAngle;
+            angleOffset = (fraction - 0.5f) * effectiveSpread;
         }
 
         // Inaccuracy: random drift per bullet
@@ -59,6 +85,6 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
 
         float finalAngle = baseAngleDeg + angleOffset + drift;
 
-        entityFactory.createBullet(owner, transform, weapon, bulletData, stats, finalAngle);
+        entityFactory.createBullet(owner, transform, weapon, bulletData, stats, finalAngle, leadDistance);
     }
 }

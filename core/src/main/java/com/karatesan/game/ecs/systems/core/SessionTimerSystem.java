@@ -1,15 +1,14 @@
 package com.karatesan.game.ecs.systems.core;
 
-import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.EntitySystem;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
+import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class SessionTimerSystem extends EntitySystem implements PausableSystem {
 
-    private final ComponentMapper<SessionComponent> sessionMapper = ComponentMapper.getFor(SessionComponent.class);
     private final GameConfig config;
     private final GameContext context;
 
@@ -21,7 +20,7 @@ public class SessionTimerSystem extends EntitySystem implements PausableSystem {
     @Override
     public void update(float deltaTime) {
         if (context.getSession() == null) return;
-        SessionComponent session = sessionMapper.get(context.getSession());
+        SessionComponent session = Mappers.session.get(context.getSession());
 
         session.timeSurvived += deltaTime;
 

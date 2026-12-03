@@ -2,12 +2,12 @@ package com.karatesan.game.data.registry;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.ObjectMap;
 import com.karatesan.game.data.blueprints.EnemyBlueprint;
 import com.karatesan.game.data.blueprints.PlayerBlueprint;
 import com.karatesan.game.data.blueprints.WeaponBlueprint;
-import com.karatesan.game.debug.DebugDisplay;
 import com.karatesan.game.ecs.factory.EnemyType;
 
 public class BlueprintRegistry {
@@ -30,10 +30,9 @@ public class BlueprintRegistry {
         // Enemies — filename must match EnemyType name (lowercase)
         for (EnemyType type : EnemyType.values()) {
             FileHandle file = Gdx.files.internal("data/blueprints/enemies/" + type.name().toLowerCase() + ".json");
-            if (file.exists()) {
-                EnemyBlueprint enemy = json.fromJson(EnemyBlueprint.class, file);
-                enemies.put(type, enemy);
-            }
+            EnemyBlueprint enemy = json.fromJson(EnemyBlueprint.class, file);
+            enemy.parsedColor = Color.valueOf(enemy.color);
+            enemies.put(type, enemy);
         }
     }
 

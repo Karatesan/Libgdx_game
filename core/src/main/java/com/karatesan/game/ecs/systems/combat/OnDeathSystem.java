@@ -11,18 +11,18 @@ import com.karatesan.game.ecs.components.event.DeathEventComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
-import com.karatesan.game.ecs.utility.PausableSystem;
 
 /**
  * post death system - what happens with corpse
  */
-public class OnDeathSystem extends IteratingSystem implements PausableSystem {
+public class OnDeathSystem extends IteratingSystem {
 
     private final EntityFactory entityFactory;
     private final GameContext gameContext;
 //TODO disjon dropping xp and killing entity - as this prevents player from entering here
     public OnDeathSystem(EntityFactory entityFactory, GameContext context) {
-        super(Family.all(DeathEventComponent.class, TransformComponent.class, LootDropComponent.class).get());
+        super(Family.all(DeathEventComponent.class, TransformComponent.class)
+            .exclude(PendingRemovalComponent.class).get());
         this.entityFactory = entityFactory;
         this.gameContext = context;
     }
@@ -31,13 +31,17 @@ public class OnDeathSystem extends IteratingSystem implements PausableSystem {
     protected void processEntity(Entity entity, float deltaTime) {
         TransformComponent transform = Mappers.transform.get(entity);
 
-        //handle score update
-        SessionComponent sessionComponent = Mappers.session.get(gameContext.getSession());
-        sessionComponent.kilLCount++;
-        // If it's an enemy, drop XP!
         if (Mappers.enemy.has(entity)) {
+            Entity sessionEntity = gameContext.getSession();
+            if (sessionEntity != null) {
+                SessionComponent sessionComponent = Mappers.session.get(sessionEntity);
+                sessionComponent.killCount++;
+            }
+
             LootDropComponent lootDrop = Mappers.lootDrop.get(entity);
-            entityFactory.createXpDrop(transform.x, transform.y, lootDrop.xpValue);
+            if (lootDrop != null) {
+                entityFactory.createXpDrop(transform.x, transform.y, lootDrop.xpValue);
+            }
         }
 
         entity.add(getEngine().createComponent(PendingRemovalComponent.class));

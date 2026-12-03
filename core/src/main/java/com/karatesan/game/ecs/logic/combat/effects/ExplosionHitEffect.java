@@ -18,7 +18,9 @@ public class ExplosionHitEffect implements ProjectileHitEffect {
 
     @Override
     public void apply(ProjectileImpactContext context) {
-
+        if (!context.hit.canTriggerProcs()) {
+            return;
+        }
         if (context.hit.outcome != HitOutcome.DAMAGED && context.hit.outcome != HitOutcome.KILLED) {
             return;
         }
@@ -29,8 +31,10 @@ public class ExplosionHitEffect implements ProjectileHitEffect {
 
             TransformComponent transform = Mappers.transform.get(context.target);
             factory.createExplosion(transform.x, transform.y,
-                context.payload.currentDamage * explosionStampComponent.explosionDamageRatio, context.payload.owner,
-                context.payload.critChance, context.payload.critMultiplier);
+                explosionStampComponent.explosionRadius,
+                context.hit.finalDamage * explosionStampComponent.explosionDamageRatio,
+                context.payload.owner,
+                context.payload.procDepth);
         }
     }
 }

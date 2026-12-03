@@ -5,7 +5,6 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.math.MathUtils;
 import com.karatesan.game.config.GameConfig;
-import com.karatesan.game.debug.DebugDisplay;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.DamagePayloadComponent;
 import com.karatesan.game.ecs.components.combat.InvincibilityComponent;
@@ -13,11 +12,17 @@ import com.karatesan.game.ecs.components.event.DeathEventComponent;
 import com.karatesan.game.ecs.components.event.FatalDamageComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
-import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.hit.ResolvedHitComponent;
 import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 
+/**
+ * Resolves pending hits in order:
+ * 1. Validity -> 2. Immunity -> 3. Dodge (grants i-frames) ->
+ * 4. Crit (from payload) -> 5. Armor (hyperbolic) -> 6. Apply HP damage ->
+ * 7. Lethal check (FatalDamage / DeathEvent) -> 8. I-frames (only if damage > 0).
+ * Post-hit systems react to resolved hits; they do not mutate a hit in progress.
+ */
 public class CombatResolutionSystem extends IteratingSystem {
 
     private final GameConfig config;
@@ -45,9 +50,8 @@ public class CombatResolutionSystem extends IteratingSystem {
 
         DefenseStatsComponent defense = Mappers.defense.get(hit.target);
 
-        if (defense.dodgeChance > 0) {
+        if (defense != null && defense.dodgeChance > 0f) {
             if (MathUtils.random() < defense.dodgeChance) {
-                DebugDisplay.logDebug("DODGED");
                 hit.finalDamage = 0f;
                 hit.outcome = HitOutcome.DODGED;
                 //without this when dodged player get instant hit by enemy
@@ -66,16 +70,19 @@ public class CombatResolutionSystem extends IteratingSystem {
     }
 
     private boolean isValid(HitEventComponent hit) {
-        return hit.target != null && Mappers.health.has(hit.target) && !Mappers.dead.has(hit.target);
+        if (hit.target == null
+            || Mappers.pendingRemoval.has(hit.target)
+            || Mappers.deathEvent.has(hit.target)
+            || Mappers.fatalDamage.has(hit.target)) {
+            return false;
+        }
+        HealthComponent health = Mappers.health.get(hit.target);
+        return health != null && health.currentHp > 0f;
     }
 
     private void applyCrit(HitEventComponent hit) {
-        if (hit.sourceType != HitSourceType.PROJECTILE && hit.sourceType != HitSourceType.EXPLOSION) {
-            return;
-        }
-
-        DamagePayloadComponent payload = Mappers.damage.get(hit.source);
-        if (payload == null) {
+        DamagePayloadComponent payload = hit.source != null ? Mappers.damage.get(hit.source) : null;
+        if (payload == null || payload.critChance <= 0f) {
             return;
         }
 
@@ -86,10 +93,10 @@ public class CombatResolutionSystem extends IteratingSystem {
     }
 
     private void applyArmor(HitEventComponent hit, DefenseStatsComponent defense) {
-        if (defense == null) {
+        if (defense == null || defense.armor <= 0f || config.armorConstant <= 0f) {
             return;
         }
-        hit.finalDamage = Math.max(0f, hit.finalDamage - defense.armor);
+        hit.finalDamage *= config.armorConstant / (config.armorConstant + defense.armor);
     }
 
     private void applyHealthDamage(HitEventComponent hit) {
@@ -114,7 +121,7 @@ public class CombatResolutionSystem extends IteratingSystem {
                 hit.target.add(death);
             }
         } else {
-            if (isPlayer) {
+            if (isPlayer && hit.finalDamage > 0f) {
                 addInvincibility(hit.target);
             }
             hit.outcome = HitOutcome.DAMAGED;

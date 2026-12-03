@@ -32,6 +32,7 @@ public class ProjectileTemplateComponent implements Component, Pool.Poolable {
         pierceCount = 0;
         pierceDamageRetention = 0.85f;
 
+        explosionChance = 0f;
         explosionRadius = 0f;
         explosionDamageRatio = 0.85f;
 

@@ -10,7 +10,7 @@ public class OffensiveStatsComponent implements Component, Pool.Poolable {
     @Override
     public void reset() {
         critChance = 0.1f;
-        critMultiplier = 1f;
+        critMultiplier = 2.0f;
         damageMultiplier = 1f;
     }
 }

@@ -8,9 +8,12 @@ import com.karatesan.game.ecs.components.combat.hit.ResolvedHitComponent;
 import com.karatesan.game.ecs.components.stats.*;
 import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
+import com.karatesan.game.ecs.components.core.LifeTimeComponent;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.components.economy.LevelDataComponent;
 import com.karatesan.game.ecs.components.economy.LootDropComponent;
+import com.karatesan.game.ecs.components.economy.PullableComponent;
+import com.karatesan.game.ecs.components.event.DeathEventComponent;
 import com.karatesan.game.ecs.components.event.FatalDamageComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.event.LevelUpComponent;
@@ -20,6 +23,7 @@ import com.karatesan.game.ecs.components.physics.HitboxComponent;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
+import com.karatesan.game.ecs.components.render.FloatingTextComponent;
 import com.karatesan.game.ecs.components.render.ShapeComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
@@ -37,9 +41,12 @@ public final class Mappers {
     public static final ComponentMapper<HealthComponent> health = ComponentMapper.getFor(HealthComponent.class);
     public static final ComponentMapper<HitboxComponent> hitbox = ComponentMapper.getFor(HitboxComponent.class);
     public static final ComponentMapper<ShapeComponent> shape = ComponentMapper.getFor(ShapeComponent.class);
+    public static final ComponentMapper<FloatingTextComponent> floatingText = ComponentMapper.getFor(
+        FloatingTextComponent.class);
     public static final ComponentMapper<ContactDamageComponent> contactDamage = ComponentMapper.getFor(
         ContactDamageComponent.class);
     public static final ComponentMapper<LootDropComponent> lootDrop = ComponentMapper.getFor(LootDropComponent.class);
+    public static final ComponentMapper<PullableComponent> pullable = ComponentMapper.getFor(PullableComponent.class);
     public static final ComponentMapper<OffensiveStatsComponent> offense = ComponentMapper.getFor(
         OffensiveStatsComponent.class);
     public static final ComponentMapper<DefenseStatsComponent> defense = ComponentMapper.getFor(
@@ -47,8 +54,6 @@ public final class Mappers {
 
     // ── Player ──────────────────────────────────────────
     public static final ComponentMapper<PlayerComponent> player = ComponentMapper.getFor(PlayerComponent.class);
-    public static final ComponentMapper<ShootingStateComponent> shootState = ComponentMapper.getFor(
-        ShootingStateComponent.class);
     public static final ComponentMapper<LevelDataComponent> level = ComponentMapper.getFor(LevelDataComponent.class);
     public static final ComponentMapper<UtilityStatsComponent> utility = ComponentMapper.getFor(
         UtilityStatsComponent.class);
@@ -75,8 +80,6 @@ public final class Mappers {
         DamagePayloadComponent.class);
     public static final ComponentMapper<PierceStampComponent> pierce = ComponentMapper.getFor(
         PierceStampComponent.class);
-    public static final ComponentMapper<ProjectileDistanceTravelledComponent> distanceTravelled = ComponentMapper.getFor(
-        ProjectileDistanceTravelledComponent.class);
     public static final ComponentMapper<RicochetStampComponent> ricochet = ComponentMapper.getFor(
         RicochetStampComponent.class);
     public static final ComponentMapper<ProjectileHitHistoryComponent> hitHistory = ComponentMapper.getFor(
@@ -88,26 +91,17 @@ public final class Mappers {
     public static final ComponentMapper<PendingRemovalComponent> pendingRemoval = ComponentMapper.getFor(
         PendingRemovalComponent.class);
 
-
-//    public static final ComponentMapper<ExplosiveComponent> explosive =
-//        ComponentMapper.getFor(ExplosiveComponent.class);
-//    public static final ComponentMapper<KnockbackComponent> knockback =
-//        ComponentMapper.getFor(KnockbackComponent.class);
-
     // ── Enemy ───────────────────────────────────────────
     public static final ComponentMapper<EnemyComponent> enemy = ComponentMapper.getFor(EnemyComponent.class);
 
-    // ── Session ─────────────────────────────────────────
+    // ── Core ────────────────────────────────────────────
     public static final ComponentMapper<SessionComponent> session = ComponentMapper.getFor(SessionComponent.class);
+    public static final ComponentMapper<LifeTimeComponent> lifeTime = ComponentMapper.getFor(LifeTimeComponent.class);
 
     // ── Flags ───────────────────────────────────────────
-//    public static final ComponentMapper<StatsRecalculationFlag> recalcFlag =
-//        ComponentMapper.getFor(StatsRecalculationFlag.class);
     public static final ComponentMapper<LevelUpComponent> levelUp = ComponentMapper.getFor(LevelUpComponent.class);
     public static final ComponentMapper<FatalDamageComponent> fatalDamage = ComponentMapper.getFor(
         FatalDamageComponent.class);
-    public static final ComponentMapper<PendingRemovalComponent> dead = ComponentMapper.getFor(
-        PendingRemovalComponent.class);
     public static final ComponentMapper<InvincibilityComponent> invincibility = ComponentMapper.getFor(
         InvincibilityComponent.class);
     public static final ComponentMapper<StatsRecalculationFlag> recalcFlag = ComponentMapper.getFor(
@@ -122,5 +116,7 @@ public final class Mappers {
 
     // ── Events ───────────────────────────────────────────
     public static final ComponentMapper<HitEventComponent> hitEvent = ComponentMapper.getFor(HitEventComponent.class);
+    public static final ComponentMapper<DeathEventComponent> deathEvent = ComponentMapper.getFor(
+        DeathEventComponent.class);
 
 }

@@ -6,7 +6,7 @@ import com.badlogic.gdx.utils.Pool.Poolable;
 public class WeaponComponent implements Component, Poolable {
     public float minDamage;
     public float maxDamage;
-    public float fireRate;
+    public float fireCooldown;
     public int projectileCount = 1;
     public float spreadAngle = 0;
     public float inaccuracy = 0;
@@ -15,6 +15,13 @@ public class WeaponComponent implements Component, Poolable {
 
     @Override
     public void reset() {
-
+        minDamage = 0f;
+        maxDamage = 0f;
+        fireCooldown = 0f;
+        projectileCount = 1;
+        spreadAngle = 0f;
+        inaccuracy = 0f;
+        projectileSpeed = 0f;
+        range = 0f;
     }
 }

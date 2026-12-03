@@ -3,6 +3,7 @@ package com.karatesan.game.ui;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.CharArray;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
@@ -37,7 +38,7 @@ public class HudRenderer {
         // Place it 50 pixels down from the top edge
         float barY = screenH - barHeight;
 
-        float fillRatio = currentXp / xpToNextLevel;
+        float fillRatio = xpToNextLevel > 0f ? MathUtils.clamp(currentXp / xpToNextLevel, 0f, 1f) : 0f;
 
         shapeDrawer.setColor(Color.DARK_GRAY);
         shapeDrawer.filledRectangle(barX, barY, screenW, barHeight);
@@ -79,9 +80,9 @@ public class HudRenderer {
         font.getData().setScale(1f); // Make it big!
     }
 
-    public void drawKillCounter(int kilLCount, float screenW, float screenH) {
+    public void drawKillCounter(int killCount, float screenW, float screenH) {
         UIText.clear();
-        UIText.append("Killed: ").append(kilLCount);
+        UIText.append("Killed: ").append(killCount);
         font.getData().setScale(.5f);
         // screenW - 150 pixels from the right edge, screenH - 20 pixels from the top
         font.draw(batch, UIText, screenW - 150f, screenH - 20f);
@@ -89,9 +90,7 @@ public class HudRenderer {
     }
 
     public void dimBackground(float screenW, float screenH) {
-        batch.begin();
         shapeDrawer.setColor(0, 0, 0, 0.7f);
         shapeDrawer.filledRectangle(0, 0, screenW, screenH);
-        batch.end();
     }
 }
