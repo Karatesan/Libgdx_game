@@ -11,15 +11,20 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.CharArray;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
+import com.karatesan.game.ecs.components.core.LifeTimeComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.render.FloatingTextComponent;
-import com.karatesan.game.ecs.components.render.ShapeComponent;
+import com.karatesan.game.ecs.components.render.VfxComponent;
+import com.karatesan.game.ecs.components.render.VisualComponent;
+import com.karatesan.game.ecs.components.render.VisualId;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
 public class RenderSystem extends SortedIteratingSystem {
 
     private final SpriteBatch batch;
     private final ShapeDrawer shapeDrawer;
+    private final ProceduralVfxRenderer vfxRenderer;
     private final BitmapFont bitmapFont;
     private final OrthographicCamera camera;
     private final Texture floorTexture;
@@ -42,10 +47,12 @@ public class RenderSystem extends SortedIteratingSystem {
     public RenderSystem(SpriteBatch batch, ShapeDrawer shapeDrawer, BitmapFont font, OrthographicCamera camera,
                         Texture floorTexture) {
         // Process anything that has a TransformComponent and is renderable
-        super(Family.all(TransformComponent.class).one(ShapeComponent.class, FloatingTextComponent.class).get(),
+        super(Family.all(TransformComponent.class)
+                .one(VisualComponent.class, VfxComponent.class, FloatingTextComponent.class).get(),
             new ZComparator());
         this.batch = batch;
         this.shapeDrawer = shapeDrawer;
+        this.vfxRenderer = new ProceduralVfxRenderer(shapeDrawer);
         this.bitmapFont = font;
         this.camera = camera;
         this.floorTexture = floorTexture;
@@ -90,21 +97,47 @@ public class RenderSystem extends SortedIteratingSystem {
     @Override
     protected void processEntity(Entity entity, float deltaTime) {
         TransformComponent transform = Mappers.transform.get(entity);
-        ShapeComponent shape = Mappers.shape.get(entity);
+        VfxComponent vfx = Mappers.vfx.get(entity);
+        if (vfx != null) {
+            LifeTimeComponent life = Mappers.lifeTime.get(entity);
+            float progress = (life != null && life.maxTime > 0f)
+                ? MathUtils.clamp(1f - life.timer / life.maxTime, 0f, 1f)
+                : 0f;
+            vfxRenderer.renderVfx(transform, vfx, progress);
+            return;
+        }
+
+        VisualComponent visual = Mappers.visual.get(entity);
+        if (visual != null) {
+            visual.stateTime += deltaTime;
+            if (visual.hitFlashTimer > 0f) {
+                visual.hitFlashTimer = Math.max(0f, visual.hitFlashTimer - deltaTime);
+            }
+            renderEntityVisual(entity, visual, transform);
+            return;
+        }
+
         FloatingTextComponent text = Mappers.floatingText.get(entity);
-        if (shape != null) {
-            renderGenericShape(entity, shape, transform);
-        } else if (text != null) {
+        if (text != null) {
             renderFloatingText(text, transform);
         }
     }
 
-    private void renderGenericShape(Entity entity, ShapeComponent shape, TransformComponent transform) {
-        shapeDrawer.setColor(shape.color);
+    private void renderEntityVisual(Entity entity, VisualComponent visual, TransformComponent transform) {
+        if (visual.id == VisualId.BULLET_RAILGUN) {
+            vfxRenderer.renderRailgunSlug(transform, Mappers.bullet.get(entity), visual.variant);
+            return;
+        }
+
+        shapeDrawer.setColor(visual.tint);
         shapeDrawer.filledCircle(transform.x, transform.y, transform.size / 2f);
 
-        // If it happens to be the player, draw the gun barrel on top
-        if (Mappers.player.has(entity)) {
+        if (visual.id == VisualId.PLAYER) {
+            ProjectileTemplateComponent template = Mappers.template.get(entity);
+            if (template != null && template.projectileVisual == VisualId.BULLET_RAILGUN) {
+                vfxRenderer.renderRailgunBarrel(transform, template.projectileVisualTier);
+                return;
+            }
             float startX = transform.x + MathUtils.cosDeg(transform.rotation) * transform.size / 2;
             float startY = transform.y + MathUtils.sinDeg(transform.rotation) * transform.size / 2;
             float endX = startX + MathUtils.cosDeg(transform.rotation) * transform.size / 2;

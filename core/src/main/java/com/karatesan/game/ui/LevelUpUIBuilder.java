@@ -15,9 +15,9 @@ import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Array;
 import com.karatesan.game.config.GameConfig;
-import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
+import com.karatesan.game.data.perk.PerkDirector;
 import com.karatesan.game.data.perk.PerkOffer;
-import com.karatesan.game.data.registry.PerkRegistry;
+import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
 public class LevelUpUIBuilder {
@@ -30,7 +30,7 @@ public class LevelUpUIBuilder {
     private final Label.LabelStyle styleRed;
 
     private final Stage stage;
-    private final PerkRegistry perkRegistry;
+    private final PerkDirector perkDirector;
     private final PerkSelectionListener callback;
     private final GameConfig config;
 
@@ -53,11 +53,11 @@ public class LevelUpUIBuilder {
     private static final float CARD_PAD = 12f;
     private static final float PERK_FONT_SCALE = 0.35f;
 
-    public LevelUpUIBuilder(BitmapFont font, ShapeDrawer shapeDrawer, Stage stage, PerkRegistry perkRegistry,
+    public LevelUpUIBuilder(BitmapFont font, ShapeDrawer shapeDrawer, Stage stage, PerkDirector perkDirector,
                             PerkSelectionListener callback, GameConfig config) {
         this.stage = stage;
         this.callback = callback;
-        this.perkRegistry = perkRegistry;
+        this.perkDirector = perkDirector;
         this.config = config;
 
         TextureRegionDrawable base = new TextureRegionDrawable(shapeDrawer.getRegion());
@@ -85,7 +85,7 @@ public class LevelUpUIBuilder {
         this.currentOfferCount = offerCount;
         this.currentWave = currentWave;
         this.currentInventory = inventory;
-        this.currentOffers = perkRegistry.generateOffers(inventory, offerCount, luck, currentWave);
+        this.currentOffers = perkDirector.generateOffers(inventory, offerCount, luck, currentWave);
 
         // Edge case: all perks maxed or no slots
         if (currentOffers.size == 0) {
@@ -165,7 +165,7 @@ public class LevelUpUIBuilder {
     private void onRerollClicked() {
         if (currentInventory.rerolls <= 0) return;
         currentInventory.rerolls--;
-        currentOffers = perkRegistry.generateOffers(
+        currentOffers = perkDirector.generateOffers(
             currentInventory, currentOfferCount, currentLuck, currentWave, currentOffers);
         if (currentOffers.size == 0) {
             callback.perkSkipCallback();
@@ -178,7 +178,7 @@ public class LevelUpUIBuilder {
         if (currentInventory.banishes <= 0) return;
         currentInventory.banished.add(offer.definition.id);
         currentInventory.banishes--;
-        Array<PerkOffer> replacement = perkRegistry.generateOffers(
+        Array<PerkOffer> replacement = perkDirector.generateOffers(
             currentInventory, 1, currentLuck, currentWave, currentOffers);
         if (replacement.size > 0) {
             currentOffers.set(index, replacement.get(0));

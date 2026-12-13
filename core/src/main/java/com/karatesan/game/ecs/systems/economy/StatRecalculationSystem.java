@@ -26,13 +26,14 @@ import com.karatesan.game.ecs.components.perks.Buff;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
 import com.karatesan.game.ecs.components.perks.RuntimeStatBuffsComponent;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
+import com.karatesan.game.ecs.components.render.VisualId;
 import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.stats.OffensiveStatsComponent;
 import com.karatesan.game.ecs.components.stats.UtilityStatsComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 
-public class StatRecalculationSystem extends EntitySystem {
+    public class StatRecalculationSystem extends EntitySystem {
 
     private static final String TAG = "StatRecalculationSystem";
 
@@ -204,6 +205,10 @@ public class StatRecalculationSystem extends EntitySystem {
         tmpl.explosionRadius = config.explosionRadius * (1f + d("explosionRadiusMultiplier"));
         tmpl.explosionDamageRatio = config.explosionDamageRatio + d("explosionDamageRatio");
         tmpl.knockbackForce = d("knockbackForce");
+
+        int railgunVisual = (int) t("RAILGUN_VISUAL");
+        tmpl.projectileVisual = railgunVisual > 0 ? VisualId.BULLET_RAILGUN : VisualId.BULLET_BASIC;
+        tmpl.projectileVisualTier = Math.max(0, railgunVisual);
 
         // ── 10. Handle maxHp (permanent gains heal, losses clamp) ─
 

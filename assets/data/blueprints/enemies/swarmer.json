@@ -1,6 +1,6 @@
 {
   "maxHp": 8,
-  "moveSpeed": 200,
+  "moveSpeed": 230,
   "hitboxRadius": 8,
   "visualSize": 16,
   "contactDamage": 8,

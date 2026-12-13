@@ -13,16 +13,22 @@ public class GameConfig {
     // ── Wave System ─────────────────────────────────────
     public float waveChangeTime = 60f;
     public float waveTextDuration = 3f;
-    public int maxEnemiesOnScreen = 300;
+    public int maxEnemiesOnScreen = 450;
     public float spawnMargin = 120f;
+    public float enemyRelocateDistanceFactor = 1.4f;
+    public float maxTankRatio = 0.18f;
+    public float pressureFloorSpawnBoost = 1.8f;
+    public float burstInterval = 22f;
+    public float swarmerPackMultiplier = 2.0f;
 
     // ── Wave Formations ─────────────────────────────────
     public float arcStepAngle = 15f;
-    public int formationScatterWeight = 50;
-    public int formationArcWeight = 25;
+    public int formationScatterWeight = 25;
+    public int formationArcWeight = 30;
     public int formationClusterWeight = 20;
+    public int formationPincerWeight = 15;
     public float clusterRadius = 45f;
-    // Circle weight is implicit: 100 - scatter - arc - cluster
+    // Circle weight is implicit: 100 - scatter - arc - cluster - pincer
 
     // ── Wave Definitions ────────────────────────────────
     // One entry per wave. Last entry repeats for all subsequent waves.
@@ -43,6 +49,7 @@ public class GameConfig {
 
     // ── Enemy Behavior ──────────────────────────────────
     public float separationForce = 150f;
+    public float enemySpeedVariance = 0.08f;
 
     // ── Progression ─────────────────────────────────────
     public float xpFormulaBase = 20f;
@@ -74,21 +81,21 @@ public class GameConfig {
 
     public static GameConfig defaults() {
         GameConfig c = new GameConfig();
-        c.waves.add(new WaveEntry(1.40f, 1, 100, 0, 0, 1.00f, 1.00f));
-        c.waves.add(new WaveEntry(1.20f, 1, 70, 30, 0, 1.00f, 1.00f));
-        c.waves.add(new WaveEntry(1.00f, 2, 55, 40, 5, 1.00f, 1.00f));
-        c.waves.add(new WaveEntry(0.90f, 2, 50, 35, 15, 1.10f, 1.05f));
-        c.waves.add(new WaveEntry(0.75f, 3, 40, 40, 20, 1.15f, 1.12f));
-        c.waves.add(new WaveEntry(0.70f, 3, 35, 45, 20, 1.20f, 1.20f));
-        c.waves.add(new WaveEntry(0.65f, 3, 30, 45, 25, 1.30f, 1.30f));
-        c.waves.add(new WaveEntry(0.55f, 4, 25, 50, 25, 1.40f, 1.40f));
-        c.waves.add(new WaveEntry(0.50f, 4, 25, 45, 30, 1.50f, 1.50f));
-        c.waves.add(new WaveEntry(0.45f, 5, 20, 50, 30, 1.65f, 1.60f));
-        c.waves.add(new WaveEntry(0.40f, 5, 20, 50, 30, 1.80f, 1.68f));
-        c.waves.add(new WaveEntry(0.35f, 6, 15, 50, 35, 2.00f, 1.76f));
-        c.waves.add(new WaveEntry(0.35f, 6, 15, 45, 40, 2.25f, 1.84f));
-        c.waves.add(new WaveEntry(0.35f, 7, 10, 50, 40, 2.50f, 1.92f));
-        c.waves.add(new WaveEntry(0.35f, 7, 10, 50, 40, 2.80f, 2.00f));
+        c.waves.add(new WaveEntry(1.80f, 1, 4, 100, 0, 0, 0.85f, 1.00f));
+        c.waves.add(new WaveEntry(1.50f, 2, 8, 80, 20, 0, 0.90f, 1.00f));
+        c.waves.add(new WaveEntry(1.30f, 2, 14, 70, 25, 5, 1.00f, 1.00f));
+        c.waves.add(new WaveEntry(1.15f, 3, 20, 62, 30, 8, 1.10f, 1.05f));
+        c.waves.add(new WaveEntry(1.00f, 4, 28, 58, 32, 10, 1.15f, 1.12f));
+        c.waves.add(new WaveEntry(0.90f, 5, 38, 55, 35, 10, 1.25f, 1.20f));
+        c.waves.add(new WaveEntry(0.80f, 6, 48, 52, 36, 12, 1.35f, 1.30f));
+        c.waves.add(new WaveEntry(0.72f, 7, 60, 50, 38, 12, 1.45f, 1.40f));
+        c.waves.add(new WaveEntry(0.65f, 8, 75, 50, 36, 14, 1.55f, 1.50f));
+        c.waves.add(new WaveEntry(0.58f, 10, 90, 48, 38, 14, 1.70f, 1.60f));
+        c.waves.add(new WaveEntry(0.52f, 11, 110, 48, 38, 14, 1.85f, 1.68f));
+        c.waves.add(new WaveEntry(0.46f, 13, 130, 46, 39, 15, 2.05f, 1.76f));
+        c.waves.add(new WaveEntry(0.42f, 14, 150, 46, 39, 15, 2.25f, 1.84f));
+        c.waves.add(new WaveEntry(0.38f, 16, 175, 45, 40, 15, 2.50f, 1.92f));
+        c.waves.add(new WaveEntry(0.35f, 18, 200, 45, 40, 15, 2.80f, 2.00f));
         return c;
     }
 
@@ -96,6 +103,7 @@ public class GameConfig {
 
         public float spawnInterval;
         public int spawnCount;
+        public int minEnemies = 10;
         public int standardPct;
         public int swarmerPct;
         public int tankPct;
@@ -106,8 +114,14 @@ public class GameConfig {
 
         public WaveEntry(float spawnInterval, int spawnCount, int standardPct, int swarmerPct, int tankPct,
                          float hpScale, float damageScale) {
+            this(spawnInterval, spawnCount, 10, standardPct, swarmerPct, tankPct, hpScale, damageScale);
+        }
+
+        public WaveEntry(float spawnInterval, int spawnCount, int minEnemies, int standardPct, int swarmerPct,
+                         int tankPct, float hpScale, float damageScale) {
             this.spawnInterval = spawnInterval;
             this.spawnCount = spawnCount;
+            this.minEnemies = minEnemies;
             this.standardPct = standardPct;
             this.swarmerPct = swarmerPct;
             this.tankPct = tankPct;

@@ -10,7 +10,7 @@
   "armor": 0,
   "dodgeChance": 0,
   "pickupRadius": 75,
-  "xpMultiplier": 10.0,
+  "xpMultiplier": 1.0,
   "luck": 0,
   "flatHpPerKill": 0
 }

@@ -9,6 +9,7 @@ import com.karatesan.game.data.blueprints.EnemyBlueprint;
 import com.karatesan.game.data.blueprints.PlayerBlueprint;
 import com.karatesan.game.data.blueprints.WeaponBlueprint;
 import com.karatesan.game.data.registry.BlueprintRegistry;
+import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.ContactDamageComponent;
 import com.karatesan.game.ecs.components.combat.DamagePayloadComponent;
 import com.karatesan.game.ecs.components.combat.projectile.*;
@@ -22,7 +23,10 @@ import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.components.render.FloatingTextComponent;
-import com.karatesan.game.ecs.components.render.ShapeComponent;
+import com.karatesan.game.ecs.components.render.VfxComponent;
+import com.karatesan.game.ecs.components.render.VfxType;
+import com.karatesan.game.ecs.components.render.VisualComponent;
+import com.karatesan.game.ecs.components.render.VisualId;
 import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.stats.OffensiveStatsComponent;
@@ -60,7 +64,7 @@ public class EntityFactory {
         TransformComponent transform = engine.createComponent(TransformComponent.class);
         VelocityComponent velocity = engine.createComponent(VelocityComponent.class);
         PlayerComponent playerTag = engine.createComponent(PlayerComponent.class);
-        ShapeComponent shape = engine.createComponent(ShapeComponent.class);
+        VisualComponent visual = engine.createComponent(VisualComponent.class);
         MovementComponent movement = engine.createComponent(MovementComponent.class);
         HealthComponent health = engine.createComponent(HealthComponent.class);
         HitboxComponent hitbox = engine.createComponent(HitboxComponent.class);
@@ -79,7 +83,8 @@ public class EntityFactory {
         // Velocity starts at 0, the InputSystem will change it!
         velocity.x = 0;
         velocity.y = 0;
-        shape.color = Color.BROWN;
+        visual.id = VisualId.PLAYER;
+        visual.tint = Color.BROWN;
 
         movement.maxSpeed = pb.moveSpeed;
 
@@ -115,7 +120,7 @@ public class EntityFactory {
         player.add(transform);
         player.add(velocity);
         player.add(playerTag);
-        player.add(shape);
+        player.add(visual);
         player.add(offensiveStats);
         player.add(defensiveComponent);
         player.add(utilityComponent);
@@ -134,12 +139,14 @@ public class EntityFactory {
         return player;
     }
 
-    public void createEnemy(float x, float y, EnemyType type, float currentHpScale, float currentDamageScale) {
+    public Entity createEnemy(float x, float y, EnemyType type, float currentHpScale, float currentDamageScale) {
         Entity enemy = engine.createEntity();
 
         TransformComponent transform = engine.createComponent(TransformComponent.class);
         transform.x = x;
         transform.y = y;
+        transform.prevX = x;
+        transform.prevY = y;
 
         VelocityComponent velocity = engine.createComponent(VelocityComponent.class);
 
@@ -147,7 +154,7 @@ public class EntityFactory {
         HealthComponent health = engine.createComponent(HealthComponent.class);
         MovementComponent movement = engine.createComponent(MovementComponent.class);
         HitboxComponent hitbox = engine.createComponent(HitboxComponent.class);
-        ShapeComponent shape = engine.createComponent(ShapeComponent.class);
+        VisualComponent visual = engine.createComponent(VisualComponent.class);
 
         //Defense
         DefenseStatsComponent defense = engine.createComponent(DefenseStatsComponent.class);
@@ -164,20 +171,42 @@ public class EntityFactory {
         enemyComp.type = type;
         enemyComp.entityId = nextEnemyId++;
         if (nextEnemyId <= 0) nextEnemyId = 1;
+        if (type != EnemyType.TANK && MathUtils.randomBoolean(0.30f)) {
+            enemyComp.leadFactor = MathUtils.random(0.4f, 0.8f);
+        }
 
         health.maxHp = eb.maxHp * currentHpScale;
         health.currentHp = health.maxHp;
-        movement.maxSpeed = eb.moveSpeed;
+        float speedScale = 1f + MathUtils.random(-config.enemySpeedVariance, config.enemySpeedVariance);
+        movement.maxSpeed = eb.moveSpeed * speedScale;
         hitbox.radius = eb.hitboxRadius;
         transform.size = eb.visualSize;
-        shape.color = eb.parsedColor;
+        visual.id = VisualId.ENEMY;
+        visual.tint = eb.parsedColor;
         xpDrop.xpValue = (int) eb.xpDrop;
         contactDamage.damage = eb.contactDamage * currentDamageScale;
 
-        enemy.add(transform).add(velocity).add(health).add(movement).add(hitbox).add(shape).add(enemyComp).add(
+        enemy.add(transform).add(velocity).add(health).add(movement).add(hitbox).add(visual).add(enemyComp).add(
             contactDamage).add(xpDrop).add(defense);
 
         engine.addEntity(enemy);
+        return enemy;
+    }
+
+    public Entity createStampedeEnemy(float x, float y, EnemyType type, float hpScale, float damageScale,
+                                      float dirX, float dirY, float lifetime) {
+        Entity enemy = createEnemy(x, y, type, hpScale, damageScale);
+        EnemyComponent ec = Mappers.enemy.get(enemy);
+        ec.isStampede = true;
+        ec.stampedeDirX = dirX;
+        ec.stampedeDirY = dirY;
+        ec.leadFactor = 0f;
+
+        LifeTimeComponent life = engine.createComponent(LifeTimeComponent.class);
+        life.timer = lifetime;
+        life.maxTime = lifetime;
+        enemy.add(life);
+        return enemy;
     }
 
     // --- WEAPON CONFIGURATORS ---
@@ -260,17 +289,54 @@ public class EntityFactory {
         HitboxComponent hitbox = engine.createComponent(HitboxComponent.class);
         hitbox.radius = config.bulletSize;
 
-        ShapeComponent shape = engine.createComponent(ShapeComponent.class);
-        shape.color = Color.WHITE;
+        VisualComponent visual = engine.createComponent(VisualComponent.class);
+        visual.id = projectileTemplate.projectileVisual;
+        visual.tint = Color.WHITE;
+        visual.variant = Math.max(1, projectileTemplate.projectileVisualTier);
 
         bullet.add(transform);
         bullet.add(velocity);
-        bullet.add(shape);
+        bullet.add(visual);
         bullet.add(bulletTag);
         bullet.add(payload);
         bullet.add(hitbox);
         bullet.add(engine.createComponent(ProjectileHitHistoryComponent.class));
+
         engine.addEntity(bullet);
+
+        if (projectileTemplate.projectileVisual == VisualId.BULLET_RAILGUN) {
+            int tier = Math.max(1, projectileTemplate.projectileVisualTier);
+            float muzzleDist = playerTransform.size;
+            float muzzleX = playerTransform.x + MathUtils.cos(angleRad) * muzzleDist;
+            float muzzleY = playerTransform.y + MathUtils.sin(angleRad) * muzzleDist;
+            createVfx(VfxType.MUZZLE_FLASH, muzzleX, muzzleY, angle, 12f + tier * 2f, 0.09f + tier * 0.01f, Color.CYAN,
+                tier);
+        }
+    }
+
+    public void createVfx(VfxType type, float x, float y, float rotationDeg, float size, float duration, Color color,
+                          int tier) {
+        Entity vfxEntity = engine.createEntity();
+
+        TransformComponent transform = engine.createComponent(TransformComponent.class);
+        transform.x = x;
+        transform.y = y;
+        transform.z = 2;
+        transform.rotation = rotationDeg;
+        transform.size = size;
+
+        LifeTimeComponent life = engine.createComponent(LifeTimeComponent.class);
+        life.timer = duration;
+        life.maxTime = duration;
+
+        VfxComponent vfx = engine.createComponent(VfxComponent.class);
+        vfx.type = type;
+        vfx.color = color;
+        vfx.size = size;
+        vfx.tier = tier;
+
+        vfxEntity.add(transform).add(life).add(vfx);
+        engine.addEntity(vfxEntity);
     }
 
     public void createExplosion(float x, float y, float radius, float damage, Entity owner, int parentProcDepth) {
@@ -300,10 +366,11 @@ public class EntityFactory {
 
         ExplosionComponent explosionComponent = engine.createComponent(ExplosionComponent.class);
 
-        ShapeComponent shape = engine.createComponent(ShapeComponent.class);
-        shape.color = EXPLOSION_COLOR;
+        VisualComponent visual = engine.createComponent(VisualComponent.class);
+        visual.id = VisualId.EXPLOSION;
+        visual.tint = EXPLOSION_COLOR;
 
-        explosion.add(payload).add(lifetime).add(transform).add(shape).add(hitbox).add(explosionComponent);
+        explosion.add(payload).add(lifetime).add(transform).add(visual).add(hitbox).add(explosionComponent);
         engine.addEntity(explosion);
     }
 
@@ -366,15 +433,16 @@ public class EntityFactory {
         HitboxComponent hitbox = engine.createComponent(HitboxComponent.class);
         hitbox.radius = transform.size / 2f;
 
-        ShapeComponent shape = engine.createComponent(ShapeComponent.class);
-        shape.color = com.badlogic.gdx.graphics.Color.CYAN; // Classic glowing XP color
+        VisualComponent visual = engine.createComponent(VisualComponent.class);
+        visual.id = VisualId.XP_CRYSTAL;
+        visual.tint = com.badlogic.gdx.graphics.Color.CYAN; // Classic glowing XP color
 
         // We add velocity so the MagnetSystem can pull it later
         VelocityComponent velocity = engine.createComponent(VelocityComponent.class);
 
         xp.add(engine.createComponent(PullableComponent.class));
         xp.add(engine.createComponent(CollectibleComponent.class));
-        xp.add(transform).add(xpComp).add(hitbox).add(shape).add(velocity);
+        xp.add(transform).add(xpComp).add(hitbox).add(visual).add(velocity);
         engine.addEntity(xp);
     }
 }

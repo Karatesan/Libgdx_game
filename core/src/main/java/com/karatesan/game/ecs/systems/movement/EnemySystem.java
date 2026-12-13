@@ -3,6 +3,7 @@ package com.karatesan.game.ecs.systems.movement;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
+import com.badlogic.gdx.math.MathUtils;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
@@ -16,6 +17,8 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
     private final GameContext context;
     private float playerX;
     private float playerY;
+    private float playerVelX;
+    private float playerVelY;
 
     public EnemySystem(GameContext context) {
         super(Family.all(EnemyComponent.class, TransformComponent.class, VelocityComponent.class, MovementComponent.class).get());
@@ -28,21 +31,40 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
         if (player == null) return;
 
         TransformComponent playerPos = Mappers.transform.get(player);
+        VelocityComponent playerVel = Mappers.velocity.get(player);
         playerX = playerPos.x;
         playerY = playerPos.y;
+        playerVelX = playerVel != null ? playerVel.x : 0f;
+        playerVelY = playerVel != null ? playerVel.y : 0f;
 
         super.update(deltaTime);
     }
 
     @Override
     protected void processEntity(Entity entity, float deltaTime) {
-        TransformComponent enemyPos = Mappers.transform.get(entity);
+        EnemyComponent enemy = Mappers.enemy.get(entity);
         VelocityComponent enemyVel = Mappers.velocity.get(entity);
         MovementComponent movement = Mappers.movement.get(entity);
 
+        if (enemy.isStampede) {
+            enemyVel.x = enemy.stampedeDirX * movement.maxSpeed;
+            enemyVel.y = enemy.stampedeDirY * movement.maxSpeed;
+            return;
+        }
+
+        TransformComponent enemyPos = Mappers.transform.get(entity);
         float dx = playerX - enemyPos.x;
         float dy = playerY - enemyPos.y;
         float distSq = dx * dx + dy * dy;
+
+        if (enemy.leadFactor > 0f && distSq > 6400f && movement.maxSpeed > 0f) {
+            float dist = (float) Math.sqrt(distSq);
+            float fade = MathUtils.clamp((dist - 80f) / 200f, 0f, 1f);
+            float leadTime = Math.min(dist / movement.maxSpeed, 0.8f) * enemy.leadFactor * fade;
+            dx = (playerX + playerVelX * leadTime) - enemyPos.x;
+            dy = (playerY + playerVelY * leadTime) - enemyPos.y;
+            distSq = dx * dx + dy * dy;
+        }
 
         if (distSq > 0.0001f) {
             float invDist = movement.maxSpeed / (float) Math.sqrt(distSq);

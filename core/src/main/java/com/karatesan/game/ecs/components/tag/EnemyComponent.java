@@ -8,10 +8,18 @@ public class EnemyComponent implements Component, Pool.Poolable {
 
     public EnemyType type = EnemyType.STANDARD;
     public int entityId;
+    public boolean isStampede = false;
+    public float stampedeDirX = 0f;
+    public float stampedeDirY = 0f;
+    public float leadFactor = 0f;
 
     @Override
     public void reset() {
         type = EnemyType.STANDARD;
         entityId = 0;
+        isStampede = false;
+        stampedeDirX = 0f;
+        stampedeDirY = 0f;
+        leadFactor = 0f;
     }
 }

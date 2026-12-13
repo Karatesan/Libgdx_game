@@ -8,10 +8,13 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.karatesan.game.data.perk.PerkDirector;
 import com.karatesan.game.data.registry.BlueprintRegistry;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.data.registry.PerkRegistry;
+import com.karatesan.game.debug.FrameProfiler;
+import com.karatesan.game.debug.ProfileBoundarySystem;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.systems.combat.*;
 import com.karatesan.game.ecs.systems.combat.CombatEventFinalizationSystem;
@@ -44,6 +47,7 @@ public class FirstScreen implements Screen {
     GameContext context;
     GameConfig config;
     PerkRegistry perkRegistry;
+    PerkDirector perkDirector;
 
 
     // The heart of our new architecture
@@ -55,7 +59,7 @@ public class FirstScreen implements Screen {
 
     @Override
     public void show() {
-        engine = new PooledEngine();
+        engine = new PooledEngine(128, 2048, 128, 2048);
 
         config = GameConfig.load();
 
@@ -65,7 +69,8 @@ public class FirstScreen implements Screen {
         BlueprintRegistry blueprintRegistry = new BlueprintRegistry();
         blueprintRegistry.load();
 
-        perkRegistry = new PerkRegistry(Gdx.files.internal("data/perks2.json"), blueprintRegistry, config);
+        perkRegistry = new PerkRegistry(Gdx.files.internal("data/perks2.json"));
+        perkDirector = new PerkDirector(perkRegistry, blueprintRegistry, config);
 
         camera = new OrthographicCamera();
         // Our game world is 800x600 units
@@ -86,16 +91,31 @@ public class FirstScreen implements Screen {
         entityFactory.createPlayer(config.viewportWidth / 2, config.viewportHeight / 2);
         entityFactory.createSession();
 
+        FrameProfiler.reset();
+
         engine.addSystem(new PlayerInputSystem(viewport, context));
         engine.addSystem(new HpRegenSystem());
         engine.addSystem(new WeaponSystem(entityFactory, context));
         engine.addSystem(new InvincibilitySystem());
+        engine.addSystem(new ProfileBoundarySystem("In+Wpn"));
+
         engine.addSystem(new EnemySystem(context));
+        engine.addSystem(new ProfileBoundarySystem("EnemyAI"));
+
         engine.addSystem(new EnemySeparationSystem(config));
+        engine.addSystem(new ProfileBoundarySystem("Sep"));
+
         engine.addSystem(new MovementSystem());
         engine.addSystem(new CameraSystem(camera, context));
+        engine.addSystem(new ProfileBoundarySystem("Move+Cam"));
+
         engine.addSystem(new WaveSpawnerSystem(entityFactory, context, config, camera));
+        engine.addSystem(new ProfileBoundarySystem("Spawner"));
+
         engine.addSystem(new CollisionSystem(context));
+        engine.addSystem(new ProfileBoundarySystem("Collision"));
+
+        engine.addSystem(new ProjectileImpactSystem());
         engine.addSystem(new CombatResolutionSystem(config));
         engine.addSystem(new ProjectileAfterHitSystem(entityFactory));
         engine.addSystem(new BulletRangeSystem());
@@ -103,32 +123,45 @@ public class FirstScreen implements Screen {
         engine.addSystem(new OnKillSystem());
         engine.addSystem(new OnDeathSystem(entityFactory, context));
         engine.addSystem(new CombatEventFinalizationSystem());
+        engine.addSystem(new ProfileBoundarySystem("Combat"));
+
         engine.addSystem(new LastStandPerkSystem(context));
         engine.addSystem(new MagnetSystem(context, config));
         engine.addSystem(new PickupSystem(context));
         engine.addSystem(new XpProcessingSystem(context));
-        engine.addSystem(new LevelUpSystem(context, config, perkRegistry));
-        engine.addSystem(new PerkApplicationSystem(perkRegistry, context, config));
+        engine.addSystem(new LevelUpSystem(context, config, perkDirector));
+        engine.addSystem(new PerkApplicationSystem(perkDirector, context, config));
+        engine.addSystem(new CheatDeathSystem(context));
         engine.addSystem(new GameStateSystem(context, config));
         engine.addSystem(new StatRecalculationSystem(context, config, blueprintRegistry, perkRegistry));
         engine.addSystem(new SessionTimerSystem(config, context));
         engine.addSystem(new LifeTimeSystem());
+        engine.addSystem(new ProfileBoundarySystem("Econ+Sys"));
+
         engine.addSystem(new CleanupSystem());
+        engine.addSystem(new ProfileBoundarySystem("Cleanup"));
+
         engine.addSystem(new RenderSystem(game.spriteBatch, game.shapeDrawer, game.uiFont, camera, game.floorTexture));
+        engine.addSystem(new ProfileBoundarySystem("Render"));
+
         engine.addSystem(
-            new UISystem(game.spriteBatch, game.uiFont, game.shapeDrawer, uiViewport, uiStage, perkRegistry, context,
+            new UISystem(game.spriteBatch, game.uiFont, game.shapeDrawer, uiViewport, uiStage, perkDirector, context,
                 config));
+        engine.addSystem(new ProfileBoundarySystem("UI"));
+
         engine.addSystem(new DebugDisplaySystem(game.spriteBatch, context, uiViewport));
     }
 
     @Override
     public void render(float delta) {
+        FrameProfiler.beginFrame();
         ScreenUtils.clear(0.1f, 0.1f, 0.1f, 1f);
 
         viewport.apply();
         // 3. Tell the batch to use the Camera's coordinates
         game.spriteBatch.setProjectionMatrix(camera.combined);
         engine.update(delta);
+        FrameProfiler.endFrame();
     }
 
     @Override

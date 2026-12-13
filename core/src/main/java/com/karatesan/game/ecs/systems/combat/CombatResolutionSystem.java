@@ -70,10 +70,8 @@ public class CombatResolutionSystem extends IteratingSystem {
     }
 
     private boolean isValid(HitEventComponent hit) {
-        if (hit.target == null
-            || Mappers.pendingRemoval.has(hit.target)
-            || Mappers.deathEvent.has(hit.target)
-            || Mappers.fatalDamage.has(hit.target)) {
+        if (hit.target == null || Mappers.pendingRemoval.has(hit.target) || Mappers.deathEvent.has(
+            hit.target) || Mappers.fatalDamage.has(hit.target)) {
             return false;
         }
         HealthComponent health = Mappers.health.get(hit.target);

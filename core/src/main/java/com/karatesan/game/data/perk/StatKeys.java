@@ -18,7 +18,8 @@ public final class StatKeys {
     );
 
     public static final ObjectSet<String> TRAITS = ObjectSet.with(
-        "PIERCE", "RICOCHET_CHANCE", "RICOCHET_COUNT", "EXPLOSION_CHANCE", "EXTRA_PERK_CHOICE"
+        "PIERCE", "RICOCHET_CHANCE", "RICOCHET_COUNT", "EXPLOSION_CHANCE", "EXTRA_PERK_CHOICE",
+        "RAILGUN_VISUAL"
     );
 
     public static final ObjectSet<String> PLANNED_STATS = ObjectSet.with(

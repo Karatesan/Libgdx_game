@@ -488,7 +488,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "15% Ricochet Chance. 1 max bounce.",
+        "levelUpDescription": "15% Ricochet Chance. 1 max bounce (85% damage retained per bounce).",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -504,7 +504,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "25% Ricochet Chance. 1 max bounce. (+10%)",
+        "levelUpDescription": "25% Ricochet Chance. 1 max bounce (85% dmg/bounce). (+10%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -515,7 +515,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "35% Ricochet Chance. 2 max bounces. (+10%/+1 bounce)",
+        "levelUpDescription": "35% Ricochet Chance. 2 max bounces (85% dmg/bounce). (+10%/+1 bounce)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -531,7 +531,7 @@
       },
       {
         "level": 4,
-        "levelUpDescription": "50% Ricochet Chance. 2 max bounces. (+15%)",
+        "levelUpDescription": "50% Ricochet Chance. 2 max bounces (85% dmg/bounce). (+15%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -551,7 +551,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "15% Explosive Chance.",
+        "levelUpDescription": "15% Explosive Chance (80 radius, 50% hit damage).",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -562,7 +562,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "28% Explosive Chance. (+13%)",
+        "levelUpDescription": "28% Explosive Chance (80 radius, 50% hit damage). (+13%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -573,7 +573,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "40% Explosive Chance. (+12%)",
+        "levelUpDescription": "40% Explosive Chance (80 radius, 50% hit damage). (+12%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -593,7 +593,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+1 Ricochet Count. +10% Ricochet Chance. Ricochets retain more damage.",
+        "levelUpDescription": "+1 Ricochet Count. +10% Ricochet Chance. Ricochets retain 100% damage (+15% from 85% base).",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -614,7 +614,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "+3 Ricochet Count. +20% Ricochet Chance. (+2/+10%)",
+        "levelUpDescription": "+3 Ricochet Count. +20% Ricochet Chance. 100% Ricochet damage retention. (+2/+10%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -630,7 +630,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "+5 Ricochet Count. Damage INCREASES per bounce. +25% Ricochet Chance. (+2/+5%)",
+        "levelUpDescription": "+5 Ricochet Count. +25% Ricochet Chance. Ricochets deal 115% damage per bounce. (+2/+5%/+15%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -737,7 +737,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Bullets pierce 1 enemy.",
+        "levelUpDescription": "Bullets pierce 1 enemy (85% damage retained per pierce).",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -748,7 +748,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "Bullets pierce 3 enemies. +10% Damage. (+2/+10%)",
+        "levelUpDescription": "Bullets pierce 3 enemies (85% dmg/pierce). +10% Damage. (+2/+10%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -764,7 +764,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "Bullets pierce 5 enemies. +20% Damage. (+2/+10%)",
+        "levelUpDescription": "Bullets pierce 5 enemies (85% dmg/pierce). +20% Damage. (+2/+10%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -1165,19 +1165,18 @@
     ]
   },
   {
-    "id": "emergency_repair",
-    "name": "Emergency Repair",
+    "id": "cheat_death",
+    "name": "Cheat death",
     "description": "A failsafe protocol snatches you from death's door.",
     "rarity": "RARE",
     "maxLevel": 3,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Survive lethal hit with 1 HP. 2s invincibility. 120s cooldown.",
+        "levelUpDescription": "Survive lethal hit with 1% Max HP. 2s invincibility. 120s cooldown.",
         "effects": [
           {
             "type": "PASSIVE_TRIGGER",
-            "trigger": "LETHAL_DAMAGE",
             "restoreHpPercent": 0.01,
             "invincibilityDuration": 2.0,
             "cooldown": 120.0
@@ -1190,7 +1189,6 @@
         "effects": [
           {
             "type": "PASSIVE_TRIGGER",
-            "trigger": "LETHAL_DAMAGE",
             "restoreHpPercent": 0.15,
             "invincibilityDuration": 2.5,
             "cooldown": 90.0
@@ -1203,7 +1201,6 @@
         "effects": [
           {
             "type": "PASSIVE_TRIGGER",
-            "trigger": "LETHAL_DAMAGE",
             "restoreHpPercent": 0.30,
             "invincibilityDuration": 3.0,
             "cooldown": 60.0
@@ -1651,7 +1648,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Critical hits have 50% chance to trigger an explosion.",
+        "levelUpDescription": "Critical hits have 50% chance to explode (80 radius, 50% hit damage).",
         "effects": [
           {
             "type": "ON_CRIT_EFFECT",
@@ -1662,7 +1659,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "Critical hits have 80% chance to explode. +20% Explosion Radius.",
+        "levelUpDescription": "Critical hits have 80% chance to explode. +20% Explosion Radius (96), 50% hit damage. (+30%/+20%)",
         "effects": [
           {
             "type": "ON_CRIT_EFFECT",
@@ -1678,7 +1675,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "Critical hits ALWAYS explode. +40% Explosion Radius. Explosions deal 75% of hit damage.",
+        "levelUpDescription": "Critical hits ALWAYS explode. +40% Explosion Radius (112). Explosions deal 75% hit damage. (+20%/+20%/+25%)",
         "effects": [
           {
             "type": "ON_CRIT_EFFECT",
@@ -2107,7 +2104,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Each bullet gains 1 random effect: +2 Pierce, +1 Ricochet, Guaranteed Crit, or Guaranteed Explosion.",
+        "levelUpDescription": "Each bullet gains 1 random effect: +2 Pierce, +1 Ricochet, Guaranteed Crit, or Guaranteed Explosion (80 radius, 50% dmg).",
         "effects": [
           {
             "type": "RANDOM_BULLET_EFFECT",
@@ -2133,7 +2130,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "Stronger random effects: +3 Pierce, +2 Ricochet, Crit (+25% mult), or Explosion (+15% radius).",
+        "levelUpDescription": "Stronger random effects: +3 Pierce, +2 Ricochet, Guaranteed Crit (+25% mult), or Guaranteed Explosion (+15% radius, 50% dmg).",
         "effects": [
           {
             "type": "RANDOM_BULLET_EFFECT",
@@ -2161,7 +2158,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "Each bullet gains 2 random effects. Chaos reigns.",
+        "levelUpDescription": "Each bullet gains 2 random effects from the upgraded pool. Chaos reigns.",
         "effects": [
           {
             "type": "RANDOM_BULLET_EFFECT",
@@ -2199,7 +2196,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Weapon fires 1 projectile only. +80% Damage. +3 Pierce. +400 Bullet Speed.",
+        "levelUpDescription": "Weapon fires 1 projectile only. +80% Damage. +3 Pierce (85% dmg retention). +400 Bullet Speed.",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2220,12 +2217,17 @@
             "type": "STAT_MODIFIER",
             "target": "projectileSpeed",
             "value": 400.0
+          },
+          {
+            "type": "TRAIT_ADDITION",
+            "target": "RAILGUN_VISUAL",
+            "value": 1
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "1 projectile. +160% Damage. +6 Pierce. +600 Speed. +20% Crit Chance.",
+        "levelUpDescription": "1 projectile. +160% Damage. +6 Pierce. +600 Speed. +20% Crit Chance. (+80%/+3/+200/+20%)",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2251,12 +2253,17 @@
             "type": "STAT_MODIFIER",
             "target": "critChance",
             "value": 0.20
+          },
+          {
+            "type": "TRAIT_ADDITION",
+            "target": "RAILGUN_VISUAL",
+            "value": 1
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "1 projectile. +250% Damage. INFINITE Pierce. +1000 Speed. +20% Crit. +100% Crit Mult.",
+        "levelUpDescription": "1 projectile. +250% Damage. INFINITE Pierce (95% dmg retention). +1000 Speed. +20% Crit. +100% Crit Mult. (+90%/+10% retention/+400/+100%)",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2287,6 +2294,11 @@
             "type": "STAT_MODIFIER",
             "target": "critMultiplier",
             "value": 1.00
+          },
+          {
+            "type": "TRAIT_ADDITION",
+            "target": "RAILGUN_VISUAL",
+            "value": 1
           }
         ]
       }

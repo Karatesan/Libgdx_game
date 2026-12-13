@@ -9,8 +9,8 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
+import com.karatesan.game.data.perk.PerkDirector;
 import com.karatesan.game.data.perk.PerkOffer;
-import com.karatesan.game.data.registry.PerkRegistry;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.components.economy.LevelDataComponent;
@@ -36,7 +36,7 @@ public class UISystem extends EntitySystem {
     private final GameConfig config;
 
     public UISystem(SpriteBatch batch, BitmapFont font, ShapeDrawer shapeDrawer, Viewport viewport, Stage stage,
-                    PerkRegistry perkRegistry, GameContext context, GameConfig config) {
+                    PerkDirector perkDirector, GameContext context, GameConfig config) {
         PerkSelectionListener perkSelectionCallback = new PerkSelectionListener() {
             @Override
             public void perkSelectionCallback(PerkOffer offer) {
@@ -50,7 +50,7 @@ public class UISystem extends EntitySystem {
         };
         this.hudRenderer = new HudRenderer(batch, font, shapeDrawer);
         this.levelUpController = new LevelUpController(
-            new LevelUpUIBuilder(font, shapeDrawer, stage, perkRegistry, perkSelectionCallback, config), stage);
+            new LevelUpUIBuilder(font, shapeDrawer, stage, perkDirector, perkSelectionCallback, config), stage);
         this.batch = batch;
         this.viewport = viewport;
         this.context = context;

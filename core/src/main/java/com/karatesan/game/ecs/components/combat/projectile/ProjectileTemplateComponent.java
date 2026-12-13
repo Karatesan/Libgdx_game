@@ -2,6 +2,7 @@ package com.karatesan.game.ecs.components.combat.projectile;
 
 import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.utils.Pool;
+import com.karatesan.game.ecs.components.render.VisualId;
 
 public class ProjectileTemplateComponent implements Component, Pool.Poolable {
     //Ricochet-----------------------------------------------
@@ -21,6 +22,10 @@ public class ProjectileTemplateComponent implements Component, Pool.Poolable {
     //knockback-----------------------------------
     public float knockbackForce;
 
+    //visuals-------------------------------------
+    public VisualId projectileVisual = VisualId.BULLET_BASIC;
+    public int projectileVisualTier = 0;
+
     //future perks
 
     @Override
@@ -37,5 +42,8 @@ public class ProjectileTemplateComponent implements Component, Pool.Poolable {
         explosionDamageRatio = 0.85f;
 
         knockbackForce = 0f;
+
+        projectileVisual = VisualId.BULLET_BASIC;
+        projectileVisualTier = 0;
     }
 }

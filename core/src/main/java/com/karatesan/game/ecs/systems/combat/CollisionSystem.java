@@ -11,9 +11,7 @@ import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ExplosionComponent;
-import com.karatesan.game.ecs.components.combat.projectile.PierceStampComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileHitHistoryComponent;
-import com.karatesan.game.ecs.components.combat.projectile.RicochetStampComponent;
 import com.karatesan.game.ecs.components.physics.HitboxComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
@@ -98,32 +96,12 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
                 sortSweptHitsByT();
             }
 
-            RicochetStampComponent rico = Mappers.ricochet.get(bullet);
-            PierceStampComponent pierce = Mappers.pierce.get(bullet);
-
-            int maxHits;
-            if (rico != null && rico.remaining > 0 && rico.chance > 0f) {
-                maxHits = 1;
-            } else if (pierce != null && pierce.remaining > 0) {
-                maxHits = pierce.remaining >= PierceStampComponent.INFINITE_PIERCE
-                    ? sweptHitEnemies.size
-                    : Math.min(sweptHitEnemies.size, pierce.remaining + 1);
-            } else {
-                maxHits = 1;
-            }
-
             DamagePayloadComponent payload = Mappers.damage.get(bullet);
-            float dmg = payload.currentDamage;
-
-            for (int k = 0; k < maxHits; k++) {
+            for (int k = 0; k < sweptHitEnemies.size; k++) {
                 Entity enemy = sweptHitEnemies.get(k);
                 TransformComponent ePos = Mappers.transform.get(enemy);
-                history.hitTargetIds.add(Mappers.enemy.get(enemy).entityId);
-                emitHitEvent(enemy, bullet, payload.owner, HitSourceType.PROJECTILE, dmg, ePos.x, ePos.y,
-                    payload.procDepth);
-                if (pierce != null) {
-                    dmg *= pierce.damageRetention;
-                }
+                emitHitEvent(enemy, bullet, payload.owner, HitSourceType.PROJECTILE, payload.currentDamage,
+                    ePos.x, ePos.y, payload.procDepth);
             }
         }
     }
@@ -198,7 +176,6 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
         }
     }
 
-    //TODO change it to pure hitbox vs hitbox checks so it does not know about player?
     private void checkPlayerEnemyCollisions() {
         Entity player = context.getPlayer();
 

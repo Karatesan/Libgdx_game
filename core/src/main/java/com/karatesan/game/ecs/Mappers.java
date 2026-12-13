@@ -24,7 +24,8 @@ import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.components.render.FloatingTextComponent;
-import com.karatesan.game.ecs.components.render.ShapeComponent;
+import com.karatesan.game.ecs.components.render.VfxComponent;
+import com.karatesan.game.ecs.components.render.VisualComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.tag.PlayerComponent;
@@ -40,7 +41,8 @@ public final class Mappers {
     public static final ComponentMapper<MovementComponent> movement = ComponentMapper.getFor(MovementComponent.class);
     public static final ComponentMapper<HealthComponent> health = ComponentMapper.getFor(HealthComponent.class);
     public static final ComponentMapper<HitboxComponent> hitbox = ComponentMapper.getFor(HitboxComponent.class);
-    public static final ComponentMapper<ShapeComponent> shape = ComponentMapper.getFor(ShapeComponent.class);
+    public static final ComponentMapper<VisualComponent> visual = ComponentMapper.getFor(VisualComponent.class);
+    public static final ComponentMapper<VfxComponent> vfx = ComponentMapper.getFor(VfxComponent.class);
     public static final ComponentMapper<FloatingTextComponent> floatingText = ComponentMapper.getFor(
         FloatingTextComponent.class);
     public static final ComponentMapper<ContactDamageComponent> contactDamage = ComponentMapper.getFor(
@@ -65,6 +67,8 @@ public final class Mappers {
         LastStandComponent.class);
     public static final ComponentMapper<RuntimeStatBuffsComponent> runtimeBuffs = ComponentMapper.getFor(
         RuntimeStatBuffsComponent.class);
+    public static final ComponentMapper<CheatDeathComponent> cheatDeath = ComponentMapper.getFor(
+        CheatDeathComponent.class);
 
 
     // ── Weapon ──────────────────────────────────────────

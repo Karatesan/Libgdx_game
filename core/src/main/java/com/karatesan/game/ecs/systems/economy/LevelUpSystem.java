@@ -4,7 +4,7 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
-import com.karatesan.game.data.registry.PerkRegistry;
+import com.karatesan.game.data.perk.PerkDirector;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.economy.LevelDataComponent;
 import com.karatesan.game.ecs.components.event.LevelUpComponent;
@@ -14,12 +14,12 @@ public class LevelUpSystem extends EntitySystem implements PausableSystem {
 
     private final GameContext context;
     private final GameConfig config;
-    private final PerkRegistry perkRegistry;
+    private final PerkDirector perkDirector;
 
-    public LevelUpSystem(GameContext context, GameConfig config, PerkRegistry perkRegistry) {
+    public LevelUpSystem(GameContext context, GameConfig config, PerkDirector perkDirector) {
         this.context = context;
         this.config = config;
-        this.perkRegistry = perkRegistry;
+        this.perkDirector = perkDirector;
     }
 
     @Override
@@ -37,7 +37,7 @@ public class LevelUpSystem extends EntitySystem implements PausableSystem {
             levelData.currentLevel++;
             levelData.xpToNextLevel = config.xpThreshold(levelData.currentLevel);
 
-            if (perkRegistry.hasAvailablePerks(Mappers.perks.get(player))) {
+            if (perkDirector.hasAvailablePerks(Mappers.perks.get(player))) {
                 player.add(getEngine().createComponent(LevelUpComponent.class));
             }
         }

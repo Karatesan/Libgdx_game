@@ -13,6 +13,7 @@ public final class ProjectileImpactContext {
     public Entity bullet;
     public Entity target;
     public DamagePayloadComponent payload;
+    public boolean stopSameFrameHits;
 
     public void set(
         Engine engine,
@@ -27,6 +28,7 @@ public final class ProjectileImpactContext {
         this.bullet = bullet;
         this.target = hit.target;
         this.payload = payload;
+        this.stopSameFrameHits = false;
     }
 
     public void clear() {
@@ -36,5 +38,6 @@ public final class ProjectileImpactContext {
         bullet = null;
         target = null;
         payload = null;
+        stopSameFrameHits = false;
     }
 }

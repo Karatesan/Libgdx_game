@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.ObjectMap;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.debug.DebugDisplay;
+import com.karatesan.game.debug.FrameProfiler;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.core.SessionComponent;
@@ -100,6 +101,24 @@ public class DebugDisplaySystem extends EntitySystem {
             lowBuf.append(" FPS (");
             DebugDisplay.appendFloat(lowBuf, cachedOnePercentLowMs, 1);
             lowBuf.append(" ms)");
+        }
+
+        StringBuilder cpuBuf = DebugDisplay.acquire("CPU");
+        if (cpuBuf != null) {
+            DebugDisplay.appendFloat(cpuBuf, FrameProfiler.getLastCpuMs(), 1);
+            cpuBuf.append(" ms (1s pk ");
+            DebugDisplay.appendFloat(cpuBuf, FrameProfiler.getWindowPeakMs(), 1);
+            cpuBuf.append(" ms)");
+        }
+
+        StringBuilder peakBuf = DebugDisplay.acquire("1s Pk");
+        if (peakBuf != null) {
+            peakBuf.append(FrameProfiler.getPeakSummary());
+        }
+
+        StringBuilder spikeBuf = DebugDisplay.acquire("Spike");
+        if (spikeBuf != null) {
+            spikeBuf.append(FrameProfiler.getSpikeSummary());
         }
 
         Engine engine = getEngine();

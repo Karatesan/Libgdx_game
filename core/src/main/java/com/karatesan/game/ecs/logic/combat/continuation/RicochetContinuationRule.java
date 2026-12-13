@@ -43,6 +43,7 @@ public final class RicochetContinuationRule implements ProjectileContinuationRul
         ricochet.remaining--;
 
         context.payload.currentDamage *= ricochet.damageRetention;
+        context.stopSameFrameHits = true;
 
         return true;
     }

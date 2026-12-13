@@ -6,9 +6,9 @@ import com.badlogic.gdx.Gdx;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.data.perk.PerkDefinition;
+import com.karatesan.game.data.perk.PerkDirector;
 import com.karatesan.game.data.perk.PerkEffect;
 import com.karatesan.game.data.perk.PerkLevel;
-import com.karatesan.game.data.registry.PerkRegistry;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.event.LevelUpComponent;
 import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
@@ -20,12 +20,12 @@ public class PerkApplicationSystem extends EntitySystem {
 
     private static final String TAG = "PerkApplicationSystem";
 
-    private final PerkRegistry registry;
+    private final PerkDirector perkDirector;
     private final GameContext context;
     private final GameConfig config;
 
-    public PerkApplicationSystem(PerkRegistry registry, GameContext context, GameConfig config) {
-        this.registry = registry;
+    public PerkApplicationSystem(PerkDirector perkDirector, GameContext context, GameConfig config) {
+        this.perkDirector = perkDirector;
         this.context = context;
         this.config = config;
     }
@@ -48,7 +48,7 @@ public class PerkApplicationSystem extends EntitySystem {
         }
 
         PerkInventoryComponent inventory = Mappers.perks.get(player);
-        PerkDefinition definition = registry.get(choice.perkId);
+        PerkDefinition definition = perkDirector.get(choice.perkId);
 
         int nextLevel = inventory.getLevel(choice.perkId) + 1;
         if (nextLevel > definition.maxLevel) {
@@ -61,7 +61,7 @@ public class PerkApplicationSystem extends EntitySystem {
             inventory.acquisitionOrder.add(choice.perkId);
         }
         inventory.acquiredPerks.put(choice.perkId, nextLevel);
-        registry.applyPerk(player, choice.perkId, nextLevel, getEngine());
+        perkDirector.applyPerk(player, choice.perkId, nextLevel, getEngine());
 
         PerkLevel levelData = definition.getLevel(nextLevel);
         for (PerkEffect effect : levelData.onAcquireEffects) {
