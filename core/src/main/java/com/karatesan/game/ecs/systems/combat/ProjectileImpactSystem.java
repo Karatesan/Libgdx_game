@@ -6,14 +6,17 @@ import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.IntFloatMap;
 import com.badlogic.gdx.utils.ObjectSet;
+import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.DamagePayloadComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.hit.ResolvedHitComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileHitHistoryComponent;
-import com.karatesan.game.ecs.components.physics.TransformComponent;
+import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
+import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.logic.combat.continuation.PierceContinuationRule;
@@ -21,6 +24,7 @@ import com.karatesan.game.ecs.logic.combat.continuation.ProjectileContinuationRu
 import com.karatesan.game.ecs.logic.combat.continuation.RicochetContinuationRule;
 import com.karatesan.game.ecs.logic.combat.projectile.ProjectileImpactContext;
 import com.karatesan.game.ecs.logic.combat.projectile.ProjectileTargetingHelper;
+import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 
 /**
  * Owns projectile hit continuation rules (ricochet, pierce, damage decay, hit history, and termination)
@@ -34,15 +38,19 @@ public final class ProjectileImpactSystem extends EntitySystem {
 
     private final Array<ProjectileContinuationRule> continuationRules = new Array<>();
     private final ProjectileImpactContext context = new ProjectileImpactContext();
-    private final ProjectileTargetingHelper targetingHelper = new ProjectileTargetingHelper();
+    private final ProjectileTargetingHelper targetingHelper;
+    private final GameConfig config;
 
     private final ObjectSet<Entity> stoppedBullets = new ObjectSet<>();
     private final Array<Entity> cancelledEvents = new Array<>(16);
+    private final IntFloatMap estimatedEnemyHp = new IntFloatMap(64);
 
     private ImmutableArray<Entity> hitEvents;
 
-    public ProjectileImpactSystem() {
-        continuationRules.add(new RicochetContinuationRule(targetingHelper));
+    public ProjectileImpactSystem(GameConfig config, EnemySpatialGrid grid) {
+        this.config = config;
+        this.targetingHelper = new ProjectileTargetingHelper(grid);
+        continuationRules.add(new RicochetContinuationRule(targetingHelper, config.ricochetMaxBounceRange));
         continuationRules.add(new PierceContinuationRule());
     }
 
@@ -50,10 +58,6 @@ public final class ProjectileImpactSystem extends EntitySystem {
     public void addedToEngine(Engine engine) {
         super.addedToEngine(engine);
         hitEvents = engine.getEntitiesFor(hitEventFamily);
-        targetingHelper.setEnemies(engine.getEntitiesFor(
-            Family.all(EnemyComponent.class, TransformComponent.class)
-                .exclude(PendingRemovalComponent.class)
-                .get()));
     }
 
     @Override
@@ -64,6 +68,7 @@ public final class ProjectileImpactSystem extends EntitySystem {
 
         stoppedBullets.clear();
         cancelledEvents.clear();
+        estimatedEnemyHp.clear();
 
         for (int i = 0; i < hitEvents.size(); i++) {
             Entity eventEntity = hitEvents.get(i);
@@ -83,6 +88,25 @@ public final class ProjectileImpactSystem extends EntitySystem {
                 continue;
             }
 
+            if (hit.target == null || Mappers.pendingRemoval.has(hit.target) || Mappers.deathEvent.has(hit.target)) {
+                cancelledEvents.add(eventEntity);
+                continue;
+            }
+
+            HealthComponent targetHp = Mappers.health.get(hit.target);
+            if (targetHp == null || targetHp.currentHp <= 0f) {
+                cancelledEvents.add(eventEntity);
+                continue;
+            }
+
+            EnemyComponent enemy = Mappers.enemy.get(hit.target);
+            if (enemy != null && enemy.entityId != 0
+                && estimatedEnemyHp.containsKey(enemy.entityId)
+                && estimatedEnemyHp.get(enemy.entityId, 1f) <= 0f) {
+                cancelledEvents.add(eventEntity);
+                continue;
+            }
+
             DamagePayloadComponent payload = Mappers.damage.get(bullet);
             if (payload == null) {
                 throw new IllegalStateException("Projectile source has no DamagePayloadComponent.");
@@ -91,8 +115,26 @@ public final class ProjectileImpactSystem extends EntitySystem {
             hit.rawDamage = payload.currentDamage;
             hit.finalDamage = payload.currentDamage;
 
+            if (enemy != null && enemy.entityId != 0) {
+                DefenseStatsComponent def = Mappers.defense.get(hit.target);
+                boolean canMiss = Mappers.invincibility.has(hit.target) || (def != null && def.dodgeChance > 0f);
+                if (!canMiss) {
+                    float guaranteedDmg = payload.currentDamage;
+                    if (def != null && def.armor > 0f && config.armorConstant > 0f) {
+                        guaranteedDmg *= config.armorConstant / (config.armorConstant + def.armor);
+                    }
+                    float rem = estimatedEnemyHp.get(enemy.entityId, targetHp.currentHp) - guaranteedDmg;
+                    estimatedEnemyHp.put(enemy.entityId, rem);
+                }
+            }
+
+            var bulletComp = Mappers.bullet.get(bullet);
+            if (bulletComp != null) {
+                hit.fromRicochet = bulletComp.isRicochet;
+                hit.fromPierce = bulletComp.isPierce;
+            }
+
             ProjectileHitHistoryComponent history = Mappers.hitHistory.get(bullet);
-            EnemyComponent enemy = hit.target != null ? Mappers.enemy.get(hit.target) : null;
             if (history != null && enemy != null) {
                 history.hitTargetIds.add(enemy.entityId);
             }

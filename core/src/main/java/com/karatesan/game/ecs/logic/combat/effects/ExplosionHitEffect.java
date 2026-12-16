@@ -34,7 +34,8 @@ public class ExplosionHitEffect implements ProjectileHitEffect {
                 explosionStampComponent.explosionRadius,
                 context.hit.finalDamage * explosionStampComponent.explosionDamageRatio,
                 context.payload.owner,
-                context.payload.procDepth);
+                context.payload.procDepth,
+                context.target);
         }
     }
 }

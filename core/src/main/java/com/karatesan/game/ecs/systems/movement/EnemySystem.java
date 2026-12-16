@@ -46,9 +46,20 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
         VelocityComponent enemyVel = Mappers.velocity.get(entity);
         MovementComponent movement = Mappers.movement.get(entity);
 
+        float effectiveSpeed = movement.maxSpeed;
+        if (enemy.slowTimer > 0f) {
+            enemy.slowTimer -= deltaTime;
+            if (enemy.slowTimer <= 0f) {
+                enemy.slowTimer = 0f;
+                enemy.slowPercent = 0f;
+            } else {
+                effectiveSpeed *= Math.max(0.1f, 1f - enemy.slowPercent);
+            }
+        }
+
         if (enemy.isStampede) {
-            enemyVel.x = enemy.stampedeDirX * movement.maxSpeed;
-            enemyVel.y = enemy.stampedeDirY * movement.maxSpeed;
+            enemyVel.x = enemy.stampedeDirX * effectiveSpeed;
+            enemyVel.y = enemy.stampedeDirY * effectiveSpeed;
             return;
         }
 
@@ -57,17 +68,17 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
         float dy = playerY - enemyPos.y;
         float distSq = dx * dx + dy * dy;
 
-        if (enemy.leadFactor > 0f && distSq > 6400f && movement.maxSpeed > 0f) {
+        if (enemy.leadFactor > 0f && distSq > 6400f && effectiveSpeed > 0f) {
             float dist = (float) Math.sqrt(distSq);
             float fade = MathUtils.clamp((dist - 80f) / 200f, 0f, 1f);
-            float leadTime = Math.min(dist / movement.maxSpeed, 0.8f) * enemy.leadFactor * fade;
+            float leadTime = Math.min(dist / effectiveSpeed, 0.8f) * enemy.leadFactor * fade;
             dx = (playerX + playerVelX * leadTime) - enemyPos.x;
             dy = (playerY + playerVelY * leadTime) - enemyPos.y;
             distSq = dx * dx + dy * dy;
         }
 
         if (distSq > 0.0001f) {
-            float invDist = movement.maxSpeed / (float) Math.sqrt(distSq);
+            float invDist = effectiveSpeed / (float) Math.sqrt(distSq);
             enemyVel.x = dx * invDist;
             enemyVel.y = dy * invDist;
         } else {

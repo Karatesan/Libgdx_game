@@ -58,6 +58,11 @@ run {
   //setIgnoreExitValue(true)
   jvmArgs += "--enable-native-access=ALL-UNNAMED"
   if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
+  System.properties.each { k, v ->
+    if (k.toString().startsWith('bot.')) {
+      systemProperty k.toString(), v.toString()
+    }
+  }
 }
 
 jar {

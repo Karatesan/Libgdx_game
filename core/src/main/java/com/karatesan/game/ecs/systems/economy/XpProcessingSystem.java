@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.economy.LevelDataComponent;
 import com.karatesan.game.ecs.components.economy.XpComponent;
 import com.karatesan.game.ecs.components.event.CollectedEventComponent;
@@ -30,7 +31,14 @@ public class XpProcessingSystem extends IteratingSystem implements PausableSyste
         UtilityStatsComponent utility = Mappers.utility.get(player);
 
         XpComponent xpComp = Mappers.xp.get(xpEntity);
-        levelData.currentXp += xpComp.value * utility.xpMultiplier;
+        float effectiveXp = xpComp.value * utility.xpMultiplier;
+        levelData.currentXp += effectiveXp;
+
+        RunStatsComponent stats = context.getRunStats();
+        if (stats != null) {
+            stats.rawXpCollected += xpComp.value;
+            stats.effectiveXpCollected += effectiveXp;
+        }
 
         xpEntity.add(getEngine().createComponent(PendingRemovalComponent.class));
     }

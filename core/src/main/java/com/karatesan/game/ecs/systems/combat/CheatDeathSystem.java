@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.EntitySystem;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.InvincibilityComponent;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.event.FatalDamageComponent;
 import com.karatesan.game.ecs.components.perks.CheatDeathComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
@@ -37,8 +38,16 @@ public class CheatDeathSystem extends EntitySystem implements PausableSystem {
         invincibility.timer = cheatDeathComponent.invincibilityDuration;
         player.add(invincibility);
 
-        healthComponent.currentHp = Math.max(cheatDeathComponent.restoreHpPercent * healthComponent.maxHp, 1);
+        float restored = Math.max(cheatDeathComponent.restoreHpPercent * healthComponent.maxHp, 1);
+        healthComponent.currentHp = restored;
         cheatDeathComponent.remainingCooldown = cheatDeathComponent.cooldown;
         player.remove(FatalDamageComponent.class);
+
+        RunStatsComponent stats = gameContext.getRunStats();
+        if (stats != null) {
+            stats.cheatDeathTriggers++;
+            stats.hpHealedCheatDeath += restored;
+            stats.lastFatalSource = "NONE";
+        }
     }
 }

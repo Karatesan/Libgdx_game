@@ -3,23 +3,29 @@ package com.karatesan.game.ecs.systems.movement;
 import com.badlogic.ashley.core.*;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.utils.IntArray;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.physics.HitboxComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
+import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
+import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class EnemySeparationSystem extends EntitySystem implements PausableSystem {
 
     private ImmutableArray<Entity> enemies;
     private final GameConfig config;
+    private final EnemySpatialGrid grid;
+    private final IntArray neighborCandidates = new IntArray(32);
     private float[] sepX = new float[64];
     private float[] sepY = new float[64];
 
-    public EnemySeparationSystem(GameConfig config) {
+    public EnemySeparationSystem(GameConfig config, EnemySpatialGrid grid) {
         this.config = config;
+        this.grid = grid;
     }
 
     @Override
@@ -27,12 +33,16 @@ public class EnemySeparationSystem extends EntitySystem implements PausableSyste
         // Grab all enemies that have physical bodies and can move
         enemies = engine.getEntitiesFor(Family.all(
             EnemyComponent.class, TransformComponent.class,
-            HitboxComponent.class, VelocityComponent.class).get());
+            HitboxComponent.class, VelocityComponent.class)
+            .exclude(PendingRemovalComponent.class).get());
     }
 
     @Override
     public void update(float deltaTime) {
-        int count = enemies.size();
+        // Always rebuild so downstream systems (e.g. HomingSystem) see current enemy positions
+        grid.rebuild(enemies);
+
+        int count = grid.size;
         if (count < 2 || deltaTime <= 0f) return;
 
         // Max separation speed (px/s) per enemy.
@@ -45,21 +55,23 @@ public class EnemySeparationSystem extends EntitySystem implements PausableSyste
             sepY[i] = 0f;
         }
 
-        // Optimized Double Loop: N * (N - 1) / 2
+        float[] posX = grid.posX;
+        float[] posY = grid.posY;
+        float[] radii = grid.radius;
+
         for (int i = 0; i < count; i++) {
-            Entity e1 = enemies.get(i);
-            TransformComponent t1 = Mappers.transform.get(e1);
-            HitboxComponent h1 = Mappers.hitbox.get(e1);
+            float x1 = posX[i];
+            float y1 = posY[i];
+            float r1 = radii[i];
 
-            for (int j = i + 1; j < count; j++) {
-                Entity e2 = enemies.get(j);
-                TransformComponent t2 = Mappers.transform.get(e2);
-                HitboxComponent h2 = Mappers.hitbox.get(e2);
+            grid.queryNeighborsGreater(i, neighborCandidates);
+            for (int k = 0; k < neighborCandidates.size; k++) {
+                int j = neighborCandidates.get(k);
 
-                float dx = t1.x - t2.x;
-                float dy = t1.y - t2.y;
+                float dx = x1 - posX[j];
+                float dy = y1 - posY[j];
                 float distSq = (dx * dx) + (dy * dy);
-                float combinedRadii = h1.radius + h2.radius;
+                float combinedRadii = r1 + radii[j];
 
                 if (combinedRadii <= 0f || distSq >= (combinedRadii * combinedRadii)) {
                     continue;
@@ -107,7 +119,7 @@ public class EnemySeparationSystem extends EntitySystem implements PausableSyste
                 sy *= scale;
             }
 
-            VelocityComponent v = Mappers.velocity.get(enemies.get(i));
+            VelocityComponent v = Mappers.velocity.get(grid.entities[i]);
             v.x += sx;
             v.y += sy;
         }

@@ -9,6 +9,8 @@ public enum VisualId {
     ENEMY,
     BULLET_BASIC,
     BULLET_RAILGUN,
+    BULLET_SOUL_DART,
     XP_CRYSTAL,
-    EXPLOSION
+    EXPLOSION,
+    BULLET_TRAIL
 }

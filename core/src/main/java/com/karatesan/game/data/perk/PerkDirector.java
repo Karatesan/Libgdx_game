@@ -11,9 +11,20 @@ import com.badlogic.gdx.utils.ObjectMap;
 import com.badlogic.gdx.utils.ObjectSet;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.data.perk.handlers.BloodthirstPerkHandler;
+import com.karatesan.game.data.perk.handlers.BulletTrailPerkHandler;
+import com.karatesan.game.data.perk.handlers.ChainReactionPerkHandler;
+import com.karatesan.game.data.perk.handlers.ChaosTheoryPerkHandler;
 import com.karatesan.game.data.perk.handlers.CheatDeathHandler;
+import com.karatesan.game.data.perk.handlers.DeathBlossomPerkHandler;
+import com.karatesan.game.data.perk.handlers.FocusFirePerkHandler;
+import com.karatesan.game.data.perk.handlers.IronPlatesPerkHandler;
 import com.karatesan.game.data.perk.handlers.LastStandPerkHandler;
+import com.karatesan.game.data.perk.handlers.OmegaProtocolPerkHandler;
+import com.karatesan.game.data.perk.handlers.OverchargePerkHandler;
 import com.karatesan.game.data.perk.handlers.PerkHandler;
+import com.karatesan.game.data.perk.handlers.RampagePerkHandler;
+import com.karatesan.game.data.perk.handlers.ShrapnelBurstPerkHandler;
+import com.karatesan.game.data.perk.handlers.SoulHarvestPerkHandler;
 import com.karatesan.game.data.registry.BlueprintRegistry;
 import com.karatesan.game.data.registry.PerkRegistry;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
@@ -22,6 +33,7 @@ import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
  * Handles runtime perk interactions: active pools, eligibility, offer generation, and behavioral handler dispatch.
  */
 public class PerkDirector {
+    public static final String WEAPON_ARCHETYPE_TAG = "WEAPON_ARCHETYPE";
     private static final Rarity[] RARITIES = Rarity.values();
 
     private final PerkRegistry registry;
@@ -36,22 +48,8 @@ public class PerkDirector {
     private final float[] rarityWeights = new float[RARITIES.length];
     private final ObjectSet<String> taken = new ObjectSet<>();
 
-    /*
-[PerkDirector] Disabled (not implemented): chain_reaction
-[PerkDirector] Disabled (not implemented): shrapnel_burst
-[PerkDirector] Disabled (not implemented): soul_harvest
-[PerkDirector] Disabled (not implemented): rampage
-[PerkDirector] Disabled (not implemented): focus_fire
-[PerkDirector] Disabled (not implemented): overcharge
-[PerkDirector] Disabled (not implemented): homing_instinct
-[PerkDirector] Disabled (not implemented): bullet_trail
-[PerkDirector] Disabled (not implemented): chaos_theory
-[PerkDirector] Disabled (not implemented): death_blossom
-[PerkDirector] Disabled (not implemented): omega_protocol
-     */
-
     // Debug-only filter: leave empty for normal play, or add perk IDs to test only those perks.
-    private final ObjectSet<String> debugFilter = ObjectSet.with("railgun_tech");
+    private final ObjectSet<String> debugFilter = ObjectSet.with();
 
     public PerkDirector(PerkRegistry registry, BlueprintRegistry blueprints, GameConfig config) {
         if (config.waves.size <= 0) {
@@ -67,6 +65,17 @@ public class PerkDirector {
         handlers.put("bloodthirst", new BloodthirstPerkHandler());
         handlers.put("last_stand", new LastStandPerkHandler());
         handlers.put("cheat_death", new CheatDeathHandler());
+        handlers.put("chain_reaction", new ChainReactionPerkHandler());
+        handlers.put("rampage", new RampagePerkHandler());
+        handlers.put("omega_protocol", new OmegaProtocolPerkHandler());
+        handlers.put("focus_fire", new FocusFirePerkHandler());
+        handlers.put("overcharge", new OverchargePerkHandler());
+        handlers.put("chaos_theory", new ChaosTheoryPerkHandler());
+        handlers.put("death_blossom", new DeathBlossomPerkHandler());
+        handlers.put("shrapnel_burst", new ShrapnelBurstPerkHandler());
+        handlers.put("soul_harvest", new SoulHarvestPerkHandler());
+        handlers.put("bullet_trail", new BulletTrailPerkHandler());
+        handlers.put("iron_plates", new IronPlatesPerkHandler());
 
         buildActivePools();
     }
@@ -76,11 +85,11 @@ public class PerkDirector {
         for (int i = 0; i < all.size; i++) {
             PerkDefinition def = all.get(i);
             if (!isImplemented(def)) {
-                Gdx.app.log("PerkDirector", "Disabled (not implemented): " + def.id);
+                if (Gdx.app != null) Gdx.app.log("PerkDirector", "Disabled (not implemented): " + def.id);
                 continue;
             }
             if (debugFilter.size > 0 && !debugFilter.contains(def.id)) {
-                Gdx.app.log("PerkDirector", "Skipped by debugFilter: " + def.id);
+                if (Gdx.app != null) Gdx.app.log("PerkDirector", "Skipped by debugFilter: " + def.id);
                 continue;
             }
             activePerks.add(def);
@@ -111,6 +120,25 @@ public class PerkDirector {
         return true;
     }
 
+    public void grantLevel(Entity player, PerkInventoryComponent inventory, PerkDefinition def, int level,
+                           Engine engine) {
+        if (!inventory.acquiredPerks.containsKey(def.id)) {
+            inventory.acquisitionOrder.add(def.id);
+        }
+        inventory.acquiredPerks.put(def.id, level);
+        applyPerk(player, def.id, level, engine);
+
+        PerkLevel levelData = def.getLevel(level);
+        if (levelData != null) {
+            for (PerkEffect effect : levelData.onAcquireEffects) {
+                switch (effect.target) {
+                    case "GRANT_REROLL" -> inventory.rerolls += (int) effect.value;
+                    case "GRANT_BANISH" -> inventory.banishes += (int) effect.value;
+                }
+            }
+        }
+    }
+
     public void applyPerk(Entity player, String perkId, int level, Engine engine) {
         PerkDefinition def = registry.get(perkId);
         PerkLevel lvl = def.getLevel(level);
@@ -123,6 +151,14 @@ public class PerkDirector {
         handler.onAcquire(player, lvl, engine);
     }
 
+    public static boolean areIncompatible(PerkDefinition a, PerkDefinition b) {
+        if (a == null || b == null || a.id.equals(b.id)) return false;
+        if (a.incompatibleWith.contains(b.id, false) || b.incompatibleWith.contains(a.id, false)) {
+            return true;
+        }
+        return a.tags.contains(WEAPON_ARCHETYPE_TAG, false) && b.tags.contains(WEAPON_ARCHETYPE_TAG, false);
+    }
+
     public boolean isEligible(PerkDefinition def, PerkInventoryComponent inv) {
         int lvl = inv.getLevel(def.id);
         if (lvl >= def.maxLevel) return false;
@@ -131,6 +167,7 @@ public class PerkDirector {
             if (inv.acquiredPerks.size >= config.maxPerkSlots) return false;
             if (def.requiresAny.size > 0 && !ownsAny(inv, def.requiresAny)) return false;
             if (ownsAny(inv, def.incompatibleWith)) return false;
+            if (def.tags.contains(WEAPON_ARCHETYPE_TAG, false) && ownsTag(inv, WEAPON_ARCHETYPE_TAG)) return false;
         }
         return true;
     }
@@ -138,6 +175,16 @@ public class PerkDirector {
     private boolean ownsAny(PerkInventoryComponent inv, Array<String> ids) {
         for (int i = 0; i < ids.size; i++) {
             if (inv.getLevel(ids.get(i)) > 0) return true;
+        }
+        return false;
+    }
+
+    private boolean ownsTag(PerkInventoryComponent inv, String tag) {
+        for (int i = 0; i < inv.acquisitionOrder.size; i++) {
+            String id = inv.acquisitionOrder.get(i);
+            if (inv.getLevel(id) > 0 && registry.get(id).tags.contains(tag, false)) {
+                return true;
+            }
         }
         return false;
     }
@@ -190,7 +237,12 @@ public class PerkDirector {
     private PerkDefinition pickOne(PerkInventoryComponent inv, float luck, int currentWave) {
         float totalRarityWeight = 0f;
         for (int r = 0; r < RARITIES.length; r++) {
-            rarityWeights[r] = hasEligible(r, inv) ? rarityWeight(RARITIES[r], luck) : 0f;
+            if (hasEligible(r, inv)) {
+                int ownedEligible = countOwnedEligible(r, inv);
+                rarityWeights[r] = rarityWeight(RARITIES[r], luck) + ownedEligible * config.ownedRarityWeightBonus;
+            } else {
+                rarityWeights[r] = 0f;
+            }
             totalRarityWeight += rarityWeights[r];
         }
         if (totalRarityWeight <= 0f) return null;
@@ -227,6 +279,18 @@ public class PerkDirector {
         return false;
     }
 
+    private int countOwnedEligible(int rarityIdx, PerkInventoryComponent inv) {
+        int count = 0;
+        Array<PerkDefinition> pool = byRarity[rarityIdx];
+        for (int i = 0; i < pool.size; i++) {
+            PerkDefinition def = pool.get(i);
+            if (!taken.contains(def.id) && inv.getLevel(def.id) > 0 && isEligible(def, inv)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     private static float rarityWeight(Rarity r, float luck) {
         return switch (r) {
             case COMMON -> Math.max(5f, 45f - luck * 0.30f);
@@ -253,6 +317,10 @@ public class PerkDirector {
 
     public PerkDefinition get(String id) {
         return registry.get(id);
+    }
+
+    public Array<PerkDefinition> getActivePerks() {
+        return activePerks;
     }
 }
 

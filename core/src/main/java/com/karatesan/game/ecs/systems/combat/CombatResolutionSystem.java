@@ -13,6 +13,7 @@ import com.karatesan.game.ecs.components.event.FatalDamageComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
 import com.karatesan.game.ecs.components.combat.hit.ResolvedHitComponent;
+import com.karatesan.game.ecs.components.perks.ReactiveArmorComponent;
 import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 
@@ -63,7 +64,21 @@ public class CombatResolutionSystem extends IteratingSystem {
             }
         }
 
+        if (Mappers.player.has(hit.target)) {
+            ReactiveArmorComponent reactive = Mappers.reactiveArmor.get(hit.target);
+            if (reactive != null && reactive.ready) {
+                reactive.ready = false;
+                reactive.remainingCooldown = reactive.cooldown;
+                hit.finalDamage = 0f;
+                hit.outcome = HitOutcome.BLOCKED;
+                addInvincibility(hit.target);
+                markResolved(eventEntity);
+                return;
+            }
+        }
+
         applyCrit(hit);
+        hit.damageBeforeArmor = hit.finalDamage;
         applyArmor(hit, defense);
         applyHealthDamage(hit);
         markResolved(eventEntity);
@@ -99,6 +114,7 @@ public class CombatResolutionSystem extends IteratingSystem {
 
     private void applyHealthDamage(HitEventComponent hit) {
         HealthComponent health = Mappers.health.get(hit.target);
+        hit.hpBeforeHit = health.currentHp;
         health.currentHp -= hit.finalDamage;
         boolean isPlayer = Mappers.player.has(hit.target);
 

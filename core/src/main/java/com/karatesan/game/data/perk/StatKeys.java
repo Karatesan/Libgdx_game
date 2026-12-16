@@ -13,22 +13,18 @@ public final class StatKeys {
         "spreadAngle", "inaccuracy", "projectileSpeed", "range", "critChance", "critMultiplier",
         "damageMultiplier", "armor", "dodgeChance", "pickupRadius", "xpMultiplier",
         "luck", "moveSpeedMultiplier", "pierceDamageRetention", "ricochetDamageRetention",
-        "explosionRadiusMultiplier", "explosionDamageRatio", "knockbackForce",
+        "explosionRadiusMultiplier", "explosionDamageRatio", "knockbackForce", "homingRange",
         "maxHp", "hpRegen", "hpRegenMultiplier"
     );
 
     public static final ObjectSet<String> TRAITS = ObjectSet.with(
         "PIERCE", "RICOCHET_CHANCE", "RICOCHET_COUNT", "EXPLOSION_CHANCE", "EXTRA_PERK_CHOICE",
-        "RAILGUN_VISUAL"
+        "RAILGUN_VISUAL", "HOMING"
     );
 
-    public static final ObjectSet<String> PLANNED_STATS = ObjectSet.with(
-        "homingRange"
-    );
+    public static final ObjectSet<String> PLANNED_STATS = new ObjectSet<>();
 
-    public static final ObjectSet<String> PLANNED_TRAITS = ObjectSet.with(
-        "HOMING"
-    );
+    public static final ObjectSet<String> PLANNED_TRAITS = new ObjectSet<>();
 
     public static final ObjectSet<String> ON_ACQUIRE_EFFECTS = ObjectSet.with(
         "GRANT_REROLL", "GRANT_BANISH"

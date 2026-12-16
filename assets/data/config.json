@@ -17,6 +17,8 @@
   "formationPincerWeight": 15,
   "clusterRadius": 45,
   "pullSpeed": 220,
+  "maxXpOrbsOnMap": 400,
+  "xpOffscreenMargin": 120,
   "waves": [
     {
       "spawnInterval": 1.80,
@@ -49,44 +51,44 @@
       "damageScale": 1.00
     },
     {
-      "spawnInterval": 1.15,
+      "spawnInterval": 1.38,
       "spawnCount": 3,
-      "minEnemies": 20,
-      "standardPct": 62,
-      "swarmerPct": 30,
-      "tankPct": 8,
-      "hpScale": 1.10,
+      "minEnemies": 18,
+      "standardPct": 67,
+      "swarmerPct": 26,
+      "tankPct": 7,
+      "hpScale": 1.04,
       "damageScale": 1.05
     },
     {
-      "spawnInterval": 1.00,
+      "spawnInterval": 1.22,
       "spawnCount": 4,
-      "minEnemies": 28,
-      "standardPct": 58,
-      "swarmerPct": 32,
-      "tankPct": 10,
-      "hpScale": 1.15,
-      "damageScale": 1.12
+      "minEnemies": 26,
+      "standardPct": 61,
+      "swarmerPct": 30,
+      "tankPct": 9,
+      "hpScale": 1.10,
+      "damageScale": 1.10
     },
     {
-      "spawnInterval": 0.90,
+      "spawnInterval": 1.02,
       "spawnCount": 5,
-      "minEnemies": 38,
-      "standardPct": 55,
-      "swarmerPct": 35,
+      "minEnemies": 36,
+      "standardPct": 56,
+      "swarmerPct": 34,
       "tankPct": 10,
-      "hpScale": 1.25,
-      "damageScale": 1.20
+      "hpScale": 1.20,
+      "damageScale": 1.18
     },
     {
-      "spawnInterval": 0.80,
+      "spawnInterval": 0.86,
       "spawnCount": 6,
-      "minEnemies": 48,
-      "standardPct": 52,
+      "minEnemies": 46,
+      "standardPct": 53,
       "swarmerPct": 36,
-      "tankPct": 12,
-      "hpScale": 1.35,
-      "damageScale": 1.30
+      "tankPct": 11,
+      "hpScale": 1.32,
+      "damageScale": 1.28
     },
     {
       "spawnInterval": 0.72,
@@ -183,7 +185,8 @@
   "xpFormulaBase": 10,
   "xpFormulaExponent": 1.25,
   "basePerkChoices": 3,
-  "ownedPerkWeight": 2.0,
+  "ownedPerkWeight": 3.0,
+  "ownedRarityWeightBonus": 5.0,
   "maxPerkSlots": 8,
   "startingRerolls": 1,
   "startingBanishes": 0,
@@ -191,7 +194,7 @@
 
   "pierceDamageRetention": 0.85,
   "ricochetBaseRetention": 0.85,
-  "ricochetMaxBounceRange": 250,
+  "ricochetMaxBounceRange": 700,
   "explosionRadius": 80,
   "explosionDamageRatio": 0.50
 }

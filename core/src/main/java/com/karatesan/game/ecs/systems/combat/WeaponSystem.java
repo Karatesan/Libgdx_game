@@ -3,20 +3,24 @@ package com.karatesan.game.ecs.systems.combat;
 import com.badlogic.ashley.core.*;
 import com.badlogic.gdx.math.MathUtils;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
+import com.karatesan.game.ecs.components.perks.FocusFireComponent;
+import com.karatesan.game.ecs.components.perks.OverchargeComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
 import com.karatesan.game.config.GameContext;
+import com.karatesan.game.ecs.components.physics.InputComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.stats.OffensiveStatsComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.systems.perks.FocusFireSystem;
+import com.karatesan.game.ecs.systems.perks.RuntimeBuffHelper;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class WeaponSystem extends EntitySystem implements PausableSystem {
 
     private static final int MAX_SHOTS_PER_FRAME = 3;
-    private static final float MIN_SPREAD_PER_EXTRA_PROJ = 3f;
-    private static final float MAX_FALLBACK_SPREAD = 15f;
 
     private final EntityFactory entityFactory;
     private final GameContext context;
@@ -41,6 +45,13 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
             return;
         }
 
+        InputComponent input = Mappers.input.get(player);
+        if (input != null) {
+            float angleInRadians = MathUtils.atan2(input.aimY - transform.y, input.aimX - transform.x);
+            transform.rotation = angleInRadians * MathUtils.radiansToDegrees;
+            weaponStateComponent.isShooting = input.shooting;
+        }
+
         weaponStateComponent.shootTimer += deltaTime;
 
         if (!weaponStateComponent.isShooting) {
@@ -53,9 +64,38 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
             int shotsFired = 0;
             while (weaponStateComponent.shootTimer >= weapon.fireCooldown && shotsFired < MAX_SHOTS_PER_FRAME) {
                 weaponStateComponent.shootTimer -= weapon.fireCooldown;
+                RunStatsComponent runStats = context.getRunStats();
+                OverchargeComponent triggeredOvercharge = null;
+                OverchargeComponent overcharge = Mappers.overcharge.get(player);
+                if (overcharge != null && overcharge.interval > 0) {
+                    overcharge.shotCounter++;
+                    if (overcharge.shotCounter >= overcharge.interval) {
+                        overcharge.shotCounter = 0;
+                        triggeredOvercharge = overcharge;
+                    }
+                }
+                if (runStats != null) {
+                    runStats.shotsFired++;
+                    if (triggeredOvercharge != null) {
+                        runStats.overchargeProcs++;
+                    }
+                }
                 float leadDistance = multiShot ? weaponStateComponent.shootTimer * weapon.projectileSpeed : 0f;
+                int megaIndex = weapon.projectileCount / 2;
                 for (int i = 0; i < weapon.projectileCount; i++) {
-                    shootAndCreateBullet(player, stats, weapon, transform, (float) i, bulletData, leadDistance);
+                    shootAndCreateBullet(player, stats, weapon, transform, (float) i, bulletData, leadDistance,
+                        (i == megaIndex) ? triggeredOvercharge : null);
+                }
+                FocusFireComponent focus = Mappers.focusFire.get(player);
+                if (focus != null && focus.movingWithRetainedStacks && focus.currentStacks > 0) {
+                    focus.retainedShotsRemaining--;
+                    if (focus.retainedShotsRemaining <= 0) {
+                        focus.currentStacks = 0;
+                        focus.movingWithRetainedStacks = false;
+                        focus.retainedShotsRemaining = 0;
+                        FocusFireSystem.syncBuffs(player, focus, getEngine());
+                        RuntimeBuffHelper.flushRecalc(player, getEngine());
+                    }
                 }
                 shotsFired++;
             }
@@ -65,16 +105,13 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
 
     private void shootAndCreateBullet(Entity owner, OffensiveStatsComponent stats, WeaponComponent weapon,
                                       TransformComponent transform, float i, ProjectileTemplateComponent bulletData,
-                                      float leadDistance) {
+                                      float leadDistance, OverchargeComponent triggeredOvercharge) {
         float baseAngleDeg = transform.rotation;
         float angleOffset = 0;
 
         if (weapon.projectileCount > 1) {
-            float effectiveSpread = weapon.spreadAngle > 0f
-                ? weapon.spreadAngle
-                : Math.min(MAX_FALLBACK_SPREAD, (weapon.projectileCount - 1) * MIN_SPREAD_PER_EXTRA_PROJ);
             float fraction = i / (weapon.projectileCount - 1);
-            angleOffset = (fraction - 0.5f) * effectiveSpread;
+            angleOffset = (fraction - 0.5f) * weapon.spreadAngle;
         }
 
         // Inaccuracy: random drift per bullet
@@ -85,6 +122,12 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
 
         float finalAngle = baseAngleDeg + angleOffset + drift;
 
-        entityFactory.createBullet(owner, transform, weapon, bulletData, stats, finalAngle, leadDistance);
+        RunStatsComponent runStats = context.getRunStats();
+        if (runStats != null) {
+            runStats.primaryBulletsSpawned++;
+        }
+
+        entityFactory.createBullet(owner, transform, weapon, bulletData, stats, finalAngle, leadDistance,
+            triggeredOvercharge);
     }
 }

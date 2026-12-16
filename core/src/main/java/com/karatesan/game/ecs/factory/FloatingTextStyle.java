@@ -8,6 +8,7 @@ public enum FloatingTextStyle {
     ARMORED      (Color.GRAY, 0.75f, 0.8f),
     DODGE        (Color.LIGHT_GRAY, 0.75f, 0.8f),
     EXPLOSION    (Color.BLUE, 0.75f, 0.8f),
+    TRAIL        (new Color(1f, 0.55f, 0.15f, 1f), 0.65f, 0.6f),
     PLAYER_HIT   (Color.RED, 0.75f, 0.8f),
     HEAL         (Color.GREEN, 1.0f, 0.8f);
 

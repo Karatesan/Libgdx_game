@@ -4,6 +4,8 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
+import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.components.tag.PlayerComponent;
 
@@ -18,6 +20,10 @@ public class GameContext {
 
     public Entity getSession() {
         return sessionEntity;
+    }
+
+    public RunStatsComponent getRunStats() {
+        return sessionEntity != null ? Mappers.runStats.get(sessionEntity) : null;
     }
 
     /**

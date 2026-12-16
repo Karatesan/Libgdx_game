@@ -12,6 +12,9 @@ public class EnemyComponent implements Component, Pool.Poolable {
     public float stampedeDirX = 0f;
     public float stampedeDirY = 0f;
     public float leadFactor = 0f;
+    public float trailDamageCooldown = 0f;
+    public float slowPercent = 0f;
+    public float slowTimer = 0f;
 
     @Override
     public void reset() {
@@ -21,5 +24,8 @@ public class EnemyComponent implements Component, Pool.Poolable {
         stampedeDirX = 0f;
         stampedeDirY = 0f;
         leadFactor = 0f;
+        trailDamageCooldown = 0f;
+        slowPercent = 0f;
+        slowTimer = 0f;
     }
 }

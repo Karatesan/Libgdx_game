@@ -1,9 +1,8 @@
 package com.karatesan.game.ecs.components.perks;
 
-import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.utils.Pool;
 
-public class LifeStealComponent implements Component, Pool.Poolable {
+public class LifeStealComponent implements PerkComponent, Pool.Poolable {
     public float flatHpPerHit;
     public float flatHpPerKill;
     public float percentageOfDamageDealtHeal;

@@ -2,7 +2,6 @@ package com.karatesan.game.ecs.systems.spawning;
 
 import com.badlogic.ashley.core.*;
 import com.badlogic.ashley.utils.ImmutableArray;
-import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.karatesan.game.config.GameConfig;
@@ -20,11 +19,12 @@ import com.karatesan.game.spawning.Formation;
 
 public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
 
+    private static final float ENDLESS_HP_GROWTH_PER_WAVE = 1.18f;
+    private static final float ENDLESS_DAMAGE_GROWTH_PER_WAVE = 1.10f;
+
     private final EntityFactory entityFactory;
     private final GameContext context;
     private final GameConfig config;
-
-    private final OrthographicCamera camera;
 
     private ImmutableArray<Entity> currentEnemies;
     private float spawnTimer = 0f;
@@ -46,12 +46,10 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
     private float currentHpScale;
     private float currentDamageScale;
 
-    public WaveSpawnerSystem(EntityFactory entityFactory, GameContext context, GameConfig config,
-                             OrthographicCamera camera) {
+    public WaveSpawnerSystem(EntityFactory entityFactory, GameContext context, GameConfig config) {
         this.entityFactory = entityFactory;
         this.context = context;
         this.config = config;
-        this.camera = camera;
     }
 
     @Override
@@ -125,7 +123,7 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
     // ── Wave Definition ─────────────────────────────────────────────
 
     private void applyWaveDefinition(int wave) {
-        // Clamp to last entry — waves beyond the table repeat the final definition
+        // Clamp to last entry and apply endless HP/damage scaling beyond the wave table
         int index = Math.min(wave - 1, config.waves.size - 1);
         GameConfig.WaveEntry entry = config.waves.get(index);
 
@@ -137,6 +135,12 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
         currentTankPct = entry.tankPct;
         currentHpScale = entry.hpScale;
         currentDamageScale = entry.damageScale;
+
+        int extraWaves = Math.max(0, wave - config.waves.size);
+        if (extraWaves > 0) {
+            currentHpScale *= (float) Math.pow(ENDLESS_HP_GROWTH_PER_WAVE, extraWaves);
+            currentDamageScale *= (float) Math.pow(ENDLESS_DAMAGE_GROWTH_PER_WAVE, extraWaves);
+        }
     }
 
     private Formation rollFormation() {
@@ -248,8 +252,8 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
     // ── Formations & Relocation ─────────────────────────────────────
 
     private void relocateStrandedEnemies(TransformComponent pTransform, VelocityComponent pVel) {
-        float halfW = camera.viewportWidth * camera.zoom * 0.5f + config.spawnMargin;
-        float halfH = camera.viewportHeight * camera.zoom * 0.5f + config.spawnMargin;
+        float halfW = config.viewportWidth / 2f + config.spawnMargin;
+        float halfH = config.viewportHeight / 2f + config.spawnMargin;
         float factor = config.enemyRelocateDistanceFactor;
         float maxDistSq = (halfW * halfW + halfH * halfH) * factor * factor;
 
@@ -258,8 +262,8 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
             if (Mappers.enemy.get(e).isStampede) continue;
 
             TransformComponent t = Mappers.transform.get(e);
-            float dx = t.x - camera.position.x;
-            float dy = t.y - camera.position.y;
+            float dx = t.x - pTransform.x;
+            float dy = t.y - pTransform.y;
             if (dx * dx + dy * dy > maxDistSq) {
                 Vector2 pos = calculateSpawnPosition(pTransform, getForwardOrRandomAngle(pVel, 70f));
                 t.x = pos.x;
@@ -381,13 +385,13 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
         float dx = MathUtils.cosDeg(angle);
         float dy = MathUtils.sinDeg(angle);
 
-        float halfWidth = camera.viewportWidth * camera.zoom * 0.5f;
-        float halfHeight = camera.viewportHeight * camera.zoom * 0.5f;
+        float halfWidth = config.viewportWidth / 2f;
+        float halfHeight = config.viewportHeight / 2f;
 
-        float left = camera.position.x - halfWidth - config.spawnMargin;
-        float right = camera.position.x + halfWidth + config.spawnMargin;
-        float bottom = camera.position.y - halfHeight - config.spawnMargin;
-        float top = camera.position.y + halfHeight + config.spawnMargin;
+        float left = playerTransform.x - halfWidth - config.spawnMargin;
+        float right = playerTransform.x + halfWidth + config.spawnMargin;
+        float bottom = playerTransform.y - halfHeight - config.spawnMargin;
+        float top = playerTransform.y + halfHeight + config.spawnMargin;
 
         float distance = Float.MAX_VALUE;
 

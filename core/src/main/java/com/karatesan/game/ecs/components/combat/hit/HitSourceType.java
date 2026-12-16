@@ -5,5 +5,6 @@ public enum HitSourceType {
     ENEMY_CONTACT,
     EXPLOSION,
     THORNS,
-    REFLECT
+    REFLECT,
+    TRAIL
 }

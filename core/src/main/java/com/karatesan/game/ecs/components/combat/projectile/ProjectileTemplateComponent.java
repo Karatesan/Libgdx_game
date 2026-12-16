@@ -22,6 +22,10 @@ public class ProjectileTemplateComponent implements Component, Pool.Poolable {
     //knockback-----------------------------------
     public float knockbackForce;
 
+    //homing--------------------------------------
+    public int homingLevel = 0;
+    public float homingRange = 0f;
+
     //visuals-------------------------------------
     public VisualId projectileVisual = VisualId.BULLET_BASIC;
     public int projectileVisualTier = 0;
@@ -42,6 +46,9 @@ public class ProjectileTemplateComponent implements Component, Pool.Poolable {
         explosionDamageRatio = 0.85f;
 
         knockbackForce = 0f;
+
+        homingLevel = 0;
+        homingRange = 0f;
 
         projectileVisual = VisualId.BULLET_BASIC;
         projectileVisualTier = 0;

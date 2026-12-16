@@ -9,6 +9,7 @@ import com.karatesan.game.ecs.components.stats.*;
 import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
 import com.karatesan.game.ecs.components.core.LifeTimeComponent;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.components.economy.LevelDataComponent;
 import com.karatesan.game.ecs.components.economy.LootDropComponent;
@@ -20,6 +21,7 @@ import com.karatesan.game.ecs.components.event.LevelUpComponent;
 import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
 import com.karatesan.game.ecs.components.perks.*;
 import com.karatesan.game.ecs.components.physics.HitboxComponent;
+import com.karatesan.game.ecs.components.physics.InputComponent;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
@@ -56,6 +58,7 @@ public final class Mappers {
 
     // ── Player ──────────────────────────────────────────
     public static final ComponentMapper<PlayerComponent> player = ComponentMapper.getFor(PlayerComponent.class);
+    public static final ComponentMapper<InputComponent> input = ComponentMapper.getFor(InputComponent.class);
     public static final ComponentMapper<LevelDataComponent> level = ComponentMapper.getFor(LevelDataComponent.class);
     public static final ComponentMapper<UtilityStatsComponent> utility = ComponentMapper.getFor(
         UtilityStatsComponent.class);
@@ -69,6 +72,28 @@ public final class Mappers {
         RuntimeStatBuffsComponent.class);
     public static final ComponentMapper<CheatDeathComponent> cheatDeath = ComponentMapper.getFor(
         CheatDeathComponent.class);
+    public static final ComponentMapper<ChainReactionComponent> chainReaction = ComponentMapper.getFor(
+        ChainReactionComponent.class);
+    public static final ComponentMapper<RampageComponent> rampage = ComponentMapper.getFor(
+        RampageComponent.class);
+    public static final ComponentMapper<OmegaProtocolComponent> omegaProtocol = ComponentMapper.getFor(
+        OmegaProtocolComponent.class);
+    public static final ComponentMapper<FocusFireComponent> focusFire = ComponentMapper.getFor(
+        FocusFireComponent.class);
+    public static final ComponentMapper<OverchargeComponent> overcharge = ComponentMapper.getFor(
+        OverchargeComponent.class);
+    public static final ComponentMapper<ChaosTheoryComponent> chaosTheory = ComponentMapper.getFor(
+        ChaosTheoryComponent.class);
+    public static final ComponentMapper<DeathBlossomComponent> deathBlossom = ComponentMapper.getFor(
+        DeathBlossomComponent.class);
+    public static final ComponentMapper<ShrapnelBurstComponent> shrapnelBurst = ComponentMapper.getFor(
+        ShrapnelBurstComponent.class);
+    public static final ComponentMapper<SoulHarvestComponent> soulHarvest = ComponentMapper.getFor(
+        SoulHarvestComponent.class);
+    public static final ComponentMapper<BulletTrailComponent> bulletTrail = ComponentMapper.getFor(
+        BulletTrailComponent.class);
+    public static final ComponentMapper<ReactiveArmorComponent> reactiveArmor = ComponentMapper.getFor(
+        ReactiveArmorComponent.class);
 
 
     // ── Weapon ──────────────────────────────────────────
@@ -92,6 +117,11 @@ public final class Mappers {
         ExplosionStampComponent.class);
     public static final ComponentMapper<ExplosionComponent> explosionTag = ComponentMapper.getFor(
         ExplosionComponent.class);
+    public static final ComponentMapper<HomingComponent> homing = ComponentMapper.getFor(HomingComponent.class);
+    public static final ComponentMapper<TrailEmitterComponent> trailEmitter = ComponentMapper.getFor(
+        TrailEmitterComponent.class);
+    public static final ComponentMapper<TrailSegmentComponent> trailSegment = ComponentMapper.getFor(
+        TrailSegmentComponent.class);
     public static final ComponentMapper<PendingRemovalComponent> pendingRemoval = ComponentMapper.getFor(
         PendingRemovalComponent.class);
 
@@ -100,6 +130,7 @@ public final class Mappers {
 
     // ── Core ────────────────────────────────────────────
     public static final ComponentMapper<SessionComponent> session = ComponentMapper.getFor(SessionComponent.class);
+    public static final ComponentMapper<RunStatsComponent> runStats = ComponentMapper.getFor(RunStatsComponent.class);
     public static final ComponentMapper<LifeTimeComponent> lifeTime = ComponentMapper.getFor(LifeTimeComponent.class);
 
     // ── Flags ───────────────────────────────────────────

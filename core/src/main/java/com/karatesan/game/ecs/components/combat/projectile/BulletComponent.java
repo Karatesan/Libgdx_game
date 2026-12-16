@@ -6,10 +6,18 @@ import com.badlogic.gdx.utils.Pool.Poolable;
 public class BulletComponent implements Component, Poolable {
     public float range;
     public float distanceTravelled = 0f;
+    public boolean isRicochet = false;
+    public boolean isPierce = false;
+    public ProjectileOrigin origin = ProjectileOrigin.PRIMARY;
+    public boolean hasLandedHit = false;
 
     @Override
     public void reset() {
         range = 0f;
         distanceTravelled = 0f;
+        isRicochet = false;
+        isPierce = false;
+        origin = ProjectileOrigin.PRIMARY;
+        hasLandedHit = false;
     }
 }

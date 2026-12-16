@@ -21,6 +21,7 @@ import com.karatesan.game.data.registry.PerkRegistry;
 import com.karatesan.game.debug.DebugDisplay;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
 import com.karatesan.game.ecs.components.perks.Buff;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
@@ -36,6 +37,9 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
     public class StatRecalculationSystem extends EntitySystem {
 
     private static final String TAG = "StatRecalculationSystem";
+    private static final float MIN_SPREAD_PER_EXTRA_PROJ = 3f;
+    private static final float MAX_FALLBACK_SPREAD = 15f;
+    private static final float MIN_MULTI_PROJ_SPREAD = 6f;
 
     private final GameContext context;
     private final GameConfig config;
@@ -64,9 +68,11 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 
     @Override
     public void update(float deltaTime) {
-        Entity player = context.getPlayer();
-        if (player == null) return;
-        if (!Mappers.recalcFlag.has(player)) return;
+        recalculateIfFlagged(context.getPlayer());
+    }
+
+    public void recalculateIfFlagged(Entity player) {
+        if (player == null || !Mappers.recalcFlag.has(player)) return;
 
         recalculate(player);
         player.remove(StatsRecalculationFlag.class);
@@ -107,6 +113,7 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         // ── 3. Accumulate all perk effects ──────────────────────
 
         PerkInventoryComponent inv = Mappers.perks.get(player);
+        boolean hasSpreadModifier = false;
         for (int i = 0; i < inv.acquisitionOrder.size; i++) {
             String perkId = inv.acquisitionOrder.get(i);
             int currentLevel = inv.getLevel(perkId);
@@ -122,6 +129,9 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
                 for (PerkEffect effect : levelData.statEffects) {
                     if (effect.type == PerkEffectType.STAT_MODIFIER) {
                         statDeltas.put(effect.target, statDeltas.get(effect.target, 0f) + effect.value);
+                        if ("spreadAngle".equals(effect.target)) {
+                            hasSpreadModifier = true;
+                        }
                     } else if (effect.type == PerkEffectType.TRAIT_ADDITION) {
                         traitDeltas.put(effect.target, traitDeltas.get(effect.target, 0f) + effect.value);
                     }
@@ -131,7 +141,7 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
             PerkLevel currentData = perkDef.getLevel(cappedLevel);
             if (currentData != null) {
                 for (PerkEffect effect : currentData.statOverrides) {
-                    if (statOverrides.containsKey(effect.target)) {
+                    if (statOverrides.containsKey(effect.target) && Gdx.app != null) {
                         Gdx.app.log(TAG,
                             "Override conflict on '" + effect.target + "': '" + perkId + "' overrides previous value");
                     }
@@ -151,8 +161,11 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
                     traitDeltas.put(buff.stat, traitDeltas.get(buff.stat, 0f) + buff.value);
                 } else if (StatKeys.STATS.contains(buff.stat)) {
                     statDeltas.put(buff.stat, statDeltas.get(buff.stat, 0f) + buff.value);
+                    if ("spreadAngle".equals(buff.stat)) {
+                        hasSpreadModifier = true;
+                    }
                 } else {
-                    Gdx.app.error(TAG, "Unknown runtime buff stat: " + buff.stat);
+                    if (Gdx.app != null) Gdx.app.error(TAG, "Unknown runtime buff stat: " + buff.stat);
                 }
             }
         }
@@ -205,6 +218,8 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         tmpl.explosionRadius = config.explosionRadius * (1f + d("explosionRadiusMultiplier"));
         tmpl.explosionDamageRatio = config.explosionDamageRatio + d("explosionDamageRatio");
         tmpl.knockbackForce = d("knockbackForce");
+        tmpl.homingLevel = (int) t("HOMING");
+        tmpl.homingRange = Math.max(0f, d("homingRange"));
 
         int railgunVisual = (int) t("RAILGUN_VISUAL");
         tmpl.projectileVisual = railgunVisual > 0 ? VisualId.BULLET_RAILGUN : VisualId.BULLET_BASIC;
@@ -218,9 +233,17 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         hp.permanentMaxHp = newPermanentMax;
         hp.maxHp = finalMax;
         if (newPermanentMax > prevPermanentMax) {
-            hp.currentHp += (newPermanentMax - prevPermanentMax);
+            float prevHp = hp.currentHp;
+            float gain = newPermanentMax - prevPermanentMax;
+            hp.currentHp += gain;
+            hp.currentHp = Math.min(hp.currentHp, hp.maxHp);
+            RunStatsComponent stats = context.getRunStats();
+            if (stats != null) {
+                stats.hpHealedMaxHpGain += Math.max(0f, hp.currentHp - prevHp);
+            }
+        } else {
+            hp.currentHp = Math.min(hp.currentHp, hp.maxHp);
         }
-        hp.currentHp = Math.min(hp.currentHp, hp.maxHp);
 
         // ── 11. Write health regen ──────────────────────────────
 
@@ -230,6 +253,18 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         // ── 12. Apply STAT_OVERRIDE last (wins over perks + buffs) ─
 
         applyStatOverrides(wpn);
+
+        // Apply fallback spread for multi-projectile weapons only when no spread was defined or modified
+        float rawSpread = wb.spreadAngle + d("spreadAngle");
+        if (wpn.projectileCount > 1) {
+            if (rawSpread <= 0f && wb.spreadAngle <= 0f && !hasSpreadModifier) {
+                wpn.spreadAngle = Math.min(MAX_FALLBACK_SPREAD, (wpn.projectileCount - 1) * MIN_SPREAD_PER_EXTRA_PROJ);
+            } else {
+                wpn.spreadAngle = Math.max(MIN_MULTI_PROJ_SPREAD, rawSpread);
+            }
+        } else {
+            wpn.spreadAngle = Math.max(0f, rawSpread);
+        }
 
         // FOR DEBUG
         if (logging) {
@@ -243,7 +278,9 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         for (ObjectMap.Entry<String, Float> entry : statOverrides) {
             switch (entry.key) {
                 case "projectileCount" -> wpn.projectileCount = Math.max(1, (int) (float) entry.value);
-                default -> Gdx.app.log(TAG, "Unsupported STAT_OVERRIDE target: " + entry.key);
+                default -> {
+                    if (Gdx.app != null) Gdx.app.log(TAG, "Unsupported STAT_OVERRIDE target: " + entry.key);
+                }
             }
         }
     }
@@ -325,6 +362,8 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         track("explosionChance", tmpl.explosionChance);
         track("explosionRadius", tmpl.explosionRadius);
         track("explosionDmgRatio", tmpl.explosionDamageRatio);
+        trackInt("homingLevel", tmpl.homingLevel);
+        track("homingRange", tmpl.homingRange);
         track("maxHp", hp.maxHp);
         track("hpRegen", hp.hpRegen * hp.hpRegenMultiplier);
     }

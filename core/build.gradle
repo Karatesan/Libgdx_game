@@ -15,3 +15,17 @@ dependencies {
 jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+tasks.register('balance', JavaExec) {
+  group = 'application'
+  description = 'Run headless BalanceRunner simulation (pass args via --args="..." or -PbalanceArgs="...")'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'com.karatesan.game.balance.BalanceRunner'
+  workingDir = rootProject.projectDir
+  if (project.hasProperty('balanceArgs')) {
+    def rawArgs = project.property('balanceArgs').toString().trim()
+    if (!rawArgs.isEmpty()) {
+      args(rawArgs.split(/\s+/))
+    }
+  }
+}

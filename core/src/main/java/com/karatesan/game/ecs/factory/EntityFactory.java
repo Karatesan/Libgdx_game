@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.PooledEngine;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.karatesan.game.config.GameConfig;
+import com.karatesan.game.config.GameContext;
 import com.karatesan.game.data.blueprints.EnemyBlueprint;
 import com.karatesan.game.data.blueprints.PlayerBlueprint;
 import com.karatesan.game.data.blueprints.WeaponBlueprint;
@@ -12,13 +13,22 @@ import com.karatesan.game.data.registry.BlueprintRegistry;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.ContactDamageComponent;
 import com.karatesan.game.ecs.components.combat.DamagePayloadComponent;
+import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
+import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.projectile.*;
 import com.karatesan.game.ecs.components.core.LifeTimeComponent;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.components.economy.*;
+import com.karatesan.game.ecs.components.perks.BulletTrailComponent;
+import com.karatesan.game.ecs.components.perks.ChaosTheoryComponent;
+import com.karatesan.game.ecs.components.perks.ChaosTheoryComponent.EffectEntry;
+import com.karatesan.game.ecs.components.perks.OverchargeComponent;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
+import com.karatesan.game.ecs.components.perks.ShrapnelBurstComponent;
 import com.karatesan.game.ecs.components.perks.RuntimeStatBuffsComponent;
 import com.karatesan.game.ecs.components.physics.HitboxComponent;
+import com.karatesan.game.ecs.components.physics.InputComponent;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
@@ -40,18 +50,25 @@ public class EntityFactory {
     private static final float[] OFFSET_X = {-13f, 0f, 13f, -19f, 19f, -10f, 10f, 0f};
     private static final float[] OFFSET_Y = {15f, 20f, 15f, 5f, 5f, 30f, 30f, 5f};
     private static final Color EXPLOSION_COLOR = new Color(Color.ORANGE.r, Color.ORANGE.g, Color.ORANGE.b, 0.8f);
+    private static final Color OVERCHARGE_COLOR = new Color(1f, 0.85f, 0.2f, 1f);
+    private static final Color SHRAPNEL_COLOR = new Color(1f, 0.72f, 0.25f, 1f);
+    private static final int MAX_SHRAPNEL_PROC_DEPTH = 12;
+    private static final float PRIMARY_HOMING_CONE_HALF_ANGLE_DEG = 55f;
+    private int[] chaosIndices = new int[8];
     private int textOffsetIndex = 0;
     private int nextEnemyId = 1;
 
     private final PooledEngine engine;
     private final GameConfig config;
     private final BlueprintRegistry blueprints;
+    private final GameContext context;
 
 
-    public EntityFactory(PooledEngine engine, GameConfig config, BlueprintRegistry blueprints) {
+    public EntityFactory(PooledEngine engine, GameConfig config, BlueprintRegistry blueprints, GameContext context) {
         this.engine = engine;
         this.config = config;
         this.blueprints = blueprints;
+        this.context = context;
     }
 
     public Entity createPlayer(float x, float y) {
@@ -63,6 +80,7 @@ public class EntityFactory {
         // Ask the engine for clean, recycled Components
         TransformComponent transform = engine.createComponent(TransformComponent.class);
         VelocityComponent velocity = engine.createComponent(VelocityComponent.class);
+        InputComponent input = engine.createComponent(InputComponent.class);
         PlayerComponent playerTag = engine.createComponent(PlayerComponent.class);
         VisualComponent visual = engine.createComponent(VisualComponent.class);
         MovementComponent movement = engine.createComponent(MovementComponent.class);
@@ -119,6 +137,7 @@ public class EntityFactory {
         // Glue the components to the Entity
         player.add(transform);
         player.add(velocity);
+        player.add(input);
         player.add(playerTag);
         player.add(visual);
         player.add(offensiveStats);
@@ -228,7 +247,7 @@ public class EntityFactory {
     // --- BULLET SPAWNER ---
     public void createBullet(Entity owner, TransformComponent playerTransform, WeaponComponent weapon,
                              ProjectileTemplateComponent projectileTemplate, OffensiveStatsComponent stats,
-                             float angle, float leadDistance) {
+                             float angle, float leadDistance, OverchargeComponent overcharge) {
 
         Entity bullet = engine.createEntity();
 
@@ -254,6 +273,7 @@ public class EntityFactory {
         BulletComponent bulletTag = engine.createComponent(BulletComponent.class);
         bulletTag.range = weapon.range;
         bulletTag.distanceTravelled = leadDistance;
+        bulletTag.origin = (overcharge != null) ? ProjectileOrigin.OVERCHARGE : ProjectileOrigin.PRIMARY;
 
         DamagePayloadComponent payload = engine.createComponent(DamagePayloadComponent.class);
         payload.owner = owner;
@@ -263,29 +283,6 @@ public class EntityFactory {
         payload.critMultiplier = stats.critMultiplier;
         payload.procDepth = 0;
 
-        if (projectileTemplate.ricochetChance > 0f && projectileTemplate.ricochetCount > 0) {
-            RicochetStampComponent ricochet = engine.createComponent(RicochetStampComponent.class);
-            ricochet.remaining = projectileTemplate.ricochetCount;
-            ricochet.chance = projectileTemplate.ricochetChance;
-            ricochet.damageRetention = projectileTemplate.ricochetDamageRetention;
-            bullet.add(ricochet);
-        }
-
-        if (projectileTemplate.pierceCount > 0) {
-            PierceStampComponent pierce = engine.createComponent(PierceStampComponent.class);
-            pierce.remaining = projectileTemplate.pierceCount;
-            pierce.damageRetention = projectileTemplate.pierceDamageRetention;
-            bullet.add(pierce);
-        }
-
-        if (projectileTemplate.explosionChance > 0) {
-            ExplosionStampComponent ex = engine.createComponent(ExplosionStampComponent.class);
-            ex.explosionDamageRatio = projectileTemplate.explosionDamageRatio;
-            ex.explosionRadius = projectileTemplate.explosionRadius;
-            ex.explosionChance = projectileTemplate.explosionChance;
-            bullet.add(ex);
-        }
-
         HitboxComponent hitbox = engine.createComponent(HitboxComponent.class);
         hitbox.radius = config.bulletSize;
 
@@ -293,6 +290,99 @@ public class EntityFactory {
         visual.id = projectileTemplate.projectileVisual;
         visual.tint = Color.WHITE;
         visual.variant = Math.max(1, projectileTemplate.projectileVisualTier);
+
+        int pierceCount = projectileTemplate.pierceCount;
+        int ricochetCount = projectileTemplate.ricochetCount;
+        float ricochetChance = projectileTemplate.ricochetChance;
+        float explosionChance = projectileTemplate.explosionChance;
+        float explosionRadius = projectileTemplate.explosionRadius;
+
+        if (overcharge != null) {
+            payload.baseDamage *= overcharge.damageMultiplier;
+            payload.currentDamage = payload.baseDamage;
+            transform.size *= overcharge.sizeMultiplier;
+            hitbox.radius *= overcharge.sizeMultiplier;
+            if (overcharge.bonusPierce > 0 && pierceCount < PierceStampComponent.INFINITE_PIERCE) {
+                pierceCount += overcharge.bonusPierce;
+            }
+            if (overcharge.guaranteedCrit) {
+                payload.critChance = 1f;
+            }
+            visual.tint = OVERCHARGE_COLOR;
+        }
+
+        ChaosTheoryComponent chaos = Mappers.chaosTheory.get(owner);
+        if (chaos != null && chaos.count > 0 && chaos.pool.size > 0) {
+            int toPick = sampleChaosIndices(chaos.pool.size, chaos.count);
+            for (int i = 0; i < toPick; i++) {
+                EffectEntry entry = chaos.pool.get(chaosIndices[i]);
+                switch (entry.kind()) {
+                    case PIERCE -> {
+                        if (pierceCount < PierceStampComponent.INFINITE_PIERCE) {
+                            pierceCount += entry.value();
+                        }
+                    }
+                    case GUARANTEED_RICOCHET -> {
+                        ricochetCount += entry.value();
+                        ricochetChance = 1f;
+                    }
+                    case GUARANTEED_CRIT -> {
+                        payload.critChance = 1f;
+                        payload.critMultiplier += entry.critMultBonus();
+                    }
+                    case GUARANTEED_EXPLOSION -> {
+                        explosionChance = 1f;
+                        if (entry.radiusBonus() > 0f) {
+                            explosionRadius *= (1f + entry.radiusBonus());
+                        }
+                    }
+                }
+            }
+        }
+
+        if (ricochetChance > 0f && ricochetCount > 0) {
+            RicochetStampComponent ricochet = engine.createComponent(RicochetStampComponent.class);
+            ricochet.remaining = ricochetCount;
+            ricochet.chance = ricochetChance;
+            ricochet.damageRetention = projectileTemplate.ricochetDamageRetention;
+            bullet.add(ricochet);
+        }
+
+        if (pierceCount > 0) {
+            PierceStampComponent pierce = engine.createComponent(PierceStampComponent.class);
+            pierce.remaining = pierceCount;
+            pierce.damageRetention = projectileTemplate.pierceDamageRetention;
+            bullet.add(pierce);
+        }
+
+        if (explosionChance > 0f) {
+            ExplosionStampComponent ex = engine.createComponent(ExplosionStampComponent.class);
+            ex.explosionDamageRatio = projectileTemplate.explosionDamageRatio;
+            ex.explosionRadius = explosionRadius;
+            ex.explosionChance = explosionChance;
+            bullet.add(ex);
+        }
+
+        if (projectileTemplate.homingLevel > 0 && projectileTemplate.homingRange > 0f) {
+            HomingComponent homing = engine.createComponent(HomingComponent.class);
+            homing.range = projectileTemplate.homingRange;
+            homing.turnRateDeg = homingTurnRateForLevel(projectileTemplate.homingLevel);
+            homing.coneHalfAngleDeg = PRIMARY_HOMING_CONE_HALF_ANGLE_DEG;
+            bullet.add(homing);
+        }
+
+        BulletTrailComponent trail = Mappers.bulletTrail.get(owner);
+        if (trail != null && trail.trailDuration > 0f && trail.trailDamagePercent > 0f) {
+            float avgHit = 0.5f * (weapon.minDamage + weapon.maxDamage) * stats.damageMultiplier;
+            float weaponDps = avgHit / Math.max(0.01f, weapon.fireCooldown);
+            TrailEmitterComponent emitter = engine.createComponent(TrailEmitterComponent.class);
+            emitter.duration = trail.trailDuration;
+            emitter.dps = weaponDps * trail.trailDamagePercent;
+            emitter.slowPercent = trail.trailSlowPercent;
+            emitter.lastEmitX = transform.x;
+            emitter.lastEmitY = transform.y;
+            bullet.add(emitter);
+        }
 
         bullet.add(transform);
         bullet.add(velocity);
@@ -312,6 +402,27 @@ public class EntityFactory {
             createVfx(VfxType.MUZZLE_FLASH, muzzleX, muzzleY, angle, 12f + tier * 2f, 0.09f + tier * 0.01f, Color.CYAN,
                 tier);
         }
+    }
+
+    private int sampleChaosIndices(int poolSize, int count) {
+        int toPick = Math.min(count, poolSize);
+        if (chaosIndices.length < poolSize) {
+            chaosIndices = new int[poolSize];
+        }
+        if (toPick == 1) {
+            chaosIndices[0] = MathUtils.random(poolSize - 1);
+            return 1;
+        }
+        for (int i = 0; i < poolSize; i++) {
+            chaosIndices[i] = i;
+        }
+        for (int i = 0; i < toPick; i++) {
+            int j = i + MathUtils.random(poolSize - 1 - i);
+            int tmp = chaosIndices[i];
+            chaosIndices[i] = chaosIndices[j];
+            chaosIndices[j] = tmp;
+        }
+        return toPick;
     }
 
     public void createVfx(VfxType type, float x, float y, float rotationDeg, float size, float duration, Color color,
@@ -339,7 +450,61 @@ public class EntityFactory {
         engine.addEntity(vfxEntity);
     }
 
+    public void createTrailSegment(Entity owner, float x1, float y1, float x2, float y2,
+                                   float radius, float duration, float dps, float slowPercent) {
+        Entity segment = engine.createEntity();
+
+        TransformComponent transform = engine.createComponent(TransformComponent.class);
+        transform.x = (x1 + x2) * 0.5f;
+        transform.y = (y1 + y2) * 0.5f;
+        transform.z = -1;
+        transform.size = radius * 2f;
+
+        LifeTimeComponent life = engine.createComponent(LifeTimeComponent.class);
+        life.timer = duration;
+        life.maxTime = duration;
+
+        TrailSegmentComponent seg = engine.createComponent(TrailSegmentComponent.class);
+        seg.owner = owner;
+        seg.x1 = x1;
+        seg.y1 = y1;
+        seg.x2 = x2;
+        seg.y2 = y2;
+        seg.radius = radius;
+        seg.dps = dps;
+        seg.slowPercent = slowPercent;
+
+        VisualComponent visual = engine.createComponent(VisualComponent.class);
+        visual.id = VisualId.BULLET_TRAIL;
+        visual.tint = Color.ORANGE;
+
+        segment.add(transform).add(life).add(seg).add(visual);
+        engine.addEntity(segment);
+    }
+
+    public void createHitEvent(Entity target, Entity source, Entity attacker, HitSourceType sourceType,
+                               float damage, float x, float y, int procDepth) {
+        Entity eventEntity = engine.createEntity();
+        HitEventComponent hit = engine.createComponent(HitEventComponent.class);
+        hit.target = target;
+        hit.source = source;
+        hit.attacker = attacker;
+        hit.sourceType = sourceType;
+        hit.rawDamage = damage;
+        hit.finalDamage = damage;
+        hit.x = x;
+        hit.y = y;
+        hit.procDepth = procDepth;
+        eventEntity.add(hit);
+        engine.addEntity(eventEntity);
+    }
+
     public void createExplosion(float x, float y, float radius, float damage, Entity owner, int parentProcDepth) {
+        createExplosion(x, y, radius, damage, owner, parentProcDepth, null);
+    }
+
+    public void createExplosion(float x, float y, float radius, float damage, Entity owner, int parentProcDepth,
+                                Entity excludedTarget) {
         Entity explosion = engine.createEntity();
         LifeTimeComponent lifetime = engine.createComponent(LifeTimeComponent.class);
 
@@ -365,6 +530,8 @@ public class EntityFactory {
         payload.procDepth = parentProcDepth + 1;
 
         ExplosionComponent explosionComponent = engine.createComponent(ExplosionComponent.class);
+        EnemyComponent excludedEnemy = excludedTarget != null ? Mappers.enemy.get(excludedTarget) : null;
+        explosionComponent.excludedTargetId = excludedEnemy != null ? excludedEnemy.entityId : 0;
 
         VisualComponent visual = engine.createComponent(VisualComponent.class);
         visual.id = VisualId.EXPLOSION;
@@ -372,12 +539,133 @@ public class EntityFactory {
 
         explosion.add(payload).add(lifetime).add(transform).add(visual).add(hitbox).add(explosionComponent);
         engine.addEntity(explosion);
+
+        if (owner != null && parentProcDepth <= MAX_SHRAPNEL_PROC_DEPTH) {
+            ShrapnelBurstComponent shrapnel = Mappers.shrapnelBurst.get(owner);
+            if (shrapnel != null && shrapnel.fragmentCount > 0) {
+                RunStatsComponent stats = context != null ? context.getRunStats() : null;
+                if (stats != null) {
+                    stats.shrapnelProcs++;
+                }
+                float baseAngle = MathUtils.random(360f);
+                float step = 360f / shrapnel.fragmentCount;
+                int fragProcDepth = parentProcDepth + 1;
+                for (int i = 0; i < shrapnel.fragmentCount; i++) {
+                    Entity fragment = createSecondaryBullet(owner, x, y, baseAngle + i * step,
+                        shrapnel.fragmentDamagePercent, fragProcDepth,
+                        shrapnel.inheritCrit, shrapnel.inheritPierce, 0.7f, SHRAPNEL_COLOR,
+                        ProjectileOrigin.SHRAPNEL);
+                    if (fragment != null && excludedEnemy != null) {
+                        ProjectileHitHistoryComponent history = Mappers.hitHistory.get(fragment);
+                        if (history != null) {
+                            history.hitTargetIds.add(excludedEnemy.entityId);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    public Entity createSecondaryBullet(Entity owner, float x, float y, float angleDeg, float damagePercent,
+                                        int procDepth, boolean inheritCrit, boolean inheritPierce,
+                                        float rangeMultiplier, Color tint, ProjectileOrigin origin) {
+        return createSecondaryBullet(owner, x, y, angleDeg, damagePercent, procDepth, inheritCrit, inheritPierce,
+            rangeMultiplier, tint, 0f, 0f, 0f, 0f, VisualId.BULLET_BASIC, origin);
+    }
+
+    public Entity createSecondaryBullet(Entity owner, float x, float y, float angleDeg, float damagePercent,
+                                        int procDepth, boolean inheritCrit, boolean inheritPierce,
+                                        float rangeMultiplier, Color tint,
+                                        float homingRange, float homingTurnRateDeg,
+                                        float speedOverride, float minRange, VisualId visualId,
+                                        ProjectileOrigin origin) {
+        WeaponComponent weapon = Mappers.weapon.get(owner);
+        OffensiveStatsComponent stats = Mappers.offense.get(owner);
+        if (weapon == null || stats == null) {
+            return null;
+        }
+        ProjectileTemplateComponent tmpl = Mappers.template.get(owner);
+
+        Entity bullet = engine.createEntity();
+        float rolledDamage = MathUtils.random(weapon.minDamage, weapon.maxDamage);
+        float baseDamage = rolledDamage * stats.damageMultiplier * damagePercent;
+        float angleRad = angleDeg * MathUtils.degreesToRadians;
+
+        TransformComponent transform = engine.createComponent(TransformComponent.class);
+        transform.x = x;
+        transform.y = y;
+        transform.prevX = x;
+        transform.prevY = y;
+        transform.z = 2;
+        transform.size = config.bulletSize * 1.8f;
+        transform.rotation = angleDeg;
+
+        float speed = speedOverride > 0f ? speedOverride : weapon.projectileSpeed;
+        VelocityComponent velocity = engine.createComponent(VelocityComponent.class);
+        velocity.x = MathUtils.cos(angleRad) * speed;
+        velocity.y = MathUtils.sin(angleRad) * speed;
+        velocity.speed = speed;
+
+        BulletComponent bulletTag = engine.createComponent(BulletComponent.class);
+        bulletTag.range = Math.max(minRange, weapon.range * rangeMultiplier);
+        bulletTag.distanceTravelled = 0f;
+        bulletTag.origin = origin != null ? origin : ProjectileOrigin.PRIMARY;
+
+        DamagePayloadComponent payload = engine.createComponent(DamagePayloadComponent.class);
+        payload.owner = owner;
+        payload.baseDamage = baseDamage;
+        payload.currentDamage = baseDamage;
+        payload.critChance = inheritCrit ? stats.critChance : 0f;
+        payload.critMultiplier = inheritCrit ? stats.critMultiplier : 1f;
+        payload.procDepth = Math.max(1, procDepth);
+
+        if (inheritPierce && tmpl != null && tmpl.pierceCount > 0) {
+            PierceStampComponent pierce = engine.createComponent(PierceStampComponent.class);
+            pierce.remaining = tmpl.pierceCount;
+            pierce.damageRetention = tmpl.pierceDamageRetention;
+            bullet.add(pierce);
+        }
+
+        if (homingRange > 0f && homingTurnRateDeg > 0f) {
+            HomingComponent homing = engine.createComponent(HomingComponent.class);
+            homing.range = homingRange;
+            homing.turnRateDeg = homingTurnRateDeg;
+            bullet.add(homing);
+        }
+
+        HitboxComponent hitbox = engine.createComponent(HitboxComponent.class);
+        hitbox.radius = config.bulletSize * 0.9f;
+
+        VisualComponent visual = engine.createComponent(VisualComponent.class);
+        visual.id = visualId != null ? visualId : VisualId.BULLET_BASIC;
+        visual.tint = tint != null ? tint : Color.WHITE;
+        visual.variant = 1;
+
+        bullet.add(transform);
+        bullet.add(velocity);
+        bullet.add(visual);
+        bullet.add(bulletTag);
+        bullet.add(payload);
+        bullet.add(hitbox);
+        bullet.add(engine.createComponent(ProjectileHitHistoryComponent.class));
+
+        engine.addEntity(bullet);
+        return bullet;
+    }
+
+    private static float homingTurnRateForLevel(int level) {
+        return switch (level) {
+            case 1 -> 420f;
+            case 2 -> 620f;
+            default -> 880f + Math.max(0, level - 3) * 180f;
+        };
     }
 
     public void createSession() {
         Entity sessionEntity = engine.createEntity();
         SessionComponent sessionData = engine.createComponent(SessionComponent.class);
         sessionEntity.add(sessionData);
+        sessionEntity.add(new RunStatsComponent());
         engine.addEntity(sessionEntity);
     }
 
@@ -424,18 +712,14 @@ public class EntityFactory {
         TransformComponent transform = engine.createComponent(TransformComponent.class);
         transform.x = x;
         transform.y = y;
-        // A 1 XP crystal is small (8.5f). A 15 XP crystal from a Tank is large (15.5f)!
-        transform.size = 8f + (value * 0.5f);
 
         XpComponent xpComp = engine.createComponent(XpComponent.class);
         xpComp.value = value;
 
         HitboxComponent hitbox = engine.createComponent(HitboxComponent.class);
-        hitbox.radius = transform.size / 2f;
-
         VisualComponent visual = engine.createComponent(VisualComponent.class);
         visual.id = VisualId.XP_CRYSTAL;
-        visual.tint = com.badlogic.gdx.graphics.Color.CYAN; // Classic glowing XP color
+        applyXpVisuals(value, transform, hitbox, visual);
 
         // We add velocity so the MagnetSystem can pull it later
         VelocityComponent velocity = engine.createComponent(VelocityComponent.class);
@@ -444,5 +728,21 @@ public class EntityFactory {
         xp.add(engine.createComponent(CollectibleComponent.class));
         xp.add(transform).add(xpComp).add(hitbox).add(visual).add(velocity);
         engine.addEntity(xp);
+    }
+
+    public static void applyXpVisuals(int value, TransformComponent transform, HitboxComponent hitbox,
+                                      VisualComponent visual) {
+        float size = Math.min(24f, 8f + (float) Math.sqrt(Math.max(1, value)) * 1.8f);
+        transform.size = size;
+        hitbox.radius = size * 0.5f;
+        if (value < 15) {
+            visual.tint = Color.CYAN;
+        } else if (value < 60) {
+            visual.tint = Color.LIME;
+        } else if (value < 200) {
+            visual.tint = Color.GOLD;
+        } else {
+            visual.tint = Color.MAGENTA;
+        }
     }
 }

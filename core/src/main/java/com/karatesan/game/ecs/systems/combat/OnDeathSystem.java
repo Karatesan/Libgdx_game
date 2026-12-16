@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.components.economy.LootDropComponent;
 import com.karatesan.game.ecs.components.event.DeathEventComponent;
@@ -41,6 +42,10 @@ public class OnDeathSystem extends IteratingSystem {
             LootDropComponent lootDrop = Mappers.lootDrop.get(entity);
             if (lootDrop != null) {
                 entityFactory.createXpDrop(transform.x, transform.y, lootDrop.xpValue);
+                RunStatsComponent stats = gameContext.getRunStats();
+                if (stats != null) {
+                    stats.rawXpDropped += lootDrop.xpValue;
+                }
             }
         }
 

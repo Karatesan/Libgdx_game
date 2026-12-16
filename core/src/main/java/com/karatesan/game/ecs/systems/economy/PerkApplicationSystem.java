@@ -7,9 +7,8 @@ import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.data.perk.PerkDefinition;
 import com.karatesan.game.data.perk.PerkDirector;
-import com.karatesan.game.data.perk.PerkEffect;
-import com.karatesan.game.data.perk.PerkLevel;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.event.LevelUpComponent;
 import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
 import com.karatesan.game.ecs.components.perks.PerkChoiceComponent;
@@ -40,8 +39,16 @@ public class PerkApplicationSystem extends EntitySystem {
 
         if (choice.skipped) {
             HealthComponent health = Mappers.health.get(player);
-            if (health != null && config.skipHealPercent > 0f) {
-                health.currentHp = Math.min(health.maxHp, health.currentHp + health.maxHp * config.skipHealPercent);
+            if (!choice.suppressSkipHeal && health != null && config.skipHealPercent > 0f) {
+                float prevHp = health.currentHp;
+                float intendedHeal = health.maxHp * config.skipHealPercent;
+                health.currentHp = Math.min(health.maxHp, health.currentHp + intendedHeal);
+                RunStatsComponent stats = context.getRunStats();
+                if (stats != null) {
+                    float actualHeal = health.currentHp - prevHp;
+                    stats.hpHealedSkip += actualHeal;
+                    stats.hpOverhealWasted += Math.max(0f, intendedHeal - actualHeal);
+                }
             }
             cleanUp(player);
             return;
@@ -52,24 +59,11 @@ public class PerkApplicationSystem extends EntitySystem {
 
         int nextLevel = inventory.getLevel(choice.perkId) + 1;
         if (nextLevel > definition.maxLevel) {
-            Gdx.app.error(TAG, "Perk already maxed: " + choice.perkId);
+            if (Gdx.app != null) Gdx.app.error(TAG, "Perk already maxed: " + choice.perkId);
             cleanUp(player);
             return;
         }
-        // Record in inventory
-        if (!inventory.acquiredPerks.containsKey(choice.perkId)) {
-            inventory.acquisitionOrder.add(choice.perkId);
-        }
-        inventory.acquiredPerks.put(choice.perkId, nextLevel);
-        perkDirector.applyPerk(player, choice.perkId, nextLevel, getEngine());
-
-        PerkLevel levelData = definition.getLevel(nextLevel);
-        for (PerkEffect effect : levelData.onAcquireEffects) {
-            switch (effect.target) {
-                case "GRANT_REROLL" -> inventory.rerolls += (int) effect.value;
-                case "GRANT_BANISH" -> inventory.banishes += (int) effect.value;
-            }
-        }
+        perkDirector.grantLevel(player, inventory, definition, nextLevel, getEngine());
 
         // Flag for stat rebuild — StatRecalculationSystem handles the math
         if (!Mappers.recalcFlag.has(player)) {

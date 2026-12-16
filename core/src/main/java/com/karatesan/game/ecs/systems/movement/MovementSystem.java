@@ -3,7 +3,10 @@ package com.karatesan.game.ecs.systems.movement;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
+import com.badlogic.gdx.math.Vector2;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.physics.InputComponent;
+import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.utility.PausableSystem;
@@ -18,6 +21,22 @@ public class MovementSystem extends IteratingSystem implements PausableSystem {
     protected void processEntity(Entity entity, float deltaTime) {
         TransformComponent transform = Mappers.transform.get(entity);
         VelocityComponent velocity = Mappers.velocity.get(entity);
+
+        InputComponent input = Mappers.input.get(entity);
+        if (input != null) {
+            MovementComponent movement = Mappers.movement.get(entity);
+            if (movement != null) {
+                float dx = input.moveX;
+                float dy = input.moveY;
+                float len = Vector2.len(dx, dy);
+                if (len > 1f) {
+                    dx /= len;
+                    dy /= len;
+                }
+                velocity.x = dx * movement.maxSpeed;
+                velocity.y = dy * movement.maxSpeed;
+            }
+        }
 
         transform.prevX = transform.x;
         transform.prevY = transform.y;

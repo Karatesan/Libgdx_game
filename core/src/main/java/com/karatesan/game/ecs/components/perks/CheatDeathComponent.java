@@ -1,9 +1,8 @@
 package com.karatesan.game.ecs.components.perks;
 
-import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.utils.Pool;
 
-public class CheatDeathComponent implements Component, Pool.Poolable {
+public class CheatDeathComponent implements PerkComponent, Pool.Poolable {
     public float restoreHpPercent;
     public float invincibilityDuration;
     public float remainingCooldown = 0;

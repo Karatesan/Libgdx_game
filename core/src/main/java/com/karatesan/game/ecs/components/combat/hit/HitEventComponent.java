@@ -17,6 +17,11 @@ public class HitEventComponent implements Component, Pool.Poolable {
 
     public boolean crit;
     public boolean lethal;
+    public boolean fromRicochet;
+    public boolean fromPierce;
+
+    public float damageBeforeArmor;
+    public float hpBeforeHit;
 
     public float x;
     public float y;
@@ -40,6 +45,11 @@ public class HitEventComponent implements Component, Pool.Poolable {
 
         crit = false;
         lethal = false;
+        fromRicochet = false;
+        fromPierce = false;
+
+        damageBeforeArmor = 0f;
+        hpBeforeHit = 0f;
 
         x = 0f;
         y = 0f;

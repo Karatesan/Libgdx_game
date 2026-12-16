@@ -124,6 +124,14 @@ public class RenderSystem extends SortedIteratingSystem {
     }
 
     private void renderEntityVisual(Entity entity, VisualComponent visual, TransformComponent transform) {
+        if (visual.id == VisualId.BULLET_TRAIL) {
+            vfxRenderer.renderBulletTrail(Mappers.trailSegment.get(entity), Mappers.lifeTime.get(entity));
+            return;
+        }
+        if (visual.id == VisualId.BULLET_SOUL_DART) {
+            vfxRenderer.renderSoulDart(transform);
+            return;
+        }
         if (visual.id == VisualId.BULLET_RAILGUN) {
             vfxRenderer.renderRailgunSlug(transform, Mappers.bullet.get(entity), visual.variant);
             return;

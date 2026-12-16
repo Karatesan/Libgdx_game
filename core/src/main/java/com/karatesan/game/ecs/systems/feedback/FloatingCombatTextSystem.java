@@ -27,6 +27,9 @@ public class FloatingCombatTextSystem extends IteratingSystem {
             case DODGED:
                 factory.createFloatingText(hit.x, hit.y, "DODGE", FloatingTextStyle.DODGE);
                 break;
+            case BLOCKED:
+                factory.createFloatingText(hit.x, hit.y, "BLOCKED", FloatingTextStyle.ARMORED);
+                break;
             case IMMUNE:
                 factory.createFloatingText(hit.x, hit.y, "IMMUNE", FloatingTextStyle.ARMORED);
                 break;
@@ -37,8 +40,12 @@ public class FloatingCombatTextSystem extends IteratingSystem {
                 } else if (hit.finalDamage < hit.rawDamage) {
                     factory.createDamageText(hit.x, hit.y, hit.finalDamage, FloatingTextStyle.ARMORED);
                 } else {
-                    factory.createDamageText(hit.x, hit.y, hit.finalDamage,
-                        hit.sourceType == HitSourceType.EXPLOSION ? FloatingTextStyle.EXPLOSION : FloatingTextStyle.DAMAGE);
+                    FloatingTextStyle style = switch (hit.sourceType) {
+                        case EXPLOSION -> FloatingTextStyle.EXPLOSION;
+                        case TRAIL -> FloatingTextStyle.TRAIL;
+                        default -> FloatingTextStyle.DAMAGE;
+                    };
+                    factory.createDamageText(hit.x, hit.y, hit.finalDamage, style);
                 }
                 break;
             default:

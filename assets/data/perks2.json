@@ -2,55 +2,65 @@
   {
     "id": "heavy_ordnance",
     "name": "Heavy Ordnance",
-    "description": "Sacrifice fire rate for devastating, slow-moving power.",
+    "description": "Sacrifice fire rate for devastating, armor-piercing rounds.",
     "rarity": "UNCOMMON",
     "maxLevel": 3,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+30% Damage. +15% slower Fire Rate.",
+        "levelUpDescription": "+25% Damage. +1 Pierce. +10% slower Fire Rate.",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.30
+            "value": 0.25
           },
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.15
+            "value": 0.1
+          },
+          {
+            "type": "TRAIT_ADDITION",
+            "target": "PIERCE",
+            "value": 1
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+60% Damage. +25% slower Fire Rate. (+30%/+10%)",
+        "levelUpDescription": "+55% Damage. +1 Pierce. +18% slower Fire Rate. (+30%/+8%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.30
+            "value": 0.3
           },
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.10
+            "value": 0.08
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "+110% Damage. +40% slower Fire Rate. (+50%/+15%)",
+        "levelUpDescription": "+95% Damage. +2 Pierce. +25% slower Fire Rate. (+40%/+1/+7%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.50
+            "value": 0.4
           },
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.15
+            "value": 0.07
+          },
+          {
+            "type": "TRAIT_ADDITION",
+            "target": "PIERCE",
+            "value": 1
           }
         ]
       }
@@ -91,7 +101,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "fireRateBonus",
-            "value": 0.20
+            "value": 0.2
           },
           {
             "type": "STAT_MODIFIER",
@@ -112,7 +122,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "fireRateBonus",
-            "value": 0.20
+            "value": 0.2
           },
           {
             "type": "STAT_MODIFIER",
@@ -132,85 +142,22 @@
     "id": "wall_of_lead",
     "name": "Wall of Lead",
     "description": "Turns any weapon into a devastating close-range shotgun.",
-    "rarity": "UNCOMMON",
+    "rarity": "RARE",
     "maxLevel": 3,
-    "incompatibleWith": ["railgun_tech"],
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+2 Projectiles. +15° Spread. -50 Range. 30% slower Fire Rate. -10% Damage.",
+        "levelUpDescription": "+1 Projectile. +10° Spread. -20 Range. 15% slower Fire Rate. -8% Damage.",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "projectileCount",
-            "value": 2
+            "value": 1
           },
           {
             "type": "STAT_MODIFIER",
             "target": "spreadAngle",
-            "value": 15.0
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "range",
-            "value": -50.0
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.3
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.10
-          }
-        ]
-      },
-      {
-        "level": 2,
-        "levelUpDescription": "+4 Projectiles. +30° Spread. -80 Range. 60% slower Fire Rate. -20% Damage. (+2/+15°/-30/+30%/-10%)",
-        "effects": [
-          {
-            "type": "STAT_MODIFIER",
-            "target": "projectileCount",
-            "value": 2
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "spreadAngle",
-            "value": 15.0
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "range",
-            "value": -30.0
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.30
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.10
-          }
-        ]
-      },
-      {
-        "level": 3,
-        "levelUpDescription": "+7 Projectiles. +45° Spread. -100 Range. 75% slower Fire Rate. -30% Damage. (+3/+15°/-20/+15%/-10%)",
-        "effects": [
-          {
-            "type": "STAT_MODIFIER",
-            "target": "projectileCount",
-            "value": 3
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "spreadAngle",
-            "value": 15.0
+            "value": 10.0
           },
           {
             "type": "STAT_MODIFIER",
@@ -225,10 +172,75 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": -0.10
+            "value": -0.08
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "levelUpDescription": "+3 Projectiles. +18° Spread. -40 Range. 30% slower Fire Rate. -15% Damage. (+2/+8°/-20/+15%/-7%)",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileCount",
+            "value": 2
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "spreadAngle",
+            "value": 8.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": -20.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireCooldownPenalty",
+            "value": 0.15
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": -0.07
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "levelUpDescription": "+5 Projectiles. +26° Spread. -60 Range. 45% slower Fire Rate. -22% Damage. (+2/+8°/-20/+15%/-7%)",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileCount",
+            "value": 2
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "spreadAngle",
+            "value": 8.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": -20.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireCooldownPenalty",
+            "value": 0.15
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": -0.07
           }
         ]
       }
+    ],
+    "tags": [
+      "WEAPON_ARCHETYPE"
     ]
   },
   {
@@ -240,54 +252,12 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "-15° Spread. -1.5° Inaccuracy. +8% Damage.",
+        "levelUpDescription": "-6° Spread. -2° Inaccuracy. +15% Damage. +100 Bullet Speed.",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "spreadAngle",
-            "value": -15.0
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "inaccuracy",
-            "value": -1.5
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": 0.08
-          }
-        ]
-      },
-      {
-        "level": 2,
-        "levelUpDescription": "-30° Spread. -3° Inaccuracy. +16% Damage. (-15°/-1.5°/+8%)",
-        "effects": [
-          {
-            "type": "STAT_MODIFIER",
-            "target": "spreadAngle",
-            "value": -15.0
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "inaccuracy",
-            "value": -1.5
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": 0.08
-          }
-        ]
-      },
-      {
-        "level": 3,
-        "levelUpDescription": "-60° Spread. -5° Inaccuracy. +25% Damage. (-30°/-2°/+9%)",
-        "effects": [
-          {
-            "type": "STAT_MODIFIER",
-            "target": "spreadAngle",
-            "value": -30.0
+            "value": -6.0
           },
           {
             "type": "STAT_MODIFIER",
@@ -297,7 +267,64 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.09
+            "value": 0.15
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileSpeed",
+            "value": 100.0
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "levelUpDescription": "-12° Spread. -3.5° Inaccuracy. +27% Damage. +200 Bullet Speed. (-6°/-1.5°/+12%/+100)",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "spreadAngle",
+            "value": -6.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "inaccuracy",
+            "value": -1.5
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": 0.12
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileSpeed",
+            "value": 100.0
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "levelUpDescription": "-18° Spread. -5° Inaccuracy. +40% Damage. +200 Bullet Speed. +8% Crit Chance. (-6°/-1.5°/+13%/+8%)",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "spreadAngle",
+            "value": -6.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "inaccuracy",
+            "value": -1.5
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": 0.13
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "critChance",
+            "value": 0.08
           }
         ]
       }
@@ -312,23 +339,18 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+15% Crit Chance. -5% Damage.",
+        "levelUpDescription": "+15% Crit Chance.",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "critChance",
             "value": 0.15
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.05
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+30% Crit Chance. -10% Damage. (+15%/-5%)",
+        "levelUpDescription": "+30% Crit Chance. +15% Crit Multiplier. (+15%/+15%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -337,19 +359,24 @@
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.05
+            "target": "critMultiplier",
+            "value": 0.15
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "+50% Crit Chance. -10% Damage. (+20%)",
+        "levelUpDescription": "+45% Crit Chance. +35% Crit Multiplier. (+15%/+20%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "critChance",
-            "value": 0.20
+            "value": 0.15
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "critMultiplier",
+            "value": 0.2
           }
         ]
       }
@@ -364,64 +391,49 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+50% Crit Multiplier. +5% Crit Chance. +10% slower Fire Rate.",
+        "levelUpDescription": "+40% Crit Multiplier. +8% Crit Chance.",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "critMultiplier",
-            "value": 0.50
+            "value": 0.4
           },
           {
             "type": "STAT_MODIFIER",
             "target": "critChance",
-            "value": 0.05
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.10
+            "value": 0.08
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+100% Crit Multiplier. +10% Crit Chance. +15% slower Fire Rate. (+50%/+5%/+5%)",
+        "levelUpDescription": "+85% Crit Multiplier. +14% Crit Chance. (+45%/+6%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "critMultiplier",
-            "value": 0.50
+            "value": 0.45
           },
           {
             "type": "STAT_MODIFIER",
             "target": "critChance",
-            "value": 0.05
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.05
+            "value": 0.06
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "+175% Crit Multiplier. +15% Crit Chance. +20% slower Fire Rate. (+75%/+5%/+5%)",
+        "levelUpDescription": "+140% Crit Multiplier. +20% Crit Chance. (+55%/+6%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "critMultiplier",
-            "value": 0.75
+            "value": 0.55
           },
           {
             "type": "STAT_MODIFIER",
             "target": "critChance",
-            "value": 0.05
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.05
+            "value": 0.06
           }
         ]
       }
@@ -488,12 +500,12 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "15% Ricochet Chance. 1 max bounce (85% damage retained per bounce).",
+        "levelUpDescription": "20% Ricochet Chance. 1 max bounce (85% damage retained per bounce).",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
             "target": "RICOCHET_CHANCE",
-            "value": 0.15
+            "value": 0.2
           },
           {
             "type": "TRAIT_ADDITION",
@@ -504,23 +516,28 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "25% Ricochet Chance. 1 max bounce (85% dmg/bounce). (+10%)",
+        "levelUpDescription": "30% Ricochet Chance. 2 max bounces (85% dmg/bounce). (+10%/+1 bounce)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
             "target": "RICOCHET_CHANCE",
-            "value": 0.10
+            "value": 0.1
+          },
+          {
+            "type": "TRAIT_ADDITION",
+            "target": "RICOCHET_COUNT",
+            "value": 1
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "35% Ricochet Chance. 2 max bounces (85% dmg/bounce). (+10%/+1 bounce)",
+        "levelUpDescription": "40% Ricochet Chance. 3 max bounces (85% dmg/bounce). (+10%/+1 bounce)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
             "target": "RICOCHET_CHANCE",
-            "value": 0.10
+            "value": 0.1
           },
           {
             "type": "TRAIT_ADDITION",
@@ -531,12 +548,17 @@
       },
       {
         "level": 4,
-        "levelUpDescription": "50% Ricochet Chance. 2 max bounces (85% dmg/bounce). (+15%)",
+        "levelUpDescription": "55% Ricochet Chance. 4 max bounces (85% dmg/bounce). (+15%/+1 bounce)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
             "target": "RICOCHET_CHANCE",
             "value": 0.15
+          },
+          {
+            "type": "TRAIT_ADDITION",
+            "target": "RICOCHET_COUNT",
+            "value": 1
           }
         ]
       }
@@ -603,7 +625,7 @@
           {
             "type": "TRAIT_ADDITION",
             "target": "RICOCHET_CHANCE",
-            "value": 0.10
+            "value": 0.1
           },
           {
             "type": "STAT_MODIFIER",
@@ -624,7 +646,7 @@
           {
             "type": "TRAIT_ADDITION",
             "target": "RICOCHET_CHANCE",
-            "value": 0.10
+            "value": 0.1
           }
         ]
       },
@@ -660,7 +682,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+150 Bullet Speed. +100 Range.",
+        "levelUpDescription": "+150 Bullet Speed. +100 Range. +1.5 Damage.",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -671,12 +693,22 @@
             "type": "STAT_MODIFIER",
             "target": "range",
             "value": 100.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "minDamage",
+            "value": 1.5
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "maxDamage",
+            "value": 1.5
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+300 Bullet Speed. +200 Range. +2 Damage. (+150/+100/+2)",
+        "levelUpDescription": "+300 Bullet Speed. +200 Range. +3.5 Damage. (+150/+100/+2)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -702,7 +734,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "+500 Bullet Speed. +350 Range. +5 Damage. (+200/+150/+3)",
+        "levelUpDescription": "+500 Bullet Speed. +350 Range. +6.5 Damage. (+200/+150/+3)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -758,7 +790,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.10
+            "value": 0.1
           }
         ]
       },
@@ -774,7 +806,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.10
+            "value": 0.1
           }
         ]
       }
@@ -862,60 +894,73 @@
           }
         ]
       }
+    ],
+    "incompatibleWith": [
+      "bloodthirst"
     ]
   },
   {
     "id": "iron_plates",
     "name": "Iron Plates",
-    "description": "Heavy plating bolted to your frame. Hits barely scratch you.",
+    "description": "Heavy reactive plating that absorbs incoming hits at the cost of slower handling.",
     "rarity": "UNCOMMON",
     "maxLevel": 3,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+6 Armor. -8% Move Speed.",
+        "levelUpDescription": "+8 Armor. Block 1 incoming hit every 16s.",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "armor",
-            "value": 6
+            "value": 8
           },
           {
-            "type": "STAT_MODIFIER",
-            "target": "moveSpeedMultiplier",
-            "value": -0.08
+            "type": "PASSIVE_TRIGGER",
+            "effect": "BLOCK_HIT",
+            "cooldown": 16.0
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+14 Armor. -14% Move Speed. (+8/-6%)",
+        "levelUpDescription": "+15 Armor. Block 1 incoming hit every 12s. +3% slower Fire Rate. (+7/-4s/+3%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "armor",
-            "value": 8
+            "value": 7
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "moveSpeedMultiplier",
-            "value": -0.06
+            "target": "fireCooldownPenalty",
+            "value": 0.03
+          },
+          {
+            "type": "PASSIVE_TRIGGER",
+            "effect": "BLOCK_HIT",
+            "cooldown": 12.0
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "+22 Armor. -20% Move Speed. (+8/-6%)",
+        "levelUpDescription": "+24 Armor. Block 1 incoming hit every 8s. +6% slower Fire Rate. (+9/-4s/+3%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "armor",
-            "value": 8
+            "value": 9
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "moveSpeedMultiplier",
-            "value": -0.06
+            "target": "fireCooldownPenalty",
+            "value": 0.03
+          },
+          {
+            "type": "PASSIVE_TRIGGER",
+            "effect": "BLOCK_HIT",
+            "cooldown": 8.0
           }
         ]
       }
@@ -924,18 +969,23 @@
   {
     "id": "adrenaline_rush",
     "name": "Adrenaline Rush",
-    "description": "Heart pounding. Vision sharp. Everything's faster — especially you.",
-    "rarity": "UNCOMMON",
+    "description": "Sacrifice max health for blazing speed and overwhelming firepower.",
+    "rarity": "RARE",
     "maxLevel": 3,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+12% Move Speed. -15 Max HP.",
+        "levelUpDescription": "+12% Move Speed. +15% Fire Rate. -15 Max HP.",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "moveSpeedMultiplier",
             "value": 0.12
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireRateBonus",
+            "value": 0.15
           },
           {
             "type": "STAT_MODIFIER",
@@ -946,12 +996,22 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "+22% Move Speed. -25 Max HP. (+10%/-10)",
+        "levelUpDescription": "+22% Move Speed. +28% Fire Rate. +10% Damage. -25 Max HP. (+10%/+13%/+10%/-10)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "moveSpeedMultiplier",
-            "value": 0.10
+            "value": 0.1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireRateBonus",
+            "value": 0.13
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": 0.1
           },
           {
             "type": "STAT_MODIFIER",
@@ -962,7 +1022,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "+35% Move Speed. -30 Max HP. (+13%/-5)",
+        "levelUpDescription": "+35% Move Speed. +40% Fire Rate. +25% Damage. -35 Max HP. (+13%/+12%/+15%/-10)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -971,8 +1031,18 @@
           },
           {
             "type": "STAT_MODIFIER",
+            "target": "fireRateBonus",
+            "value": 0.12
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": 0.15
+          },
+          {
+            "type": "STAT_MODIFIER",
             "target": "maxHp",
-            "value": -5
+            "value": -10
           }
         ]
       }
@@ -987,55 +1057,58 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Heal 3 HP per kill (max 10 HP/s). HP Regen reduced by 40%.",
+        "levelUpDescription": "Heal 0.5 HP per kill (max 3 HP/s). HP Regen reduced by 40%.",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
             "effect": "HEAL_FLAT",
-            "value": 3,
-            "maxHealPerSecond": 10
+            "value": 0.5,
+            "maxHealPerSecond": 3
           },
           {
             "type": "STAT_MODIFIER",
             "target": "hpRegenMultiplier",
-            "value": -0.40
+            "value": -0.4
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "Heal 7 HP per kill (max 20 HP/s). HP Regen reduced by 80%. (+4/-40%)",
+        "levelUpDescription": "Heal 1 HP per kill (max 4 HP/s). HP Regen reduced by 80%. (+0.5/-40%)",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
             "effect": "HEAL_FLAT",
-            "value": 7,
-            "maxHealPerSecond": 20
+            "value": 1.0,
+            "maxHealPerSecond": 4
           },
           {
             "type": "STAT_MODIFIER",
             "target": "hpRegenMultiplier",
-            "value": -0.40
+            "value": -0.4
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "Heal 12 HP per kill (max 30 HP/s). HP Regen disabled. (+5)",
+        "levelUpDescription": "Heal 1.5 HP per kill (max 5 HP/s). HP Regen disabled. (+0.5)",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
             "effect": "HEAL_FLAT",
-            "value": 12,
-            "maxHealPerSecond": 30
+            "value": 1.5,
+            "maxHealPerSecond": 5
           },
           {
             "type": "STAT_MODIFIER",
             "target": "hpRegenMultiplier",
-            "value": -0.20
+            "value": -0.2
           }
         ]
       }
+    ],
+    "incompatibleWith": [
+      "second_wind"
     ]
   },
   {
@@ -1047,34 +1120,49 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "10% chance to dodge attacks.",
+        "levelUpDescription": "12% chance to dodge attacks. +6% Move Speed.",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "dodgeChance",
-            "value": 0.1
+            "value": 0.12
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "moveSpeedMultiplier",
+            "value": 0.06
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "20% chance to dodge attacks. (+10%)",
+        "levelUpDescription": "24% chance to dodge attacks. +12% Move Speed. (+12%/+6%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "dodgeChance",
-            "value": 0.10
+            "value": 0.12
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "moveSpeedMultiplier",
+            "value": 0.06
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "30% chance to dodge attacks. (+10%)",
+        "levelUpDescription": "35% chance to dodge attacks. +20% Move Speed. (+11%/+8%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "dodgeChance",
-            "value": 0.10
+            "value": 0.11
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "moveSpeedMultiplier",
+            "value": 0.08
           }
         ]
       }
@@ -1094,11 +1182,11 @@
           {
             "type": "CONDITIONAL_BUFF",
             "condition": "HP_BELOW_PERCENT",
-            "conditionValue": 0.30,
+            "conditionValue": 0.3,
             "buffs": [
               {
                 "target": "damageMultiplier",
-                "value": 0.30
+                "value": 0.3
               },
               {
                 "target": "moveSpeedMultiplier",
@@ -1115,7 +1203,7 @@
           {
             "type": "CONDITIONAL_BUFF",
             "condition": "HP_BELOW_PERCENT",
-            "conditionValue": 0.30,
+            "conditionValue": 0.3,
             "buffs": [
               {
                 "target": "damageMultiplier",
@@ -1127,7 +1215,7 @@
               },
               {
                 "target": "critChance",
-                "value": 0.10
+                "value": 0.1
               }
             ]
           }
@@ -1140,11 +1228,11 @@
           {
             "type": "CONDITIONAL_BUFF",
             "condition": "HP_BELOW_PERCENT",
-            "conditionValue": 0.30,
+            "conditionValue": 0.3,
             "buffs": [
               {
                 "target": "damageMultiplier",
-                "value": 0.80
+                "value": 0.8
               },
               {
                 "target": "moveSpeedMultiplier",
@@ -1152,7 +1240,7 @@
               },
               {
                 "target": "critChance",
-                "value": 0.20
+                "value": 0.2
               },
               {
                 "target": "projectileCount",
@@ -1173,37 +1261,37 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Survive lethal hit with 1% Max HP. 2s invincibility. 120s cooldown.",
+        "levelUpDescription": "Survive lethal hit with 20% Max HP. 2.5s invincibility. 100s cooldown.",
         "effects": [
           {
             "type": "PASSIVE_TRIGGER",
-            "restoreHpPercent": 0.01,
-            "invincibilityDuration": 2.0,
-            "cooldown": 120.0
+            "restoreHpPercent": 0.2,
+            "invincibilityDuration": 2.5,
+            "cooldown": 100.0
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "Survive lethal hit with 15% Max HP. 2.5s invincibility. 90s cooldown.",
+        "levelUpDescription": "Survive lethal hit with 35% Max HP. 3s invincibility. 75s cooldown.",
         "effects": [
           {
             "type": "PASSIVE_TRIGGER",
-            "restoreHpPercent": 0.15,
-            "invincibilityDuration": 2.5,
-            "cooldown": 90.0
+            "restoreHpPercent": 0.35,
+            "invincibilityDuration": 3.0,
+            "cooldown": 75.0
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "Survive lethal hit with 30% Max HP. 3s invincibility. 60s cooldown.",
+        "levelUpDescription": "Survive lethal hit with 50% Max HP. 3.5s invincibility. 55s cooldown.",
         "effects": [
           {
             "type": "PASSIVE_TRIGGER",
-            "restoreHpPercent": 0.30,
-            "invincibilityDuration": 3.0,
-            "cooldown": 60.0
+            "restoreHpPercent": 0.5,
+            "invincibilityDuration": 3.5,
+            "cooldown": 55.0
           }
         ]
       }
@@ -1218,54 +1306,33 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+50 Max HP. +10 Armor. -15% Move Speed.",
+        "levelUpDescription": "+60 Max HP. +12 Armor. +2 HP/s Regen. -5% Move Speed.",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "maxHp",
-            "value": 50
+            "value": 60
           },
           {
             "type": "STAT_MODIFIER",
             "target": "armor",
-            "value": 10
+            "value": 12
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "hpRegen",
+            "value": 2.0
           },
           {
             "type": "STAT_MODIFIER",
             "target": "moveSpeedMultiplier",
-            "value": -0.15
+            "value": -0.05
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+120 Max HP. +20 Armor. -25% Move Speed. +15% slower Fire Rate. (+70/+10/-10%/+15%)",
-        "effects": [
-          {
-            "type": "STAT_MODIFIER",
-            "target": "maxHp",
-            "value": 70
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "armor",
-            "value": 10
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "moveSpeedMultiplier",
-            "value": -0.10
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.15
-          }
-        ]
-      },
-      {
-        "level": 3,
-        "levelUpDescription": "+200 Max HP. +30 Armor. +10 HP/s Regen. -35% Move Speed. +25% slower Fire Rate. (+80/+10/+10/-10%/+10%)",
+        "levelUpDescription": "+140 Max HP. +24 Armor. +5 HP/s Regen. -10% Move Speed. (+80/+12/+3/-5%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -1275,22 +1342,43 @@
           {
             "type": "STAT_MODIFIER",
             "target": "armor",
-            "value": 10
+            "value": 12
           },
           {
             "type": "STAT_MODIFIER",
             "target": "hpRegen",
-            "value": 10.0
+            "value": 3.0
           },
           {
             "type": "STAT_MODIFIER",
             "target": "moveSpeedMultiplier",
-            "value": -0.10
+            "value": -0.05
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "levelUpDescription": "+240 Max HP. +36 Armor. +9 HP/s Regen. -15% Move Speed. (+100/+12/+4/-5%)",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "maxHp",
+            "value": 100
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.10
+            "target": "armor",
+            "value": 12
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "hpRegen",
+            "value": 4.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "moveSpeedMultiplier",
+            "value": -0.05
           }
         ]
       }
@@ -1302,7 +1390,9 @@
     "description": "Everything valuable just... gravitates toward you.",
     "rarity": "COMMON",
     "maxLevel": 3,
-    "tags": ["ECONOMY"],
+    "tags": [
+      "ECONOMY"
+    ],
     "levels": [
       {
         "level": 1,
@@ -1311,7 +1401,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "pickupRadius",
-            "value": 0.40
+            "value": 0.4
           }
         ]
       },
@@ -1322,7 +1412,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "pickupRadius",
-            "value": 0.50
+            "value": 0.5
           }
         ]
       },
@@ -1333,7 +1423,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "pickupRadius",
-            "value": 0.70
+            "value": 0.7
           }
         ]
       }
@@ -1345,7 +1435,9 @@
     "description": "You extract lessons from every kill, every dodge, every close call.",
     "rarity": "COMMON",
     "maxLevel": 3,
-    "tags": ["ECONOMY"],
+    "tags": [
+      "ECONOMY"
+    ],
     "levels": [
       {
         "level": 1,
@@ -1365,7 +1457,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "xpMultiplier",
-            "value": 0.20
+            "value": 0.2
           }
         ]
       },
@@ -1388,7 +1480,9 @@
     "description": "Cover more ground. Grab everything that isn't nailed down.",
     "rarity": "UNCOMMON",
     "maxLevel": 3,
-    "tags": ["ECONOMY"],
+    "tags": [
+      "ECONOMY"
+    ],
     "levels": [
       {
         "level": 1,
@@ -1402,7 +1496,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "pickupRadius",
-            "value": 0.30
+            "value": 0.3
           }
         ]
       },
@@ -1418,7 +1512,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "pickupRadius",
-            "value": 0.30
+            "value": 0.3
           }
         ]
       },
@@ -1434,7 +1528,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "pickupRadius",
-            "value": 0.40
+            "value": 0.4
           }
         ]
       }
@@ -1446,11 +1540,13 @@
     "description": "You pick the battlefield clean. Every scrap counts — even if your aim suffers.",
     "rarity": "UNCOMMON",
     "maxLevel": 3,
-    "tags": ["ECONOMY"],
+    "tags": [
+      "ECONOMY"
+    ],
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+25% XP. +40% Pickup Radius. -8% Damage.",
+        "levelUpDescription": "+25% XP. +40% Pickup Radius.",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -1460,18 +1556,13 @@
           {
             "type": "STAT_MODIFIER",
             "target": "pickupRadius",
-            "value": 0.40
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.08
+            "value": 0.4
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+50% XP. +80% Pickup Radius. -12% Damage. (+25%/+40%/-4%)",
+        "levelUpDescription": "+50% XP. +80% Pickup Radius. (+25%/+40%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -1481,33 +1572,23 @@
           {
             "type": "STAT_MODIFIER",
             "target": "pickupRadius",
-            "value": 0.40
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.04
+            "value": 0.4
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "+80% XP. +130% Pickup Radius. -15% Damage. (+30%/+50%/-3%)",
+        "levelUpDescription": "+80% XP. +130% Pickup Radius. (+30%/+50%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "xpMultiplier",
-            "value": 0.30
+            "value": 0.3
           },
           {
             "type": "STAT_MODIFIER",
             "target": "pickupRadius",
-            "value": 0.50
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.03
+            "value": 0.5
           }
         ]
       }
@@ -1519,7 +1600,9 @@
     "description": "The universe plays favorites. Today, it's you.",
     "rarity": "UNCOMMON",
     "maxLevel": 3,
-    "tags": ["ECONOMY"],
+    "tags": [
+      "ECONOMY"
+    ],
     "levels": [
       {
         "level": 1,
@@ -1577,7 +1660,9 @@
     "description": "When fortune smiles, she grins ear to ear.",
     "rarity": "RARE",
     "maxLevel": 3,
-    "tags": ["ECONOMY"],
+    "tags": [
+      "ECONOMY"
+    ],
     "levels": [
       {
         "level": 1,
@@ -1628,7 +1713,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "xpMultiplier",
-            "value": 0.20
+            "value": 0.2
           },
           {
             "type": "TRAIT_ADDITION",
@@ -1642,55 +1727,59 @@
   {
     "id": "chain_reaction",
     "name": "Chain Reaction",
-    "description": "Your critical hits don't just hurt. They detonate.",
+    "description": "Enemies killed by explosions can detonate in turn.",
     "rarity": "RARE",
     "maxLevel": 3,
+    "requiresAny": [
+      "explosive_rounds",
+      "chaos_theory"
+    ],
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Critical hits have 50% chance to explode (80 radius, 50% hit damage).",
+        "levelUpDescription": "Enemies killed by explosions have 15% chance to explode.",
         "effects": [
           {
-            "type": "ON_CRIT_EFFECT",
+            "type": "ON_EXPLOSION_KILL",
             "effect": "TRIGGER_EXPLOSION",
-            "chance": 0.50
+            "chance": 0.15
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "Critical hits have 80% chance to explode. +20% Explosion Radius (96), 50% hit damage. (+30%/+20%)",
+        "levelUpDescription": "22% chance to explode on explosion kill. +15% Explosion Radius. (+7%/+15%)",
         "effects": [
           {
-            "type": "ON_CRIT_EFFECT",
+            "type": "ON_EXPLOSION_KILL",
             "effect": "TRIGGER_EXPLOSION",
-            "chance": 0.80
+            "chance": 0.22
           },
           {
             "type": "STAT_MODIFIER",
             "target": "explosionRadiusMultiplier",
-            "value": 0.20
+            "value": 0.15
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "Critical hits ALWAYS explode. +40% Explosion Radius (112). Explosions deal 75% hit damage. (+20%/+20%/+25%)",
+        "levelUpDescription": "30% chance to explode on explosion kill. +30% Explosion Radius. Explosions deal 65% hit damage (+15% from 50% base).",
         "effects": [
           {
-            "type": "ON_CRIT_EFFECT",
+            "type": "ON_EXPLOSION_KILL",
             "effect": "TRIGGER_EXPLOSION",
-            "chance": 1.0
+            "chance": 0.3
           },
           {
             "type": "STAT_MODIFIER",
             "target": "explosionRadiusMultiplier",
-            "value": 0.20
+            "value": 0.15
           },
           {
             "type": "STAT_MODIFIER",
             "target": "explosionDamageRatio",
-            "value": 0.25
+            "value": 0.15
           }
         ]
       }
@@ -1702,7 +1791,11 @@
     "description": "Explosions scatter white-hot fragments in every direction.",
     "rarity": "RARE",
     "maxLevel": 3,
-    "requiresAny": ["explosive_rounds", "chain_reaction", "chaos_theory"],
+    "requiresAny": [
+      "explosive_rounds",
+      "chain_reaction",
+      "chaos_theory"
+    ],
     "levels": [
       {
         "level": 1,
@@ -1725,7 +1818,7 @@
             "type": "ON_EXPLOSION_EFFECT",
             "effect": "SPAWN_FRAGMENTS",
             "fragmentCount": 6,
-            "fragmentDamagePercent": 0.40,
+            "fragmentDamagePercent": 0.4,
             "fragmentInheritEffects": false
           }
         ]
@@ -1738,7 +1831,7 @@
             "type": "ON_EXPLOSION_EFFECT",
             "effect": "SPAWN_FRAGMENTS",
             "fragmentCount": 8,
-            "fragmentDamagePercent": 0.50,
+            "fragmentDamagePercent": 0.5,
             "fragmentInheritEffects": true,
             "inheritedEffects": [
               "CRIT",
@@ -1758,39 +1851,42 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Kills release 1 homing dart at 40% weapon damage.",
+        "levelUpDescription": "35% chance on kill to release 1 homing dart at 40% weapon damage.",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
             "effect": "SPAWN_HOMING_DART",
+            "triggerChance": 0.35,
             "dartCount": 1,
-            "dartDamagePercent": 0.40,
+            "dartDamagePercent": 0.4,
             "dartInheritCrit": false
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "Kills release 2 homing darts at 40% damage.",
+        "levelUpDescription": "40% chance on kill to release 2 homing darts at 40% damage.",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
             "effect": "SPAWN_HOMING_DART",
+            "triggerChance": 0.4,
             "dartCount": 2,
-            "dartDamagePercent": 0.40,
+            "dartDamagePercent": 0.4,
             "dartInheritCrit": false
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "Kills release 3 homing darts at 50% damage. Darts can crit.",
+        "levelUpDescription": "45% chance on kill to release 3 homing darts at 50% damage. Darts can crit.",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
             "effect": "SPAWN_HOMING_DART",
+            "triggerChance": 0.45,
             "dartCount": 3,
-            "dartDamagePercent": 0.50,
+            "dartDamagePercent": 0.5,
             "dartInheritCrit": true
           }
         ]
@@ -1806,49 +1902,49 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Each kill within 3s: +5% Damage. Max 6 stacks (+30%).",
+        "levelUpDescription": "Each kill within 1.8s: +4% Damage. Max 6 stacks (+24%).",
         "effects": [
           {
             "type": "ON_KILL_STACK",
             "stackBuff": {
               "target": "damageMultiplier",
-              "value": 0.05
+              "value": 0.04
             },
             "maxStacks": 6,
-            "decayTimer": 3.0
+            "decayTimer": 1.8
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "Each kill within 3.5s: +7% Damage. Max 7 stacks (+49%).",
+        "levelUpDescription": "Each kill within 2s: +6% Damage. Max 7 stacks (+42%).",
         "effects": [
           {
             "type": "ON_KILL_STACK",
             "stackBuff": {
               "target": "damageMultiplier",
-              "value": 0.07
+              "value": 0.06
             },
             "maxStacks": 7,
-            "decayTimer": 3.5
+            "decayTimer": 2.0
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "Each kill within 4s: +10% Damage. Max 8 stacks (+80%). At max: +15% Move Speed.",
+        "levelUpDescription": "Each kill within 2.2s: +8% Damage. Max 8 stacks (+64%). At max: +12% Move Speed.",
         "effects": [
           {
             "type": "ON_KILL_STACK",
             "stackBuff": {
               "target": "damageMultiplier",
-              "value": 0.10
+              "value": 0.08
             },
             "maxStacks": 8,
-            "decayTimer": 4.0,
+            "decayTimer": 2.2,
             "maxStackBonus": {
               "target": "moveSpeedMultiplier",
-              "value": 0.15
+              "value": 0.12
             }
           }
         ]
@@ -1890,7 +1986,7 @@
             "stackBuffs": [
               {
                 "target": "damageMultiplier",
-                "value": 0.10
+                "value": 0.1
               },
               {
                 "target": "spreadAngle",
@@ -1997,7 +2093,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Bullets gently curve toward nearby enemies. Tracking range: 120.",
+        "levelUpDescription": "Bullets gently curve toward nearby enemies. Range: 160. +60 Weapon Range. +8% Damage.",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -2007,13 +2103,23 @@
           {
             "type": "STAT_MODIFIER",
             "target": "homingRange",
-            "value": 120
+            "value": 160
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": 60.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": 0.08
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "Stronger bullet tracking. Tracking range: 180. (+60)",
+        "levelUpDescription": "Stronger bullet tracking. Range: 240. +120 Weapon Range. +16% Damage. (+80/+60/+8%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -2023,13 +2129,23 @@
           {
             "type": "STAT_MODIFIER",
             "target": "homingRange",
-            "value": 60
+            "value": 80
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": 60.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": 0.08
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "Aggressive tracking. Range: 250. +10% Damage. (+70/+10%)",
+        "levelUpDescription": "Aggressive tracking. Range: 340. +200 Weapon Range. +30% Damage. (+100/+80/+14%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -2039,12 +2155,17 @@
           {
             "type": "STAT_MODIFIER",
             "target": "homingRange",
-            "value": 70
+            "value": 100
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": 80.0
           },
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.10
+            "value": 0.14
           }
         ]
       }
@@ -2064,7 +2185,7 @@
           {
             "type": "BULLET_TRAIL",
             "trailDuration": 0.5,
-            "trailDamagePercent": 0.20,
+            "trailDamagePercent": 0.2,
             "trailSlowPercent": 0.0
           }
         ]
@@ -2076,7 +2197,7 @@
           {
             "type": "BULLET_TRAIL",
             "trailDuration": 0.8,
-            "trailDamagePercent": 0.30,
+            "trailDamagePercent": 0.3,
             "trailSlowPercent": 0.0
           }
         ]
@@ -2088,8 +2209,8 @@
           {
             "type": "BULLET_TRAIL",
             "trailDuration": 1.2,
-            "trailDamagePercent": 0.40,
-            "trailSlowPercent": 0.20
+            "trailDamagePercent": 0.4,
+            "trailSlowPercent": 0.2
           }
         ]
       }
@@ -2099,7 +2220,7 @@
     "id": "chaos_theory",
     "name": "Chaos Theory",
     "description": "Every bullet is loaded with a different surprise. Even you don't know what's coming.",
-    "rarity": "RARE",
+    "rarity": "LEGENDARY",
     "maxLevel": 3,
     "levels": [
       {
@@ -2192,11 +2313,10 @@
     "description": "One barrel. One round. One line of absolute destruction.",
     "rarity": "LEGENDARY",
     "maxLevel": 3,
-    "incompatibleWith": ["wall_of_lead"],
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Weapon fires 1 projectile only. +80% Damage. +3 Pierce (85% dmg retention). +400 Bullet Speed.",
+        "levelUpDescription": "Weapon fires 1 projectile only. +55% Damage. +2 Pierce (85% dmg retention). +350 Speed. +120 Range. +15% slower Fire Rate.",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2206,17 +2326,27 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.80
+            "value": 0.55
           },
           {
             "type": "TRAIT_ADDITION",
             "target": "PIERCE",
-            "value": 3
+            "value": 2
           },
           {
             "type": "STAT_MODIFIER",
             "target": "projectileSpeed",
-            "value": 400.0
+            "value": 350.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": 120.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireCooldownPenalty",
+            "value": 0.15
           },
           {
             "type": "TRAIT_ADDITION",
@@ -2227,7 +2357,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "1 projectile. +160% Damage. +6 Pierce. +600 Speed. +20% Crit Chance. (+80%/+3/+200/+20%)",
+        "levelUpDescription": "1 projectile. +100% Damage. +4 Pierce. +550 Speed. +200 Range. +15% Crit Chance. +25% slower Fire Rate. (+45%/+2/+200/+80/+15%/+10%)",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2237,12 +2367,12 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.80
+            "value": 0.45
           },
           {
             "type": "TRAIT_ADDITION",
             "target": "PIERCE",
-            "value": 3
+            "value": 2
           },
           {
             "type": "STAT_MODIFIER",
@@ -2251,8 +2381,18 @@
           },
           {
             "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": 80.0
+          },
+          {
+            "type": "STAT_MODIFIER",
             "target": "critChance",
-            "value": 0.20
+            "value": 0.15
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireCooldownPenalty",
+            "value": 0.1
           },
           {
             "type": "TRAIT_ADDITION",
@@ -2263,7 +2403,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "1 projectile. +250% Damage. INFINITE Pierce (95% dmg retention). +1000 Speed. +20% Crit. +100% Crit Mult. (+90%/+10% retention/+400/+100%)",
+        "levelUpDescription": "1 projectile. +150% Damage. +10 Pierce (85% dmg retention). +800 Speed. +300 Range. +15% Crit. +60% Crit Mult. +25% slower Fire Rate.",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2273,27 +2413,27 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.90
+            "value": 0.5
           },
           {
             "type": "TRAIT_ADDITION",
             "target": "PIERCE",
-            "value": 999
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "pierceDamageRetention",
-            "value": 0.10
+            "value": 6
           },
           {
             "type": "STAT_MODIFIER",
             "target": "projectileSpeed",
-            "value": 400.0
+            "value": 250.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": 100.0
           },
           {
             "type": "STAT_MODIFIER",
             "target": "critMultiplier",
-            "value": 1.00
+            "value": 0.6
           },
           {
             "type": "TRAIT_ADDITION",
@@ -2302,6 +2442,9 @@
           }
         ]
       }
+    ],
+    "tags": [
+      "WEAPON_ARCHETYPE"
     ]
   },
   {
@@ -2313,42 +2456,49 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Every 3s: Fire 8 bullets in all directions at 50% weapon damage.",
+        "levelUpDescription": "Every 2.2s: Fire 10 bullets in all directions at 70% weapon damage. Can crit.",
         "effects": [
           {
             "type": "PERIODIC_EFFECT",
-            "interval": 3.0,
+            "interval": 2.2,
             "effect": "FIRE_RING",
-            "bulletCount": 8,
-            "damagePercent": 0.50,
-            "inheritEffects": false
+            "bulletCount": 10,
+            "damagePercent": 0.7,
+            "inheritEffects": true,
+            "inheritedEffects": [
+              "CRIT"
+            ]
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "Every 2.5s: 12 bullets at 60% damage.",
+        "levelUpDescription": "Every 1.8s: 14 bullets at 85% damage. Can crit and pierce.",
         "effects": [
           {
             "type": "PERIODIC_EFFECT",
-            "interval": 2.5,
+            "interval": 1.8,
             "effect": "FIRE_RING",
-            "bulletCount": 12,
-            "damagePercent": 0.60,
-            "inheritEffects": false
+            "bulletCount": 14,
+            "damagePercent": 0.85,
+            "inheritEffects": true,
+            "inheritedEffects": [
+              "CRIT",
+              "PIERCE"
+            ]
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "Every 2s: 16 bullets at 70% damage. Blossom bullets can crit and pierce.",
+        "levelUpDescription": "Every 1.4s: 18 bullets at 100% damage. Can crit and pierce.",
         "effects": [
           {
             "type": "PERIODIC_EFFECT",
-            "interval": 2.0,
+            "interval": 1.4,
             "effect": "FIRE_RING",
-            "bulletCount": 16,
-            "damagePercent": 0.70,
+            "bulletCount": 18,
+            "damagePercent": 1.0,
             "inheritEffects": true,
             "inheritedEffects": [
               "CRIT",
@@ -2378,7 +2528,7 @@
             "buffPool": [
               {
                 "target": "damageMultiplier",
-                "value": 0.50
+                "value": 0.5
               },
               {
                 "target": "projectileCount",
@@ -2386,7 +2536,7 @@
               },
               {
                 "target": "fireRateBonus",
-                "value": 0.30
+                "value": 0.3
               },
               {
                 "target": "PIERCE",
@@ -2394,7 +2544,7 @@
               },
               {
                 "target": "critChance",
-                "value": 0.30
+                "value": 0.3
               },
               {
                 "target": "RICOCHET_COUNT",
@@ -2416,7 +2566,7 @@
             "buffPool": [
               {
                 "target": "damageMultiplier",
-                "value": 0.80
+                "value": 0.8
               },
               {
                 "target": "projectileCount",
@@ -2424,7 +2574,7 @@
               },
               {
                 "target": "fireRateBonus",
-                "value": 0.40
+                "value": 0.4
               },
               {
                 "target": "PIERCE",
@@ -2432,7 +2582,7 @@
               },
               {
                 "target": "critChance",
-                "value": 0.40
+                "value": 0.4
               },
               {
                 "target": "RICOCHET_COUNT",
@@ -2454,7 +2604,7 @@
             "buffPool": [
               {
                 "target": "damageMultiplier",
-                "value": 1.20
+                "value": 1.2
               },
               {
                 "target": "projectileCount",
@@ -2462,7 +2612,7 @@
               },
               {
                 "target": "fireRateBonus",
-                "value": 0.50
+                "value": 0.5
               },
               {
                 "target": "PIERCE",
@@ -2470,13 +2620,355 @@
               },
               {
                 "target": "critChance",
-                "value": 0.60
+                "value": 0.6
               },
               {
                 "target": "RICOCHET_COUNT",
                 "value": 4
               }
             ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loaded_dice",
+    "name": "Loaded Dice",
+    "description": "Wildly expands weapon damage variance for jackpot hits.",
+    "rarity": "RARE",
+    "maxLevel": 3,
+    "levels": [
+      {
+        "level": 1,
+        "levelUpDescription": "-2 Min Damage. +10 Max Damage. +8 Luck.",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "minDamage",
+            "value": -2.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "maxDamage",
+            "value": 10.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "luck",
+            "value": 8
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "levelUpDescription": "-4 Min Damage. +22 Max Damage. +18 Luck. +6% Crit Chance. (-2/+12/+10/+6%)",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "minDamage",
+            "value": -2.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "maxDamage",
+            "value": 12.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "luck",
+            "value": 10
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "critChance",
+            "value": 0.06
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "levelUpDescription": "-5 Min Damage. +38 Max Damage. +30 Luck. +15% Crit Chance. +35% Crit Mult. (-1/+16/+12/+9%/+35%)",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "minDamage",
+            "value": -1.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "maxDamage",
+            "value": 16.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "luck",
+            "value": 12
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "critChance",
+            "value": 0.09
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "critMultiplier",
+            "value": 0.35
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seeker_barrage",
+    "name": "Seeker Barrage",
+    "description": "Fires a wide salvo of slow, curving micro-missiles that hunt down targets.",
+    "rarity": "RARE",
+    "maxLevel": 3,
+    "levels": [
+      {
+        "level": 1,
+        "levelUpDescription": "+1 Projectile. +20° Spread. Homing (180 range). -120 Speed. +100 Range. 15% slower Fire Rate. -15% Damage.",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileCount",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "spreadAngle",
+            "value": 20.0
+          },
+          {
+            "type": "TRAIT_ADDITION",
+            "target": "HOMING",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "homingRange",
+            "value": 180
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileSpeed",
+            "value": -120.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": 100.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireCooldownPenalty",
+            "value": 0.15
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": -0.15
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "levelUpDescription": "+2 Projectiles. +35° Spread. Stronger Homing (260 range). -180 Speed. +180 Range. 25% slower Fire Rate. -20% Damage.",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileCount",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "spreadAngle",
+            "value": 15.0
+          },
+          {
+            "type": "TRAIT_ADDITION",
+            "target": "HOMING",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "homingRange",
+            "value": 80
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileSpeed",
+            "value": -60.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": 80.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireCooldownPenalty",
+            "value": 0.1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": -0.05
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "levelUpDescription": "+3 Projectiles. +50° Spread. Aggressive Homing (340 range). -240 Speed. +260 Range. 35% slower Fire Rate. -25% Damage.",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileCount",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "spreadAngle",
+            "value": 15.0
+          },
+          {
+            "type": "TRAIT_ADDITION",
+            "target": "HOMING",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "homingRange",
+            "value": 80
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileSpeed",
+            "value": -60.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": 80.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireCooldownPenalty",
+            "value": 0.1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": -0.05
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "WEAPON_ARCHETYPE"
+    ]
+  },
+  {
+    "id": "gatling_core",
+    "name": "Gatling Core",
+    "description": "Converts your weapon into a high-RPM rotary cannon built for rapid procs.",
+    "rarity": "RARE",
+    "maxLevel": 3,
+    "tags": [
+      "WEAPON_ARCHETYPE"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "levelUpDescription": "1 projectile only. +80% Fire Rate. -3 Min / -5 Max Damage. +3° Inaccuracy.",
+        "effects": [
+          {
+            "type": "STAT_OVERRIDE",
+            "target": "projectileCount",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireRateBonus",
+            "value": 0.8
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "minDamage",
+            "value": -3.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "maxDamage",
+            "value": -5.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "inaccuracy",
+            "value": 3.0
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "levelUpDescription": "1 projectile. +160% Fire Rate. -4.5 Min / -7.5 Max Damage. +5° Inaccuracy. (+80%/-1.5/-2.5/+2°)",
+        "effects": [
+          {
+            "type": "STAT_OVERRIDE",
+            "target": "projectileCount",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireRateBonus",
+            "value": 0.8
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "minDamage",
+            "value": -1.5
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "maxDamage",
+            "value": -2.5
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "inaccuracy",
+            "value": 2.0
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "levelUpDescription": "1 projectile. +260% Fire Rate. -5.5 Min / -9.5 Max Damage. +7° Inaccuracy. (+100%/-1/-2/+2°)",
+        "effects": [
+          {
+            "type": "STAT_OVERRIDE",
+            "target": "projectileCount",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireRateBonus",
+            "value": 1.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "minDamage",
+            "value": -1.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "maxDamage",
+            "value": -2.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "inaccuracy",
+            "value": 2.0
           }
         ]
       }

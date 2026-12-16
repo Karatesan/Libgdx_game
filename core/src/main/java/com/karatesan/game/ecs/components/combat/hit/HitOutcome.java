@@ -4,6 +4,7 @@ public enum HitOutcome {
     PENDING,
     INVALID,
     DODGED,
+    BLOCKED,
     IMMUNE,
     DAMAGED,
     KILLED

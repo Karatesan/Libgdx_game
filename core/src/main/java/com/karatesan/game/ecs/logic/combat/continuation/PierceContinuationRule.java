@@ -16,6 +16,11 @@ public final class PierceContinuationRule implements ProjectileContinuationRule 
         if (pierce.remaining < PierceStampComponent.INFINITE_PIERCE) {
             pierce.remaining--;
         }
+        var bulletComp = Mappers.bullet.get(context.bullet);
+        if (bulletComp != null) {
+            bulletComp.isPierce = true;
+            bulletComp.isRicochet = false;
+        }
         context.payload.currentDamage *= pierce.damageRetention;
 
         return true;

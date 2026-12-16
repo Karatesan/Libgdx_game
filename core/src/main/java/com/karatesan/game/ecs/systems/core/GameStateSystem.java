@@ -8,19 +8,20 @@ import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.InvincibilityComponent;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.components.economy.LevelDataComponent;
 import com.karatesan.game.ecs.components.event.FatalDamageComponent;
 import com.karatesan.game.ecs.components.event.LevelUpComponent;
 import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
-import com.karatesan.game.ecs.components.perks.LastStandComponent;
-import com.karatesan.game.ecs.components.perks.LifeStealComponent;
+import com.karatesan.game.ecs.components.perks.PerkComponent;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.components.tag.PlayerComponent;
+import com.karatesan.game.ecs.systems.economy.StatRecalculationSystem;
 import com.karatesan.game.ecs.utility.PausableSystem;
 import com.karatesan.game.ecs.utility.State;
 
@@ -56,6 +57,10 @@ public class GameStateSystem extends EntitySystem {
     private void handlePlaying(SessionComponent session, Entity player) {
         // State exit checks — priority ordered
         if (Mappers.fatalDamage.has(player)) {
+            RunStatsComponent stats = context.getRunStats();
+            if (stats != null) {
+                stats.killerType = stats.lastFatalSource;
+            }
             transitionTo(State.GAME_OVER, session);
             return;
         }
@@ -67,7 +72,7 @@ public class GameStateSystem extends EntitySystem {
     }
 
     private void handleGameOver(SessionComponent session) {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
+        if (Gdx.input != null && Gdx.input.isKeyJustPressed(Input.Keys.R)) {
             resetRun(session);
             transitionTo(State.PLAYING, session);
         }
@@ -107,8 +112,14 @@ public class GameStateSystem extends EntitySystem {
         player.remove(FatalDamageComponent.class);
         player.remove(InvincibilityComponent.class);
         player.remove(LevelUpComponent.class);
-        player.remove(LifeStealComponent.class);
-        player.remove(LastStandComponent.class);
+
+        ImmutableArray<Component> playerComponents = player.getComponents();
+        for (int i = playerComponents.size() - 1; i >= 0; i--) {
+            Component c = playerComponents.get(i);
+            if (c instanceof PerkComponent) {
+                player.remove(c.getClass());
+            }
+        }
 
         PerkInventoryComponent inventory = Mappers.perks.get(player);
         inventory.reset();
@@ -119,6 +130,9 @@ public class GameStateSystem extends EntitySystem {
         level.reset();
         level.xpToNextLevel = config.xpThreshold(level.currentLevel);
         Mappers.weaponState.get(player).reset();
+        if (Mappers.input.has(player)) {
+            Mappers.input.get(player).reset();
+        }
 
         VelocityComponent vel = Mappers.velocity.get(player);
         vel.x = 0f;
@@ -126,6 +140,10 @@ public class GameStateSystem extends EntitySystem {
 
         if (!Mappers.recalcFlag.has(player)) {
             player.add(engine.createComponent(StatsRecalculationFlag.class));
+        }
+        StatRecalculationSystem recalc = engine.getSystem(StatRecalculationSystem.class);
+        if (recalc != null) {
+            recalc.recalculateIfFlagged(player);
         }
 
         HealthComponent health = Mappers.health.get(player);
@@ -141,6 +159,10 @@ public class GameStateSystem extends EntitySystem {
         session.currentWave = 1;
         session.killCount = 0;
         session.waveTextTimer = config.waveTextDuration;
+        RunStatsComponent stats = context.getRunStats();
+        if (stats != null) {
+            stats.reset();
+        }
     }
 
     private void clearEntities(PooledEngine engine) {

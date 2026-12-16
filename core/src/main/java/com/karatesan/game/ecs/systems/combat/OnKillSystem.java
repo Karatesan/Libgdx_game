@@ -3,22 +3,47 @@ package com.karatesan.game.ecs.systems.combat;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.MathUtils;
+import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
+import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.hit.ResolvedHitComponent;
+import com.karatesan.game.ecs.components.combat.projectile.ProjectileOrigin;
+import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
+import com.karatesan.game.ecs.components.perks.ChainReactionComponent;
 import com.karatesan.game.ecs.components.perks.LifeStealComponent;
+import com.karatesan.game.ecs.components.perks.RampageComponent;
+import com.karatesan.game.ecs.components.perks.SoulHarvestComponent;
+import com.karatesan.game.ecs.components.render.VisualId;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
+import com.karatesan.game.ecs.factory.EntityFactory;
+import com.karatesan.game.ecs.systems.perks.RampageSystem;
 
 /**
  * Post kill attacker effects - what happens to a killer
  */
 public class OnKillSystem extends IteratingSystem {
 //TODO try to merge with onDeathSystem - but after dot system is ceated to check if it ll have attacker set in hiteventcomponent
+    private static final int MAX_CHAIN_PROC_DEPTH = 12;
+    private static final int MAX_SOUL_HARVEST_DEPTH = 12;
+    private static final float SOUL_DART_MIN_HOMING_RANGE = 360f;
+    private static final float SOUL_DART_TURN_RATE_DEG = 840f;
+    private static final float SOUL_DART_SPEED = 440f;
+    private static final float SOUL_DART_MIN_RANGE = 650f;
+    private static final Color SOUL_DART_COLOR = new Color(0.92f, 0.45f, 1f, 1f);
+
+    private final EntityFactory factory;
+    private final GameContext context;
     private float elapsedTime = 0f;
 
-    public OnKillSystem() {
+    public OnKillSystem(EntityFactory factory, GameContext context) {
         super(Family.all(HitEventComponent.class, ResolvedHitComponent.class).get());
+        this.factory = factory;
+        this.context = context;
     }
 
     @Override
@@ -32,10 +57,12 @@ public class OnKillSystem extends IteratingSystem {
         HitEventComponent hitEvent = Mappers.hitEvent.get(entity);
 
         if (hitEvent.outcome == HitOutcome.KILLED && hitEvent.attacker != null && Mappers.player.has(hitEvent.attacker)) {
+            RunStatsComponent stats = context != null ? context.getRunStats() : null;
             LifeStealComponent lifeSteal = Mappers.lifeSteal.get(hitEvent.attacker);
             HealthComponent health = Mappers.health.get(hitEvent.attacker);
 
-            if (lifeSteal != null && health != null) {
+            if (lifeSteal != null && health != null && !Mappers.fatalDamage.has(hitEvent.attacker)) {
+                float heal = 0f;
                 if (lifeSteal.maxHealPerSecond > 0f) {
                     if (lifeSteal.windowStartTime < 0f
                         || elapsedTime - lifeSteal.windowStartTime >= 1f
@@ -45,12 +72,66 @@ public class OnKillSystem extends IteratingSystem {
                     }
                     float remaining = lifeSteal.maxHealPerSecond - lifeSteal.healedInWindow;
                     if (remaining > 0f) {
-                        float heal = Math.min(lifeSteal.flatHpPerKill, remaining);
-                        health.currentHp = Math.min(health.maxHp, health.currentHp + heal);
+                        heal = Math.min(lifeSteal.flatHpPerKill, remaining);
                         lifeSteal.healedInWindow += heal;
                     }
                 } else {
-                    health.currentHp = Math.min(health.maxHp, health.currentHp + lifeSteal.flatHpPerKill);
+                    heal = lifeSteal.flatHpPerKill;
+                }
+
+                if (heal > 0f) {
+                    float prevHp = health.currentHp;
+                    health.currentHp = Math.min(health.maxHp, health.currentHp + heal);
+                    if (stats != null) {
+                        float actualHeal = health.currentHp - prevHp;
+                        stats.hpHealedLifesteal += actualHeal;
+                        stats.hpOverhealWasted += Math.max(0f, heal - actualHeal);
+                    }
+                }
+            }
+
+            if (hitEvent.sourceType == HitSourceType.EXPLOSION && hitEvent.procDepth <= MAX_CHAIN_PROC_DEPTH) {
+                ChainReactionComponent chain = Mappers.chainReaction.get(hitEvent.attacker);
+                if (chain != null && MathUtils.random() < chain.chance) {
+                    ProjectileTemplateComponent tmpl = Mappers.template.get(hitEvent.attacker);
+                    float radius = tmpl != null ? tmpl.explosionRadius : 80f;
+                    float damage = hitEvent.rawDamage > 0f ? hitEvent.rawDamage : hitEvent.finalDamage;
+                    factory.createExplosion(hitEvent.x, hitEvent.y, radius, damage, hitEvent.attacker, hitEvent.procDepth);
+                    if (stats != null) {
+                        stats.chainExplosionProcs++;
+                    }
+                }
+            }
+
+            RampageComponent rampage = Mappers.rampage.get(hitEvent.attacker);
+            if (rampage != null) {
+                rampage.decayTimer = rampage.decayDuration;
+                int prev = rampage.currentStacks;
+                rampage.currentStacks = Math.min(rampage.maxStacks, rampage.currentStacks + 1);
+                if (rampage.currentStacks != prev) {
+                    RampageSystem.syncBuffs(hitEvent.attacker, rampage, getEngine());
+                }
+            }
+
+            if (hitEvent.procDepth <= MAX_SOUL_HARVEST_DEPTH) {
+                SoulHarvestComponent soul = Mappers.soulHarvest.get(hitEvent.attacker);
+                if (soul != null && soul.dartCount > 0 && MathUtils.random() < soul.triggerChance) {
+                    if (stats != null) {
+                        stats.soulHarvestProcs++;
+                    }
+                    ProjectileTemplateComponent tmpl = Mappers.template.get(hitEvent.attacker);
+                    float homingRange = Math.max(SOUL_DART_MIN_HOMING_RANGE, tmpl != null ? tmpl.homingRange : 0f);
+                    float baseAngle = MathUtils.random(360f);
+                    float step = 360f / soul.dartCount;
+                    int dartProcDepth = hitEvent.procDepth + 1;
+                    for (int i = 0; i < soul.dartCount; i++) {
+                        factory.createSecondaryBullet(hitEvent.attacker, hitEvent.x, hitEvent.y,
+                            baseAngle + i * step, soul.dartDamagePercent, dartProcDepth,
+                            soul.dartInheritCrit, false, 1.5f, SOUL_DART_COLOR,
+                            homingRange, SOUL_DART_TURN_RATE_DEG,
+                            SOUL_DART_SPEED, SOUL_DART_MIN_RANGE, VisualId.BULLET_SOUL_DART,
+                            ProjectileOrigin.SOUL_HARVEST);
+                    }
                 }
             }
         }

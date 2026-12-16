@@ -19,7 +19,7 @@ public class BloodthirstPerkHandler implements PerkHandler {
         for (JsonValue effectNode = current.behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
             if ("ON_KILL_EFFECT".equals(effectNode.getString("type", ""))
                 && "HEAL_FLAT".equals(effectNode.getString("effect", ""))) {
-                lifeStealComponent.flatHpPerKill = effectNode.getInt("value");
+                lifeStealComponent.flatHpPerKill = effectNode.getFloat("value");
                 lifeStealComponent.maxHealPerSecond = effectNode.getFloat("maxHealPerSecond", 0f);
             }
         }

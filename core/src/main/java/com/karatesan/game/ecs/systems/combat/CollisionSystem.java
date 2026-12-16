@@ -4,10 +4,10 @@ import com.badlogic.ashley.core.*;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.FloatArray;
+import com.badlogic.gdx.utils.IntArray;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.*;
-import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ExplosionComponent;
@@ -17,6 +17,8 @@ import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
+import com.karatesan.game.ecs.factory.EntityFactory;
+import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class CollisionSystem extends EntitySystem implements PausableSystem {
@@ -31,16 +33,21 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
         HitboxComponent.class, DamagePayloadComponent.class).exclude(PendingRemovalComponent.class).get();
 
     private final GameContext context;
+    private final EntityFactory factory;
+    private final EnemySpatialGrid grid;
     private final Array<Entity> sweptHitEnemies = new Array<>(16);
     private final FloatArray sweptHitTs = new FloatArray(16);
+    private final IntArray queryCandidates = new IntArray(64);
 
     private ImmutableArray<Entity> bullets;
     private ImmutableArray<Entity> enemies;
     private ImmutableArray<Entity> explosions;
 
 
-    public CollisionSystem(GameContext context) {
+    public CollisionSystem(GameContext context, EntityFactory factory, EnemySpatialGrid grid) {
         this.context = context;
+        this.factory = factory;
+        this.grid = grid;
     }
 
     @Override
@@ -53,12 +60,16 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
 
     @Override
     public void update(float deltaTime) {
+        grid.rebuild(enemies);
         checkPlayerEnemyCollisions();
         checkBulletEnemyCollisions();
         checkExplosionEnemyCollisions();
     }
 
     private void checkBulletEnemyCollisions() {
+        if (grid.size == 0) {
+            return;
+        }
         for (int i = 0; i < bullets.size(); ++i) {
             Entity bullet = bullets.get(i);
 
@@ -69,21 +80,23 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
             sweptHitEnemies.clear();
             sweptHitTs.clear();
 
-            for (int j = 0; j < enemies.size(); ++j) {
-                Entity enemy = enemies.get(j);
-                int enemyId = Mappers.enemy.get(enemy).entityId;
-                if (history.hitTargetIds.contains(enemyId)) {
+            float minX = Math.min(bPos.prevX, bPos.x);
+            float maxX = Math.max(bPos.prevX, bPos.x);
+            float minY = Math.min(bPos.prevY, bPos.y);
+            float maxY = Math.max(bPos.prevY, bPos.y);
+            grid.queryAabb(minX, minY, maxX, maxY, bBox.radius, queryCandidates);
+
+            for (int j = 0; j < queryCandidates.size; ++j) {
+                int idx = queryCandidates.get(j);
+                if (history.hitTargetIds.contains(grid.entityIds[idx])) {
                     continue;
                 }
 
-                TransformComponent ePos = Mappers.transform.get(enemy);
-                HitboxComponent eBox = Mappers.hitbox.get(enemy);
-
                 float t = sweptCircleIntersectT(
                     bPos.prevX, bPos.prevY, bPos.x, bPos.y,
-                    ePos.x, ePos.y, bBox.radius + eBox.radius);
+                    grid.posX[idx], grid.posY[idx], bBox.radius + grid.radius[idx]);
                 if (t >= 0f) {
-                    sweptHitEnemies.add(enemy);
+                    sweptHitEnemies.add(grid.entities[idx]);
                     sweptHitTs.add(t);
                 }
             }
@@ -100,7 +113,7 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
             for (int k = 0; k < sweptHitEnemies.size; k++) {
                 Entity enemy = sweptHitEnemies.get(k);
                 TransformComponent ePos = Mappers.transform.get(enemy);
-                emitHitEvent(enemy, bullet, payload.owner, HitSourceType.PROJECTILE, payload.currentDamage,
+                factory.createHitEvent(enemy, bullet, payload.owner, HitSourceType.PROJECTILE, payload.currentDamage,
                     ePos.x, ePos.y, payload.procDepth);
             }
         }
@@ -160,15 +173,17 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
             HitboxComponent exBox = Mappers.hitbox.get(explosion);
             DamagePayloadComponent payload = Mappers.damage.get(explosion);
 
-            for (int j = 0; j < enemies.size(); ++j) {
-                Entity enemy = enemies.get(j);
-
-                TransformComponent ePos = Mappers.transform.get(enemy);
-                HitboxComponent eBox = Mappers.hitbox.get(enemy);
-
-                if (checkCollision(exPos, ePos, exBox.radius, eBox.radius)) {
-                    emitHitEvent(enemy, explosion, payload.owner, HitSourceType.EXPLOSION, payload.currentDamage,
-                        ePos.x, ePos.y, payload.procDepth);
+            grid.queryCircle(exPos.x, exPos.y, exBox.radius, queryCandidates);
+            for (int j = 0; j < queryCandidates.size; ++j) {
+                int idx = queryCandidates.get(j);
+                if (explosionComponent.excludedTargetId != 0 && grid.entityIds[idx] == explosionComponent.excludedTargetId) {
+                    continue;
+                }
+                float ex = grid.posX[idx];
+                float ey = grid.posY[idx];
+                if (checkCollision(exPos.x, exPos.y, ex, ey, exBox.radius, grid.radius[idx])) {
+                    factory.createHitEvent(grid.entities[idx], explosion, payload.owner, HitSourceType.EXPLOSION,
+                        payload.currentDamage, ex, ey, payload.procDepth);
                 }
             }
 
@@ -179,54 +194,35 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
     private void checkPlayerEnemyCollisions() {
         Entity player = context.getPlayer();
 
-        if (player == null) return;
+        if (player == null || grid.size == 0) return;
         if (Mappers.invincibility.has(player)) return; // exit entirely, no loop needed
 
         TransformComponent pPos = Mappers.transform.get(player);
         HitboxComponent pBox = Mappers.hitbox.get(player);
 
-        for (int i = 0; i < enemies.size(); i++) {
-            Entity enemy = enemies.get(i);
+        grid.queryCircle(pPos.x, pPos.y, pBox.radius, queryCandidates);
+        for (int i = 0; i < queryCandidates.size; i++) {
+            int idx = queryCandidates.get(i);
+            Entity enemy = grid.entities[idx];
             ContactDamageComponent contact = Mappers.contactDamage.get(enemy);
             if (contact == null || contact.damage <= 0f) continue;
 
-            TransformComponent ePos = Mappers.transform.get(enemy);
-            HitboxComponent eBox = Mappers.hitbox.get(enemy);
-            if (checkCollision(pPos, ePos, pBox.radius, eBox.radius)) {
-                emitHitEvent(player, enemy, enemy, HitSourceType.ENEMY_CONTACT, contact.damage, ePos.x, ePos.y, 0);
+            float ex = grid.posX[idx];
+            float ey = grid.posY[idx];
+            if (checkCollision(pPos.x, pPos.y, ex, ey, pBox.radius, grid.radius[idx])) {
+                factory.createHitEvent(player, enemy, enemy, HitSourceType.ENEMY_CONTACT, contact.damage, ex, ey, 0);
                 break;
             }
         }
     }
 
-    private boolean checkCollision(TransformComponent bPos, TransformComponent ePos, float bRadius, float eRadius) {
-        float dx = bPos.x - ePos.x;
-        float dy = bPos.y - ePos.y;
+    private boolean checkCollision(float x1, float y1, float x2, float y2, float r1, float r2) {
+        float dx = x1 - x2;
+        float dy = y1 - y2;
         float distanceSquared = (dx * dx) + (dy * dy);
 
-        float combinedRadii = bRadius + eRadius;
+        float combinedRadii = r1 + r2;
         float radiiSquared = combinedRadii * combinedRadii;
         return distanceSquared <= radiiSquared;
-    }
-
-    private void emitHitEvent(Entity target, Entity source, Entity attacker, HitSourceType sourceType, float damage,
-                              float x, float y, int procDepth) {
-        Entity eventEntity = getEngine().createEntity();
-
-        HitEventComponent hit = getEngine().createComponent(HitEventComponent.class);
-        hit.target = target;
-        hit.source = source;
-        hit.attacker = attacker;
-        hit.sourceType = sourceType;
-
-        hit.rawDamage = damage;
-        hit.finalDamage = damage;
-
-        hit.x = x;
-        hit.y = y;
-        hit.procDepth = procDepth;
-
-        eventEntity.add(hit);
-        getEngine().addEntity(eventEntity);
     }
 }

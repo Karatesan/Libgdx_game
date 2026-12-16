@@ -108,21 +108,29 @@ public class PerkRegistry {
     }
 
     private void validateBehavioralBuffTargets(String perkId, int level, JsonValue behavioralConfig) {
-        String[] keys = {"buffs", "stackBuffs", "buffPool"};
+        String[] arrayKeys = {"buffs", "stackBuffs", "buffPool"};
+        String[] objectKeys = {"stackBuff", "maxStackBonus"};
         for (JsonValue effectNode = behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
-            for (String key : keys) {
+            for (String key : arrayKeys) {
                 JsonValue arr = effectNode.get(key);
                 if (arr == null) continue;
                 for (JsonValue entry = arr.child; entry != null; entry = entry.next) {
-                    String target = entry.getString("target", null);
-                    if (target != null && !StatKeys.STATS.contains(target) && !StatKeys.TRAITS.contains(
-                        target) && !StatKeys.PLANNED_STATS.contains(target) && !StatKeys.PLANNED_TRAITS.contains(
-                        target)) {
-                        throw new GdxRuntimeException(
-                            "Perk '" + perkId + "' L" + level + ": unknown runtime buff target '" + target + "'");
-                    }
+                    validateBuffTarget(perkId, level, entry.getString("target", null));
                 }
             }
+            for (String key : objectKeys) {
+                JsonValue obj = effectNode.get(key);
+                if (obj == null) continue;
+                validateBuffTarget(perkId, level, obj.getString("target", null));
+            }
+        }
+    }
+
+    private void validateBuffTarget(String perkId, int level, String target) {
+        if (target != null && !StatKeys.STATS.contains(target) && !StatKeys.TRAITS.contains(target)
+            && !StatKeys.PLANNED_STATS.contains(target) && !StatKeys.PLANNED_TRAITS.contains(target)) {
+            throw new GdxRuntimeException(
+                "Perk '" + perkId + "' L" + level + ": unknown runtime buff target '" + target + "'");
         }
     }
 

@@ -1,5 +1,6 @@
 package com.karatesan.game;
 
+import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.PooledEngine;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
@@ -8,6 +9,7 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.karatesan.game.balance.WatchBotController;
 import com.karatesan.game.data.perk.PerkDirector;
 import com.karatesan.game.data.registry.BlueprintRegistry;
 import com.karatesan.game.config.GameConfig;
@@ -15,19 +17,29 @@ import com.karatesan.game.config.GameContext;
 import com.karatesan.game.data.registry.PerkRegistry;
 import com.karatesan.game.debug.FrameProfiler;
 import com.karatesan.game.debug.ProfileBoundarySystem;
+import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
+import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 import com.karatesan.game.ecs.systems.combat.*;
 import com.karatesan.game.ecs.systems.combat.CombatEventFinalizationSystem;
 import com.karatesan.game.ecs.systems.combat.CombatResolutionSystem;
 import com.karatesan.game.ecs.systems.feedback.FloatingCombatTextSystem;
 import com.karatesan.game.ecs.systems.combat.ProjectileAfterHitSystem;
+import com.karatesan.game.ecs.systems.perks.DeathBlossomSystem;
+import com.karatesan.game.ecs.systems.perks.FocusFireSystem;
 import com.karatesan.game.ecs.systems.perks.LastStandPerkSystem;
+import com.karatesan.game.ecs.systems.perks.OmegaProtocolSystem;
+import com.karatesan.game.ecs.systems.perks.RampageSystem;
+import com.karatesan.game.ecs.systems.perks.ReactiveArmorSystem;
 import com.karatesan.game.ecs.systems.perks.HpRegenSystem;
 import com.karatesan.game.ecs.systems.core.*;
 import com.karatesan.game.ecs.systems.debug.DebugDisplaySystem;
 import com.karatesan.game.ecs.systems.economy.*;
+import com.karatesan.game.ecs.systems.movement.BotInputSystem;
 import com.karatesan.game.ecs.systems.movement.EnemySeparationSystem;
 import com.karatesan.game.ecs.systems.movement.EnemySystem;
+import com.karatesan.game.ecs.systems.movement.HomingSystem;
 import com.karatesan.game.ecs.systems.movement.MovementSystem;
 import com.karatesan.game.ecs.systems.movement.PlayerInputSystem;
 import com.karatesan.game.ecs.systems.render.RenderSystem;
@@ -49,6 +61,11 @@ public class FirstScreen implements Screen {
     PerkRegistry perkRegistry;
     PerkDirector perkDirector;
 
+    private WatchBotController watchBot;
+    private RenderSystem renderSystem;
+    private UISystem uiSystem;
+    private DebugDisplaySystem debugDisplaySystem;
+
 
     // The heart of our new architecture
     private PooledEngine engine;
@@ -59,6 +76,12 @@ public class FirstScreen implements Screen {
 
     @Override
     public void show() {
+        watchBot = WatchBotController.fromSystemProperties();
+        if (watchBot != null) {
+            watchBot.applySeedIfPresent();
+            watchBot.logEnabled();
+        }
+
         engine = new PooledEngine(128, 2048, 128, 2048);
 
         config = GameConfig.load();
@@ -86,52 +109,71 @@ public class FirstScreen implements Screen {
 
         //ECS -----------------------------------------------------
 
-        EntityFactory entityFactory = new EntityFactory(engine, config, blueprintRegistry);
+        EntityFactory entityFactory = new EntityFactory(engine, config, blueprintRegistry, context);
 
-        entityFactory.createPlayer(config.viewportWidth / 2, config.viewportHeight / 2);
+        entityFactory.createPlayer(config.viewportWidth / 2f, config.viewportHeight / 2f);
         entityFactory.createSession();
+
+        EnemySpatialGrid enemyGrid = new EnemySpatialGrid();
 
         FrameProfiler.reset();
 
-        engine.addSystem(new PlayerInputSystem(viewport, context));
-        engine.addSystem(new HpRegenSystem());
+        if (watchBot != null) {
+            engine.addSystem(new BotInputSystem(context));
+        } else {
+            engine.addSystem(new PlayerInputSystem(viewport, context));
+        }
+        engine.addSystem(new FocusFireSystem(context));
+        engine.addSystem(new HpRegenSystem(context));
+        engine.addSystem(new ReactiveArmorSystem(context));
         engine.addSystem(new WeaponSystem(entityFactory, context));
+        engine.addSystem(new DeathBlossomSystem(entityFactory, context));
         engine.addSystem(new InvincibilitySystem());
         engine.addSystem(new ProfileBoundarySystem("In+Wpn"));
 
         engine.addSystem(new EnemySystem(context));
         engine.addSystem(new ProfileBoundarySystem("EnemyAI"));
 
-        engine.addSystem(new EnemySeparationSystem(config));
+        engine.addSystem(new EnemySeparationSystem(config, enemyGrid));
         engine.addSystem(new ProfileBoundarySystem("Sep"));
 
+        engine.addSystem(new HomingSystem(enemyGrid));
         engine.addSystem(new MovementSystem());
         engine.addSystem(new CameraSystem(camera, context));
         engine.addSystem(new ProfileBoundarySystem("Move+Cam"));
 
-        engine.addSystem(new WaveSpawnerSystem(entityFactory, context, config, camera));
+        engine.addSystem(new WaveSpawnerSystem(entityFactory, context, config));
         engine.addSystem(new ProfileBoundarySystem("Spawner"));
 
-        engine.addSystem(new CollisionSystem(context));
+        engine.addSystem(new CollisionSystem(context, entityFactory, enemyGrid));
+        engine.addSystem(new TrailZoneSystem(entityFactory, enemyGrid, context));
         engine.addSystem(new ProfileBoundarySystem("Collision"));
 
-        engine.addSystem(new ProjectileImpactSystem());
+        engine.addSystem(new ProjectileImpactSystem(config, enemyGrid));
         engine.addSystem(new CombatResolutionSystem(config));
+        engine.addSystem(new RunStatsSystem(context));
+        engine.addSystem(new CheatDeathSystem(context));
         engine.addSystem(new ProjectileAfterHitSystem(entityFactory));
         engine.addSystem(new BulletRangeSystem());
         engine.addSystem(new FloatingCombatTextSystem(entityFactory));
-        engine.addSystem(new OnKillSystem());
+        engine.addSystem(new OnKillSystem(entityFactory, context));
         engine.addSystem(new OnDeathSystem(entityFactory, context));
         engine.addSystem(new CombatEventFinalizationSystem());
         engine.addSystem(new ProfileBoundarySystem("Combat"));
 
         engine.addSystem(new LastStandPerkSystem(context));
+        engine.addSystem(new RampageSystem(context));
+        engine.addSystem(new OmegaProtocolSystem(context));
         engine.addSystem(new MagnetSystem(context, config));
         engine.addSystem(new PickupSystem(context));
         engine.addSystem(new XpProcessingSystem(context));
+        engine.addSystem(new XpConsolidationSystem(context, config));
         engine.addSystem(new LevelUpSystem(context, config, perkDirector));
+        if (watchBot != null) {
+            engine.addSystem(new BotPerkSelectionSystem(
+                context, config, perkDirector, watchBot.getPreset().picker(), watchBot.getPreset().suppressSkipHeal()));
+        }
         engine.addSystem(new PerkApplicationSystem(perkDirector, context, config));
-        engine.addSystem(new CheatDeathSystem(context));
         engine.addSystem(new GameStateSystem(context, config));
         engine.addSystem(new StatRecalculationSystem(context, config, blueprintRegistry, perkRegistry));
         engine.addSystem(new SessionTimerSystem(config, context));
@@ -141,15 +183,17 @@ public class FirstScreen implements Screen {
         engine.addSystem(new CleanupSystem());
         engine.addSystem(new ProfileBoundarySystem("Cleanup"));
 
-        engine.addSystem(new RenderSystem(game.spriteBatch, game.shapeDrawer, game.uiFont, camera, game.floorTexture));
+        renderSystem = new RenderSystem(game.spriteBatch, game.shapeDrawer, game.uiFont, camera, game.floorTexture);
+        engine.addSystem(renderSystem);
         engine.addSystem(new ProfileBoundarySystem("Render"));
 
-        engine.addSystem(
-            new UISystem(game.spriteBatch, game.uiFont, game.shapeDrawer, uiViewport, uiStage, perkDirector, context,
-                config));
+        uiSystem = new UISystem(game.spriteBatch, game.uiFont, game.shapeDrawer, uiViewport, uiStage, perkDirector,
+            context, config);
+        engine.addSystem(uiSystem);
         engine.addSystem(new ProfileBoundarySystem("UI"));
 
-        engine.addSystem(new DebugDisplaySystem(game.spriteBatch, context, uiViewport));
+        debugDisplaySystem = new DebugDisplaySystem(game.spriteBatch, context, uiViewport);
+        engine.addSystem(debugDisplaySystem);
     }
 
     @Override
@@ -160,7 +204,15 @@ public class FirstScreen implements Screen {
         viewport.apply();
         // 3. Tell the batch to use the Camera's coordinates
         game.spriteBatch.setProjectionMatrix(camera.combined);
-        engine.update(delta);
+
+        if (watchBot != null) {
+            Entity sessionEntity = context.getSession();
+            SessionComponent session = sessionEntity != null ? Mappers.session.get(sessionEntity) : null;
+            watchBot.renderFrame(delta, engine, session, renderSystem, uiSystem, debugDisplaySystem);
+        } else {
+            engine.update(delta);
+        }
+
         FrameProfiler.endFrame();
     }
 

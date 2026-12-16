@@ -4,10 +4,7 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
-import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
-import com.karatesan.game.ecs.components.perks.Buff;
 import com.karatesan.game.ecs.components.perks.LastStandComponent;
-import com.karatesan.game.ecs.components.perks.RuntimeStatBuffsComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
@@ -30,8 +27,7 @@ public class LastStandPerkSystem extends EntitySystem implements PausableSystem 
         if (lastStand == null) return;
 
         HealthComponent health = Mappers.health.get(player);
-        RuntimeStatBuffsComponent runtimeStatBuffsComponent = Mappers.runtimeBuffs.get(player);
-        if (health == null || runtimeStatBuffsComponent == null || health.maxHp <= 0f) return;
+        if (health == null || health.maxHp <= 0f) return;
 
         float hpRatio = health.currentHp / health.maxHp;
         boolean previousState = lastStand.isActive;
@@ -45,18 +41,10 @@ public class LastStandPerkSystem extends EntitySystem implements PausableSystem 
         }
 
         //state changed
-        if (!Mappers.recalcFlag.has(player)) {
-            player.add(getEngine().createComponent(StatsRecalculationFlag.class));
-        }
-
         if (lastStand.isActive) {
-            runtimeStatBuffsComponent.removeBySource(lastStand.sourceId);
-            for (int i = 0; i < lastStand.buffs.size; i++) {
-                Buff b = lastStand.buffs.get(i);
-                runtimeStatBuffsComponent.setBuff(b.sourceId, b.stat, b.value);
-            }
+            RuntimeBuffHelper.replaceSource(player, lastStand.sourceId, lastStand.buffs, 1f, getEngine());
         } else {
-            runtimeStatBuffsComponent.removeBySource(lastStand.sourceId);
+            RuntimeBuffHelper.clearSource(player, lastStand.sourceId, getEngine());
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.karatesan.game.config;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Json;
 
@@ -46,6 +47,8 @@ public class GameConfig {
 
     // ── Pullable ──────────────────────────────────────────
     public float pullSpeed = 220f;
+    public int maxXpOrbsOnMap = 400;
+    public float xpOffscreenMargin = 120f;
 
     // ── Enemy Behavior ──────────────────────────────────
     public float separationForce = 150f;
@@ -55,7 +58,8 @@ public class GameConfig {
     public float xpFormulaBase = 20f;
     public float xpFormulaExponent = 1.35f;
     public int basePerkChoices = 3;
-    public float ownedPerkWeight = 2.0f;
+    public float ownedPerkWeight = 3.0f;
+    public float ownedRarityWeightBonus = 5.0f;
     public int maxPerkSlots = 8;
     public int startingRerolls = 1;
     public int startingBanishes = 0;
@@ -68,15 +72,18 @@ public class GameConfig {
     // ── Projectile Mechanics ────────────────────────────
     public float pierceDamageRetention = 0.85f;
     public float ricochetBaseRetention = 0.85f;
-    public float ricochetMaxBounceRange = 250f;
+    public float ricochetMaxBounceRange = 700f;
     public float explosionRadius = 60f;
     public float explosionDamageRatio = 0.50f;
 
     private GameConfig() {}
 
     public static GameConfig load() {
+        return load(Gdx.files.internal("data/config.json"));
+    }
 
-        return new Json().fromJson(GameConfig.class, Gdx.files.internal("data/config.json"));
+    public static GameConfig load(FileHandle file) {
+        return new Json().fromJson(GameConfig.class, file);
     }
 
     public static GameConfig defaults() {
@@ -84,10 +91,10 @@ public class GameConfig {
         c.waves.add(new WaveEntry(1.80f, 1, 4, 100, 0, 0, 0.85f, 1.00f));
         c.waves.add(new WaveEntry(1.50f, 2, 8, 80, 20, 0, 0.90f, 1.00f));
         c.waves.add(new WaveEntry(1.30f, 2, 14, 70, 25, 5, 1.00f, 1.00f));
-        c.waves.add(new WaveEntry(1.15f, 3, 20, 62, 30, 8, 1.10f, 1.05f));
-        c.waves.add(new WaveEntry(1.00f, 4, 28, 58, 32, 10, 1.15f, 1.12f));
-        c.waves.add(new WaveEntry(0.90f, 5, 38, 55, 35, 10, 1.25f, 1.20f));
-        c.waves.add(new WaveEntry(0.80f, 6, 48, 52, 36, 12, 1.35f, 1.30f));
+        c.waves.add(new WaveEntry(1.38f, 3, 18, 67, 26, 7, 1.04f, 1.05f));
+        c.waves.add(new WaveEntry(1.22f, 4, 26, 61, 30, 9, 1.10f, 1.10f));
+        c.waves.add(new WaveEntry(1.02f, 5, 36, 56, 34, 10, 1.20f, 1.18f));
+        c.waves.add(new WaveEntry(0.86f, 6, 46, 53, 36, 11, 1.32f, 1.28f));
         c.waves.add(new WaveEntry(0.72f, 7, 60, 50, 38, 12, 1.45f, 1.40f));
         c.waves.add(new WaveEntry(0.65f, 8, 75, 50, 36, 14, 1.55f, 1.50f));
         c.waves.add(new WaveEntry(0.58f, 10, 90, 48, 38, 14, 1.70f, 1.60f));
