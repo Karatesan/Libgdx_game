@@ -1,25 +1,64 @@
 package com.karatesan.game.ecs.components.perks;
 
-import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Pool;
 
+/**
+ * Stores Chaos Theory battlefield anomaly configuration and proc cooldown state.
+ */
 public class ChaosTheoryComponent implements PerkComponent, Pool.Poolable {
 
-    public enum EffectKind {
-        PIERCE,
-        GUARANTEED_RICOCHET,
-        GUARANTEED_CRIT,
-        GUARANTEED_EXPLOSION
-    }
+    // Config
+    public float triggerChance;
+    public float internalCooldown;
+    public int maxZonesPerType;
 
-    public record EffectEntry(EffectKind kind, int value, float critMultBonus, float radiusBonus) {}
+    public float singularityRadius;
+    public float singularityDuration;
+    public float singularityPullSpeed;
 
-    public int count;
-    public final Array<EffectEntry> pool = new Array<>();
+    public float timeBubbleRadius;
+    public float timeBubbleDuration;
+    public float timeBubbleSlowPercent;
+    public float timeBubbleVulnerability;
+
+    public int cloneCount;
+    public float cloneDamagePercent;
+    public boolean cloneInheritCrit;
+    public boolean cloneInheritPierce;
+
+    public float quantumMarkDuration;
+    public float quantumRadius;
+    public float quantumDamagePercent;
+    public float quantumPullImpulse;
+
+    // Runtime
+    public float cooldownTimer;
 
     @Override
     public void reset() {
-        count = 0;
-        pool.clear();
+        triggerChance = 0f;
+        internalCooldown = 0f;
+        maxZonesPerType = 0;
+
+        singularityRadius = 0f;
+        singularityDuration = 0f;
+        singularityPullSpeed = 0f;
+
+        timeBubbleRadius = 0f;
+        timeBubbleDuration = 0f;
+        timeBubbleSlowPercent = 0f;
+        timeBubbleVulnerability = 0f;
+
+        cloneCount = 0;
+        cloneDamagePercent = 0f;
+        cloneInheritCrit = false;
+        cloneInheritPierce = false;
+
+        quantumMarkDuration = 0f;
+        quantumRadius = 0f;
+        quantumDamagePercent = 0f;
+        quantumPullImpulse = 0f;
+
+        cooldownTimer = 0f;
     }
 }

@@ -13,9 +13,11 @@ import com.karatesan.game.ecs.components.event.FatalDamageComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
 import com.karatesan.game.ecs.components.combat.hit.ResolvedHitComponent;
+import com.karatesan.game.ecs.components.perks.AssassinsMarkComponent;
 import com.karatesan.game.ecs.components.perks.ReactiveArmorComponent;
 import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
+import com.karatesan.game.ecs.components.tag.EnemyComponent;
 
 /**
  * Resolves pending hits in order:
@@ -66,9 +68,13 @@ public class CombatResolutionSystem extends IteratingSystem {
 
         if (Mappers.player.has(hit.target)) {
             ReactiveArmorComponent reactive = Mappers.reactiveArmor.get(hit.target);
-            if (reactive != null && reactive.ready) {
-                reactive.ready = false;
-                reactive.remainingCooldown = reactive.cooldown;
+            if (reactive != null && reactive.currentPlates > 0) {
+                boolean wasFull = reactive.currentPlates >= reactive.maxPlates;
+                reactive.currentPlates--;
+                if (wasFull) {
+                    reactive.remainingCooldown = reactive.cooldown;
+                    reactive.plateRechargeElapsed = 0f;
+                }
                 hit.finalDamage = 0f;
                 hit.outcome = HitOutcome.BLOCKED;
                 addInvincibility(hit.target);
@@ -78,6 +84,10 @@ public class CombatResolutionSystem extends IteratingSystem {
         }
 
         applyCrit(hit);
+        EnemyComponent targetEnemy = Mappers.enemy.get(hit.target);
+        if (targetEnemy != null && targetEnemy.isVulnerable()) {
+            hit.finalDamage *= (1f + targetEnemy.vulnerabilityBonus);
+        }
         hit.damageBeforeArmor = hit.finalDamage;
         applyArmor(hit, defense);
         applyHealthDamage(hit);
@@ -95,13 +105,26 @@ public class CombatResolutionSystem extends IteratingSystem {
 
     private void applyCrit(HitEventComponent hit) {
         DamagePayloadComponent payload = hit.source != null ? Mappers.damage.get(hit.source) : null;
-        if (payload == null || payload.critChance <= 0f) {
+        float critChance = payload != null ? payload.critChance : hit.critChance;
+        float critMult = payload != null ? payload.critMultiplier : hit.critMultiplier;
+        if (critChance <= 0f) {
             return;
         }
+        EnemyComponent targetEnemy = Mappers.enemy.get(hit.target);
+        if (targetEnemy != null && targetEnemy.isAssassinsMarked && hit.attacker != null) {
+            AssassinsMarkComponent mark = Mappers.assassinsMark.get(hit.attacker);
+            if (mark != null) {
+                critChance = Math.min(1.0f, critChance + mark.markBonusCritChance);
+                critMult += mark.markBonusCritMult;
+            }
+        }
 
-        if (MathUtils.random() < payload.critChance) {
+        if (critChance >= 1.0f || MathUtils.random() < critChance) {
             hit.crit = true;
-            hit.finalDamage *= payload.critMultiplier;
+            if (targetEnemy != null && targetEnemy.isFrozen()) {
+                critMult += targetEnemy.frozenCritMultBonus;
+            }
+            hit.finalDamage *= critMult;
         }
     }
 
@@ -114,9 +137,18 @@ public class CombatResolutionSystem extends IteratingSystem {
 
     private void applyHealthDamage(HitEventComponent hit) {
         HealthComponent health = Mappers.health.get(hit.target);
+        boolean isPlayer = Mappers.player.has(hit.target);
+        if (isPlayer && hit.finalDamage > 0f) {
+            DefenseStatsComponent def = Mappers.defense.get(hit.target);
+            if (def != null && def.maxHitDamageCapPercent > 0f) {
+                float cap = health.maxHp * def.maxHitDamageCapPercent;
+                if (hit.finalDamage > cap) {
+                    hit.finalDamage = cap;
+                }
+            }
+        }
         hit.hpBeforeHit = health.currentHp;
         health.currentHp -= hit.finalDamage;
-        boolean isPlayer = Mappers.player.has(hit.target);
 
         if (health.currentHp <= 0f) {
             hit.lethal = true;

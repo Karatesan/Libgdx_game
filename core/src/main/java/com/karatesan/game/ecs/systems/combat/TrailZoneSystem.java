@@ -20,6 +20,7 @@ import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
+import com.karatesan.game.ecs.logic.combat.StatusEffectHelper;
 import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
@@ -96,8 +97,7 @@ public class TrailZoneSystem extends EntitySystem implements PausableSystem {
                 Entity enemy = grid.entities[idx];
                 EnemyComponent enemyComp = Mappers.enemy.get(enemy);
                 if (seg.slowPercent > 0f) {
-                    enemyComp.slowPercent = Math.max(enemyComp.slowPercent, seg.slowPercent);
-                    enemyComp.slowTimer = Math.max(enemyComp.slowTimer, TRAIL_SLOW_DURATION);
+                    StatusEffectHelper.applySlow(enemyComp, seg.slowPercent, TRAIL_SLOW_DURATION);
                 }
                 if (enemyComp.trailDamageCooldown <= 0f && seg.dps > 0f) {
                     factory.createHitEvent(enemy, segEntity, seg.owner, HitSourceType.TRAIL,

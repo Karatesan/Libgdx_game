@@ -6,9 +6,10 @@ import com.badlogic.gdx.utils.JsonValue;
 import com.karatesan.game.data.perk.PerkLevel;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.perks.ChaosTheoryComponent;
-import com.karatesan.game.ecs.components.perks.ChaosTheoryComponent.EffectEntry;
-import com.karatesan.game.ecs.components.perks.ChaosTheoryComponent.EffectKind;
 
+/**
+ * Applies Chaos Theory battlefield anomaly configuration while preserving active ICD on upgrade.
+ */
 public class ChaosTheoryPerkHandler implements PerkHandler {
 
     @Override
@@ -19,23 +20,34 @@ public class ChaosTheoryPerkHandler implements PerkHandler {
             player.add(chaos);
         }
 
-        chaos.pool.clear();
         if (current.behavioralConfig != null) {
             for (JsonValue effectNode = current.behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
-                if (!"RANDOM_BULLET_EFFECT".equals(effectNode.getString("type", ""))) continue;
+                if (!"CHAOS_ANOMALY".equals(effectNode.getString("type", ""))) continue;
 
-                chaos.count = effectNode.getInt("count", 1);
-                JsonValue poolNode = effectNode.get("pool");
-                if (poolNode != null) {
-                    for (JsonValue entry = poolNode.child; entry != null; entry = entry.next) {
-                        EffectKind kind = EffectKind.valueOf(entry.getString("name"));
-                        int value = entry.getInt("value", 0);
-                        float critMultBonus = entry.getFloat("critMultBonus", 0f);
-                        float radiusBonus = entry.getFloat("radiusBonus", 0f);
-                        chaos.pool.add(new EffectEntry(kind, value, critMultBonus, radiusBonus));
-                    }
-                }
+                chaos.triggerChance = effectNode.getFloat("triggerChance", 0f);
+                chaos.internalCooldown = effectNode.getFloat("internalCooldown", 0f);
+                chaos.maxZonesPerType = effectNode.getInt("maxZonesPerType", 0);
+
+                chaos.singularityRadius = effectNode.getFloat("singularityRadius", 0f);
+                chaos.singularityDuration = effectNode.getFloat("singularityDuration", 0f);
+                chaos.singularityPullSpeed = effectNode.getFloat("singularityPullSpeed", 0f);
+
+                chaos.timeBubbleRadius = effectNode.getFloat("timeBubbleRadius", 0f);
+                chaos.timeBubbleDuration = effectNode.getFloat("timeBubbleDuration", 0f);
+                chaos.timeBubbleSlowPercent = effectNode.getFloat("timeBubbleSlowPercent", 0f);
+                chaos.timeBubbleVulnerability = effectNode.getFloat("timeBubbleVulnerability", 0f);
+
+                chaos.cloneCount = effectNode.getInt("cloneCount", 0);
+                chaos.cloneDamagePercent = effectNode.getFloat("cloneDamagePercent", 0f);
+                chaos.cloneInheritCrit = effectNode.getBoolean("cloneInheritCrit", false);
+                chaos.cloneInheritPierce = effectNode.getBoolean("cloneInheritPierce", false);
+
+                chaos.quantumMarkDuration = effectNode.getFloat("quantumMarkDuration", 0f);
+                chaos.quantumRadius = effectNode.getFloat("quantumRadius", 0f);
+                chaos.quantumDamagePercent = effectNode.getFloat("quantumDamagePercent", 0f);
+                chaos.quantumPullImpulse = effectNode.getFloat("quantumPullImpulse", 0f);
             }
         }
+        chaos.cooldownTimer = Math.min(chaos.cooldownTimer, chaos.internalCooldown);
     }
 }

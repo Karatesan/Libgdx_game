@@ -8,6 +8,7 @@ import com.karatesan.game.data.perk.PerkDirector;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.economy.LevelDataComponent;
 import com.karatesan.game.ecs.components.event.LevelUpComponent;
+import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class LevelUpSystem extends EntitySystem implements PausableSystem {
@@ -36,6 +37,10 @@ public class LevelUpSystem extends EntitySystem implements PausableSystem {
             levelData.currentXp -= levelData.xpToNextLevel;
             levelData.currentLevel++;
             levelData.xpToNextLevel = config.xpThreshold(levelData.currentLevel);
+
+            if (!Mappers.recalcFlag.has(player)) {
+                player.add(getEngine().createComponent(StatsRecalculationFlag.class));
+            }
 
             if (perkDirector.hasAvailablePerks(Mappers.perks.get(player))) {
                 player.add(getEngine().createComponent(LevelUpComponent.class));

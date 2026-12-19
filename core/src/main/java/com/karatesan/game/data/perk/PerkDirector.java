@@ -10,21 +10,28 @@ import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.ObjectMap;
 import com.badlogic.gdx.utils.ObjectSet;
 import com.karatesan.game.config.GameConfig;
+import com.karatesan.game.data.perk.handlers.AssassinsMarkPerkHandler;
 import com.karatesan.game.data.perk.handlers.BloodthirstPerkHandler;
 import com.karatesan.game.data.perk.handlers.BulletTrailPerkHandler;
 import com.karatesan.game.data.perk.handlers.ChainReactionPerkHandler;
 import com.karatesan.game.data.perk.handlers.ChaosTheoryPerkHandler;
 import com.karatesan.game.data.perk.handlers.CheatDeathHandler;
+import com.karatesan.game.data.perk.handlers.CryoShatterPerkHandler;
 import com.karatesan.game.data.perk.handlers.DeathBlossomPerkHandler;
-import com.karatesan.game.data.perk.handlers.FocusFirePerkHandler;
 import com.karatesan.game.data.perk.handlers.IronPlatesPerkHandler;
+import com.karatesan.game.data.perk.handlers.JuggernautPerkHandler;
 import com.karatesan.game.data.perk.handlers.LastStandPerkHandler;
+import com.karatesan.game.data.perk.handlers.LuckyStrikesPerkHandler;
 import com.karatesan.game.data.perk.handlers.OmegaProtocolPerkHandler;
 import com.karatesan.game.data.perk.handlers.OverchargePerkHandler;
+import com.karatesan.game.data.perk.handlers.PainEnginePerkHandler;
 import com.karatesan.game.data.perk.handlers.PerkHandler;
 import com.karatesan.game.data.perk.handlers.RampagePerkHandler;
 import com.karatesan.game.data.perk.handlers.ShrapnelBurstPerkHandler;
+import com.karatesan.game.data.perk.handlers.ShrapnelCarapacePerkHandler;
+import com.karatesan.game.data.perk.handlers.SiegeProtocolPerkHandler;
 import com.karatesan.game.data.perk.handlers.SoulHarvestPerkHandler;
+import com.karatesan.game.data.perk.handlers.StaticOverloadPerkHandler;
 import com.karatesan.game.data.registry.BlueprintRegistry;
 import com.karatesan.game.data.registry.PerkRegistry;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
@@ -49,7 +56,7 @@ public class PerkDirector {
     private final ObjectSet<String> taken = new ObjectSet<>();
 
     // Debug-only filter: leave empty for normal play, or add perk IDs to test only those perks.
-    private final ObjectSet<String> debugFilter = ObjectSet.with();
+    private final ObjectSet<String> debugFilter = ObjectSet.with("shrapnel_carapace","juggernaut","iron_plates","pain_engine","second_wind");
 
     public PerkDirector(PerkRegistry registry, BlueprintRegistry blueprints, GameConfig config) {
         if (config.waves.size <= 0) {
@@ -68,7 +75,6 @@ public class PerkDirector {
         handlers.put("chain_reaction", new ChainReactionPerkHandler());
         handlers.put("rampage", new RampagePerkHandler());
         handlers.put("omega_protocol", new OmegaProtocolPerkHandler());
-        handlers.put("focus_fire", new FocusFirePerkHandler());
         handlers.put("overcharge", new OverchargePerkHandler());
         handlers.put("chaos_theory", new ChaosTheoryPerkHandler());
         handlers.put("death_blossom", new DeathBlossomPerkHandler());
@@ -76,6 +82,14 @@ public class PerkDirector {
         handlers.put("soul_harvest", new SoulHarvestPerkHandler());
         handlers.put("bullet_trail", new BulletTrailPerkHandler());
         handlers.put("iron_plates", new IronPlatesPerkHandler());
+        handlers.put("juggernaut", new JuggernautPerkHandler());
+        handlers.put("assassins_mark", new AssassinsMarkPerkHandler());
+        handlers.put("lucky_strikes", new LuckyStrikesPerkHandler());
+        handlers.put("pain_engine", new PainEnginePerkHandler());
+        handlers.put("cryo_shatter", new CryoShatterPerkHandler());
+        handlers.put("static_overload", new StaticOverloadPerkHandler());
+        handlers.put("siege_protocol", new SiegeProtocolPerkHandler());
+        handlers.put("shrapnel_carapace", new ShrapnelCarapacePerkHandler());
 
         buildActivePools();
     }

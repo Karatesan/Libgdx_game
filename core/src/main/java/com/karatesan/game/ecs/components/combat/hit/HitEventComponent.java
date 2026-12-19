@@ -14,6 +14,8 @@ public class HitEventComponent implements Component, Pool.Poolable {
 
     public float rawDamage;
     public float finalDamage;
+    public float critChance;
+    public float critMultiplier;
 
     public boolean crit;
     public boolean lethal;
@@ -42,6 +44,8 @@ public class HitEventComponent implements Component, Pool.Poolable {
 
         rawDamage = 0f;
         finalDamage = 0f;
+        critChance = 0f;
+        critMultiplier = 0f;
 
         crit = false;
         lethal = false;

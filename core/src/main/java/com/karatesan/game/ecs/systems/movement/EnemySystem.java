@@ -10,9 +10,13 @@ import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
+import com.karatesan.game.ecs.logic.combat.StatusEffectHelper;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class EnemySystem extends IteratingSystem implements PausableSystem {
+
+    private static final float KNOCKBACK_DAMPING = 8.0f;
+    private static final float KNOCKBACK_STOP_SQ = 4.0f;
 
     private final GameContext context;
     private float playerX;
@@ -52,38 +56,93 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
             if (enemy.slowTimer <= 0f) {
                 enemy.slowTimer = 0f;
                 enemy.slowPercent = 0f;
-            } else {
-                effectiveSpeed *= Math.max(0.1f, 1f - enemy.slowPercent);
             }
         }
-
-        if (enemy.isStampede) {
-            enemyVel.x = enemy.stampedeDirX * effectiveSpeed;
-            enemyVel.y = enemy.stampedeDirY * effectiveSpeed;
-            return;
+        if (enemy.chillTimer > 0f) {
+            enemy.chillTimer -= deltaTime;
+            if (enemy.chillTimer <= 0f) {
+                enemy.chillTimer = 0f;
+                enemy.chillSlowPercent = 0f;
+            }
+        }
+        float activeSlow = Math.max(enemy.slowPercent, enemy.chillSlowPercent);
+        if (activeSlow > 0f) {
+            effectiveSpeed *= Math.max(1f - StatusEffectHelper.MAX_SLOW_PERCENT, 1f - activeSlow);
+        }
+        if (enemy.freezeTimer > 0f) {
+            enemy.freezeTimer -= deltaTime;
+            if (enemy.freezeTimer <= 0f) {
+                enemy.freezeTimer = 0f;
+                enemy.frozenCritMultBonus = 0f;
+            }
+        }
+        if (enemy.freezeImmunityTimer > 0f) {
+            enemy.freezeImmunityTimer = Math.max(0f, enemy.freezeImmunityTimer - deltaTime);
+        }
+        if (enemy.stunTimer > 0f) {
+            enemy.stunTimer = Math.max(0f, enemy.stunTimer - deltaTime);
+        }
+        if (enemy.stunImmunityTimer > 0f) {
+            enemy.stunImmunityTimer = Math.max(0f, enemy.stunImmunityTimer - deltaTime);
+        }
+        if (enemy.vulnerabilityTimer > 0f) {
+            enemy.vulnerabilityTimer -= deltaTime;
+            if (enemy.vulnerabilityTimer <= 0f) {
+                enemy.vulnerabilityTimer = 0f;
+                enemy.vulnerabilityBonus = 0f;
+            }
+        }
+        if (enemy.quantumMarkTimer > 0f) {
+            enemy.quantumMarkTimer = Math.max(0f, enemy.quantumMarkTimer - deltaTime);
         }
 
         TransformComponent enemyPos = Mappers.transform.get(entity);
-        float dx = playerX - enemyPos.x;
-        float dy = playerY - enemyPos.y;
-        float distSq = dx * dx + dy * dy;
-
-        if (enemy.leadFactor > 0f && distSq > 6400f && effectiveSpeed > 0f) {
-            float dist = (float) Math.sqrt(distSq);
-            float fade = MathUtils.clamp((dist - 80f) / 200f, 0f, 1f);
-            float leadTime = Math.min(dist / effectiveSpeed, 0.8f) * enemy.leadFactor * fade;
-            dx = (playerX + playerVelX * leadTime) - enemyPos.x;
-            dy = (playerY + playerVelY * leadTime) - enemyPos.y;
-            distSq = dx * dx + dy * dy;
-        }
-
-        if (distSq > 0.0001f) {
-            float invDist = effectiveSpeed / (float) Math.sqrt(distSq);
-            enemyVel.x = dx * invDist;
-            enemyVel.y = dy * invDist;
-        } else {
+        if (enemy.isFrozen() || enemy.isStunned()) {
             enemyVel.x = 0f;
             enemyVel.y = 0f;
+        } else if (enemy.isStampede) {
+            enemyVel.x = enemy.stampedeDirX * effectiveSpeed;
+            enemyVel.y = enemy.stampedeDirY * effectiveSpeed;
+        } else {
+            float dx = playerX - enemyPos.x;
+            float dy = playerY - enemyPos.y;
+            float distSq = dx * dx + dy * dy;
+
+            if (enemy.leadFactor > 0f && distSq > 6400f && effectiveSpeed > 0f) {
+                float dist = (float) Math.sqrt(distSq);
+                float fade = MathUtils.clamp((dist - 80f) / 200f, 0f, 1f);
+                float leadTime = Math.min(dist / effectiveSpeed, 0.8f) * enemy.leadFactor * fade;
+                dx = (playerX + playerVelX * leadTime) - enemyPos.x;
+                dy = (playerY + playerVelY * leadTime) - enemyPos.y;
+                distSq = dx * dx + dy * dy;
+            }
+
+            if (distSq > 0.0001f) {
+                float invDist = effectiveSpeed / (float) Math.sqrt(distSq);
+                enemyVel.x = dx * invDist;
+                enemyVel.y = dy * invDist;
+            } else {
+                enemyVel.x = 0f;
+                enemyVel.y = 0f;
+            }
+        }
+
+        // Update visual facing from chase/stampede intent before knockback is added.
+        if (!enemy.isFrozen() && !enemy.isStunned()
+            && enemyVel.x * enemyVel.x + enemyVel.y * enemyVel.y > 1f) {
+            enemyPos.rotation = MathUtils.atan2(enemyVel.y, enemyVel.x) * MathUtils.radiansToDegrees;
+        }
+
+        if (enemy.knockbackVelX != 0f || enemy.knockbackVelY != 0f) {
+            enemyVel.x += enemy.knockbackVelX;
+            enemyVel.y += enemy.knockbackVelY;
+            float decay = (float) Math.exp(-KNOCKBACK_DAMPING * deltaTime);
+            enemy.knockbackVelX *= decay;
+            enemy.knockbackVelY *= decay;
+            if (enemy.knockbackVelX * enemy.knockbackVelX + enemy.knockbackVelY * enemy.knockbackVelY < KNOCKBACK_STOP_SQ) {
+                enemy.knockbackVelX = 0f;
+                enemy.knockbackVelY = 0f;
+            }
         }
     }
 }

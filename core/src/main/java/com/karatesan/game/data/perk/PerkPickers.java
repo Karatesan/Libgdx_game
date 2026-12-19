@@ -194,14 +194,25 @@ public final class PerkPickers {
             }
         }
 
+        if (level.scalingEffects != null && level.scalingEffects.size > 0) {
+            score += 35f * level.scalingEffects.size;
+        }
+
         if (level.behavioralConfig != null) {
             for (JsonValue effectNode = level.behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
                 String type = effectNode.getString("type", "");
                 if ("ON_KILL_STACK".equals(type) || "SHOT_COUNTER_EFFECT".equals(type)
-                    || "PERIODIC_RANDOM_BUFF".equals(type)) {
+                    || "OMEGA_MODES".equals(type) || "HUNTED_TARGET".equals(type)
+                    || "ON_CRIT_EFFECT".equals(type) || "CRYO_SHATTER_EFFECT".equals(type)
+                    || "ON_HIT_EFFECT".equals(type) || "SIEGE_MODE".equals(type)
+                    || "CHAOS_ANOMALY".equals(type) || "PERIODIC_EFFECT".equals(type)) {
                     score += 45f;
                 }
             }
+        }
+
+        if (level.scalingEffects != null && level.scalingEffects.size > 0) {
+            score += 35f * level.scalingEffects.size;
         }
 
         return score;
@@ -228,6 +239,8 @@ public final class PerkPickers {
                     case "damageMultiplier" -> effect.value * 30f;
                     case "projectileCount" -> effect.value * 10f;
                     case "fireCooldownPenalty" -> -effect.value * 20f;
+                    case "maxDamage" -> effect.value * 1.5f;
+                    case "luck" -> effect.value * 1.2f;
                     default -> 0f;
                 };
             } else if (effect.type == PerkEffectType.TRAIT_ADDITION) {
@@ -243,12 +256,19 @@ public final class PerkPickers {
             for (JsonValue effectNode = level.behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
                 String type = effectNode.getString("type", "");
                 score += switch (type) {
+                    case "HUNTED_TARGET" -> 95f;
+                    case "ON_CRIT_EFFECT" -> 85f;
                     case "SHOT_COUNTER_EFFECT" -> 45f;
-                    case "RANDOM_BULLET_EFFECT" -> 45f;
-                    case "PERIODIC_RANDOM_BUFF" -> 40f;
+                    case "CHAOS_ANOMALY" -> 45f;
+                    case "OMEGA_MODES" -> 50f;
+                    case "CRYO_SHATTER_EFFECT" -> 35f;
                     default -> 0f;
                 };
             }
+        }
+
+        if (level.scalingEffects != null && level.scalingEffects.size > 0) {
+            score += 35f * level.scalingEffects.size;
         }
 
         return score;
@@ -285,6 +305,8 @@ public final class PerkPickers {
                 score += switch (effect.target) {
                     case "explosionRadiusMultiplier", "explosionDamageRatio",
                          "ricochetDamageRetention", "pierceDamageRetention" -> effect.value * 60f;
+                    case "fireRateBonus" -> effect.value * 55f;
+                    case "projectileCount" -> effect.value * 25f;
                     default -> 0f;
                 };
             }
@@ -292,14 +314,20 @@ public final class PerkPickers {
         if (traitHits > 0) {
             score += 100f + (traitHits - 1) * 15f;
         }
+        if (level.scalingEffects != null && level.scalingEffects.size > 0) {
+            score += 35f * level.scalingEffects.size;
+        }
+
         return score;
     }
 
     private static boolean isOffensiveBehavior(String type, JsonValue effectNode) {
         return switch (type) {
             case "ON_EXPLOSION_KILL", "ON_EXPLOSION_EFFECT", "BULLET_TRAIL",
-                 "RANDOM_BULLET_EFFECT", "SHOT_COUNTER_EFFECT",
-                 "PERIODIC_EFFECT", "ON_KILL_STACK", "PERIODIC_RANDOM_BUFF" -> true;
+                 "CHAOS_ANOMALY", "SHOT_COUNTER_EFFECT",
+                 "PERIODIC_EFFECT", "ON_KILL_STACK", "OMEGA_MODES",
+                 "HUNTED_TARGET", "ON_CRIT_EFFECT", "ON_HIT_TAKEN_BUFF",
+                 "CRYO_SHATTER_EFFECT", "ON_HIT_EFFECT", "SIEGE_MODE" -> true;
             case "ON_KILL_EFFECT" -> !"HEAL_FLAT".equals(effectNode.getString("effect", ""));
             default -> false;
         };
@@ -317,6 +345,7 @@ public final class PerkPickers {
             score += switch (effect.target) {
                 case "maxHp" -> effect.value * 1.2f;
                 case "armor" -> effect.value * 6.0f;
+                case "armorMultiplier" -> effect.value * 250.0f;
                 case "hpRegen" -> effect.value * 25.0f;
                 case "dodgeChance" -> effect.value * 350.0f;
                 case "moveSpeedMultiplier" -> effect.value * 30.0f;
@@ -331,7 +360,9 @@ public final class PerkPickers {
                 String type = effectNode.getString("type", "");
                 switch (type) {
                     case "PASSIVE_TRIGGER" -> score += 110f;
+                    case "ON_HIT_TAKEN_BUFF" -> score += 105f;
                     case "CONDITIONAL_BUFF" -> score += 95f;
+                    case "SIEGE_MODE" -> score += 85f;
                     case "ON_KILL_EFFECT" -> {
                         if ("HEAL_FLAT".equals(effectNode.getString("effect", ""))) {
                             score += 115f;
@@ -340,6 +371,10 @@ public final class PerkPickers {
                     default -> {}
                 }
             }
+        }
+
+        if (level.scalingEffects != null && level.scalingEffects.size > 0) {
+            score += 35f * level.scalingEffects.size;
         }
 
         return score;
@@ -356,7 +391,7 @@ public final class PerkPickers {
                 score += switch (effect.target) {
                     case "xpMultiplier" -> effect.value * 200f;
                     case "pickupRadius" -> effect.value * 120f;
-                    case "luck" -> effect.value * 1.5f;
+                    case "luck" -> effect.value * 2.8f;
                     case "moveSpeedMultiplier" -> effect.value * 45f;
                     case "damageMultiplier" -> effect.value * 30f;
                     case "fireRateBonus" -> effect.value * 30f;
@@ -368,6 +403,10 @@ public final class PerkPickers {
                     score += 120f;
                 }
             }
+        }
+
+        if (level.scalingEffects != null && level.scalingEffects.size > 0) {
+            score += 35f * level.scalingEffects.size;
         }
 
         return score;

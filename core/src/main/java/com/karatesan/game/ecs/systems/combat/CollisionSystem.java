@@ -18,6 +18,7 @@ import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
+import com.karatesan.game.ecs.logic.combat.StatusEffectHelper;
 import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
@@ -61,9 +62,63 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
     @Override
     public void update(float deltaTime) {
         grid.rebuild(enemies);
+        checkBulldoze(deltaTime);
         checkPlayerEnemyCollisions();
         checkBulletEnemyCollisions();
         checkExplosionEnemyCollisions();
+    }
+
+    private void checkBulldoze(float deltaTime) {
+        Entity player = context.getPlayer();
+        if (player == null || grid.size == 0) return;
+
+        var jug = Mappers.juggernaut.get(player);
+        if (jug == null) return;
+        jug.elapsedTime += deltaTime;
+
+        var pVel = Mappers.velocity.get(player);
+        var pMov = Mappers.movement.get(player);
+        if (pVel == null || pMov == null || pMov.maxSpeed <= 0f) return;
+
+        float speedSq = pVel.x * pVel.x + pVel.y * pVel.y;
+        float minSpeed = pMov.maxSpeed * jug.minSpeedRatio;
+        if (speedSq <= minSpeed * minSpeed) return;
+
+        TransformComponent pPos = Mappers.transform.get(player);
+        HitboxComponent pBox = Mappers.hitbox.get(player);
+        if (pPos == null || pBox == null) return;
+
+        var def = Mappers.defense.get(player);
+        float armor = def != null ? Math.max(0f, def.armor) : 0f;
+        float damage = jug.baseDamage + armor * jug.armorScaling;
+
+        if (jug.nextHitTimeByEnemyId.size > 256) {
+            jug.nextHitTimeByEnemyId.clear();
+        }
+
+        grid.queryCircle(pPos.x, pPos.y, pBox.radius, queryCandidates);
+        for (int i = 0; i < queryCandidates.size; i++) {
+            int idx = queryCandidates.get(i);
+            Entity enemy = grid.entities[idx];
+            EnemyComponent enemyComp = Mappers.enemy.get(enemy);
+            if (enemyComp == null) continue;
+
+            float ex = grid.posX[idx];
+            float ey = grid.posY[idx];
+            if (!checkCollision(pPos.x, pPos.y, ex, ey, pBox.radius, grid.radius[idx])) continue;
+
+            int enemyId = grid.entityIds[idx];
+            if (jug.nextHitTimeByEnemyId.get(enemyId, -1f) > jug.elapsedTime) continue;
+            jug.nextHitTimeByEnemyId.put(enemyId, jug.elapsedTime + jug.cooldown);
+
+            if (jug.knockbackForce > 0f) {
+                StatusEffectHelper.applyKnockbackFrom(
+                    enemyComp, pPos.x, pPos.y, ex, ey, jug.knockbackForce);
+            }
+            if (damage > 0f) {
+                factory.createHitEvent(enemy, player, player, HitSourceType.BULLDOZE, damage, ex, ey, 0);
+            }
+        }
     }
 
     private void checkBulletEnemyCollisions() {

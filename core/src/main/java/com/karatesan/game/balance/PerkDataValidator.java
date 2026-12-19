@@ -52,6 +52,13 @@ public final class PerkDataValidator {
 
             for (int r = 0; r < def.requiresAny.size; r++) {
                 String reqId = def.requiresAny.get(r);
+                try {
+                    if (registry.get(reqId) == null) {
+                        errors.add("Perk '" + def.id + "' requires unknown perk '" + reqId + "'.");
+                    }
+                } catch (RuntimeException ex) {
+                    errors.add("Perk '" + def.id + "' requires unknown perk '" + reqId + "'.");
+                }
                 if (def.incompatibleWith.contains(reqId, false)) {
                     errors.add("Perk '" + def.id + "' lists '" + reqId + "' in both requiresAny and incompatibleWith.");
                 }
@@ -144,6 +151,20 @@ public final class PerkDataValidator {
             infos.add(String.format(Locale.US,
                 "Achievable critChance (%.2f) exceeds critChanceCeiling (%.2f) — excess crit chance is capped.",
                 maxCritChance, config.critChanceCeiling));
+        }
+
+        float worstMinDmgDelta = sumWorstCompatibleDeltas(all, "minDamage", maxSlots, true);
+        if (worstMinDmgDelta <= -8f) {
+            infos.add(String.format(Locale.US,
+                "Worst-case flat minDamage delta reaches %.1f (verify clamping so minDamage stays > 0 and <= maxDamage).",
+                worstMinDmgDelta));
+        }
+
+        float worstSpeedDelta = sumWorstCompatibleDeltas(all, "projectileSpeed", maxSlots, true);
+        if (worstSpeedDelta <= -200f) {
+            infos.add(String.format(Locale.US,
+                "Worst-case flat projectileSpeed delta reaches %.1f (verify minimum bullet speed clamp).",
+                worstSpeedDelta));
         }
     }
 

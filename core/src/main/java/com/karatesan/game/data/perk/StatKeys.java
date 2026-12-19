@@ -11,15 +11,15 @@ public final class StatKeys {
     public static final ObjectSet<String> STATS = ObjectSet.with(
         "minDamage", "maxDamage", "fireCooldownPenalty", "fireRateBonus", "projectileCount",
         "spreadAngle", "inaccuracy", "projectileSpeed", "range", "critChance", "critMultiplier",
-        "damageMultiplier", "armor", "dodgeChance", "pickupRadius", "xpMultiplier",
-        "luck", "moveSpeedMultiplier", "pierceDamageRetention", "ricochetDamageRetention",
+        "damageMultiplier", "armor", "armorMultiplier", "dodgeChance", "pickupRadius", "xpMultiplier",
+        "luck", "moveSpeedMultiplier", "playerSizeMultiplier", "pierceDamageRetention", "ricochetDamageRetention",
         "explosionRadiusMultiplier", "explosionDamageRatio", "knockbackForce", "homingRange",
-        "maxHp", "hpRegen", "hpRegenMultiplier"
+        "maxHp", "hpRegen", "hpRegenMultiplier", "projectileSizeMultiplier"
     );
 
     public static final ObjectSet<String> TRAITS = ObjectSet.with(
         "PIERCE", "RICOCHET_CHANCE", "RICOCHET_COUNT", "EXPLOSION_CHANCE", "EXTRA_PERK_CHOICE",
-        "RAILGUN_VISUAL", "HOMING"
+        "RAILGUN_VISUAL", "HOMING", "SIEGE_CANNON_VISUAL"
     );
 
     public static final ObjectSet<String> PLANNED_STATS = new ObjectSet<>();

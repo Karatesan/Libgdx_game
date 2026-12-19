@@ -5,5 +5,8 @@ public enum ProjectileOrigin {
     OVERCHARGE,
     DEATH_BLOSSOM,
     SOUL_HARVEST,
-    SHRAPNEL
+    SHRAPNEL,
+    BONUS_SHOT,
+    CHAOS_CLONE,
+    OMEGA_PRISM
 }

@@ -76,6 +76,21 @@ public class UISystem extends EntitySystem {
         HealthComponent health = Mappers.health.get(player);
         hudRenderer.drawHP(health.currentHp, health.maxHp, screenW, screenH);
 
+        var reactive = Mappers.reactiveArmor.get(player);
+        boolean hasPlates = reactive != null && reactive.maxPlates > 0;
+        if (hasPlates) {
+            float progress = 0f;
+            if (reactive.currentPlates < reactive.maxPlates && reactive.cooldown > 0f) {
+                progress = 1f - (reactive.remainingCooldown / reactive.cooldown);
+            }
+            hudRenderer.drawIronPlates(reactive.currentPlates, reactive.maxPlates, progress, screenH);
+        }
+
+        var pain = Mappers.painEngine.get(player);
+        if (pain != null && pain.maxCharge > 0f) {
+            hudRenderer.drawPainEngineBar(pain.storedCharge, pain.maxCharge, pain.minTriggerCharge, hasPlates, screenH);
+        }
+
         SessionComponent session = Mappers.session.get(sessionEntity);
 
         // --- DRAW KILL COUNT (Anchored to Top-Right) ---

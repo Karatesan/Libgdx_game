@@ -10,6 +10,8 @@ public class BulletComponent implements Component, Poolable {
     public boolean isPierce = false;
     public ProjectileOrigin origin = ProjectileOrigin.PRIMARY;
     public boolean hasLandedHit = false;
+    public float bonusKnockback = 0f;
+    public float painHealOnKill = 0f;
 
     @Override
     public void reset() {
@@ -19,5 +21,7 @@ public class BulletComponent implements Component, Poolable {
         isPierce = false;
         origin = ProjectileOrigin.PRIMARY;
         hasLandedHit = false;
+        bonusKnockback = 0f;
+        painHealOnKill = 0f;
     }
 }

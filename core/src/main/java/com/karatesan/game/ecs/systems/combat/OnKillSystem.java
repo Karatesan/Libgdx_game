@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.utils.IntArray;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
@@ -14,13 +15,25 @@ import com.karatesan.game.ecs.components.combat.hit.ResolvedHitComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileOrigin;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
 import com.karatesan.game.ecs.components.core.RunStatsComponent;
+import com.karatesan.game.ecs.components.perks.AssassinsMarkComponent;
 import com.karatesan.game.ecs.components.perks.ChainReactionComponent;
+import com.karatesan.game.ecs.components.perks.ChaosTheoryComponent;
+import com.karatesan.game.ecs.components.perks.CryoShatterComponent;
 import com.karatesan.game.ecs.components.perks.LifeStealComponent;
 import com.karatesan.game.ecs.components.perks.RampageComponent;
+import com.karatesan.game.ecs.components.perks.ReactiveArmorComponent;
 import com.karatesan.game.ecs.components.perks.SoulHarvestComponent;
+import com.karatesan.game.ecs.components.render.VfxType;
 import com.karatesan.game.ecs.components.render.VisualId;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
+import com.karatesan.game.ecs.components.stats.OffensiveStatsComponent;
+import com.karatesan.game.ecs.components.tag.EnemyComponent;
+import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
+import com.karatesan.game.ecs.logic.combat.RadialPulseHelper;
+import com.karatesan.game.ecs.logic.combat.StatusEffectHelper;
+import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
+import com.karatesan.game.ecs.systems.perks.AssassinsMarkSystem;
 import com.karatesan.game.ecs.systems.perks.RampageSystem;
 
 /**
@@ -35,15 +48,21 @@ public class OnKillSystem extends IteratingSystem {
     private static final float SOUL_DART_SPEED = 440f;
     private static final float SOUL_DART_MIN_RANGE = 650f;
     private static final Color SOUL_DART_COLOR = new Color(0.92f, 0.45f, 1f, 1f);
+    private static final Color VITAL_BURST_COLOR = new Color(1f, 0.18f, 0.28f, 0.95f);
+    private static final Color CRYO_SHATTER_COLOR = new Color(0.50f, 0.92f, 1f, 0.95f);
+    private static final Color QUANTUM_IMPLOSION_COLOR = new Color(0.85f, 0.25f, 1f, 0.95f);
 
     private final EntityFactory factory;
     private final GameContext context;
+    private final EnemySpatialGrid enemyGrid;
+    private final IntArray burstCandidates = new IntArray(32);
     private float elapsedTime = 0f;
 
-    public OnKillSystem(EntityFactory factory, GameContext context) {
+    public OnKillSystem(EntityFactory factory, GameContext context, EnemySpatialGrid enemyGrid) {
         super(Family.all(HitEventComponent.class, ResolvedHitComponent.class).get());
         this.factory = factory;
         this.context = context;
+        this.enemyGrid = enemyGrid;
     }
 
     @Override
@@ -110,6 +129,99 @@ public class OnKillSystem extends IteratingSystem {
                 rampage.currentStacks = Math.min(rampage.maxStacks, rampage.currentStacks + 1);
                 if (rampage.currentStacks != prev) {
                     RampageSystem.syncBuffs(hitEvent.attacker, rampage, getEngine());
+                }
+            }
+
+            ReactiveArmorComponent reactive = Mappers.reactiveArmor.get(hitEvent.attacker);
+            if (reactive != null && reactive.currentPlates < reactive.maxPlates && reactive.killCdr > 0f) {
+                float minRemaining = Math.max(0f, reactive.minCooldownFloor - reactive.plateRechargeElapsed);
+                reactive.remainingCooldown = Math.max(minRemaining, reactive.remainingCooldown - reactive.killCdr);
+            }
+
+            if (hitEvent.sourceType == HitSourceType.PROJECTILE && hitEvent.source != null) {
+                var bullet = Mappers.bullet.get(hitEvent.source);
+                if (bullet != null && bullet.painHealOnKill > 0f) {
+                    HealthComponent attackerHp = Mappers.health.get(hitEvent.attacker);
+                    if (attackerHp != null && attackerHp.currentHp > 0f && attackerHp.currentHp < attackerHp.maxHp) {
+                        attackerHp.currentHp = Math.min(attackerHp.maxHp, attackerHp.currentHp + bullet.painHealOnKill);
+                    }
+                }
+            }
+
+            EnemyComponent killedEnemy = hitEvent.target != null ? Mappers.enemy.get(hitEvent.target) : null;
+            if (killedEnemy != null && killedEnemy.isAssassinsMarked) {
+                killedEnemy.isAssassinsMarked = false;
+                if (stats != null) {
+                    stats.markKills++;
+                }
+                AssassinsMarkComponent mark = Mappers.assassinsMark.get(hitEvent.attacker);
+                if (mark != null) {
+                    AssassinsMarkSystem.clearMark(mark);
+                    AssassinsMarkSystem.triggerFocusBuff(hitEvent.attacker, mark, getEngine());
+                    if (mark.vitalBurstRadius > 0f && mark.vitalBurstDamagePercent > 0f
+                        && hitEvent.procDepth <= MAX_CHAIN_PROC_DEPTH) {
+                        WeaponComponent wpn = Mappers.weapon.get(hitEvent.attacker);
+                        OffensiveStatsComponent off = Mappers.offense.get(hitEvent.attacker);
+                        if (wpn != null && off != null) {
+                            float burstDmg = WeaponComponent.averageDamage(wpn, off) * mark.vitalBurstDamagePercent;
+                            RadialPulseHelper.emitShockwave(factory, enemyGrid, burstCandidates,
+                                hitEvent.attacker, hitEvent.x, hitEvent.y, mark.vitalBurstRadius, burstDmg, 0f,
+                                HitSourceType.VITAL_BURST, hitEvent.procDepth + 1, killedEnemy.entityId,
+                                VITAL_BURST_COLOR, 0.25f);
+                        }
+                    }
+                }
+            }
+
+            if (killedEnemy != null && (killedEnemy.isChilled() || killedEnemy.isFrozen())
+                && hitEvent.procDepth <= MAX_CHAIN_PROC_DEPTH) {
+                CryoShatterComponent cryo = Mappers.cryoShatter.get(hitEvent.attacker);
+                if (cryo != null && cryo.shatterRadius > 0f && cryo.shatterDamagePercent > 0f) {
+                    WeaponComponent wpn = Mappers.weapon.get(hitEvent.attacker);
+                    OffensiveStatsComponent off = Mappers.offense.get(hitEvent.attacker);
+                    if (wpn != null && off != null) {
+                        float shatterDmg = WeaponComponent.averageDamage(wpn, off) * cryo.shatterDamagePercent;
+                        factory.createVfx(VfxType.CRYO_SHATTER, hitEvent.x, hitEvent.y, MathUtils.random(360f),
+                            cryo.shatterRadius, 0.26f, CRYO_SHATTER_COLOR, 1);
+                        int hitCount = RadialPulseHelper.collectInCircle(enemyGrid, hitEvent.x, hitEvent.y,
+                            cryo.shatterRadius, killedEnemy.entityId, burstCandidates);
+                        for (int i = 0; i < hitCount; i++) {
+                            int idx = burstCandidates.get(i);
+                            Entity target = enemyGrid.entities[idx];
+                            factory.createHitEvent(target, null, hitEvent.attacker, HitSourceType.SHATTER,
+                                shatterDmg, enemyGrid.posX[idx], enemyGrid.posY[idx], hitEvent.procDepth + 1);
+                            if (cryo.shatterSpreadsChill) {
+                                StatusEffectHelper.applyChill(Mappers.enemy.get(target),
+                                    cryo.chillSlowPercent, cryo.chillDuration);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (killedEnemy != null && killedEnemy.isQuantumMarked()
+                && hitEvent.procDepth <= MAX_CHAIN_PROC_DEPTH) {
+                killedEnemy.quantumMarkTimer = 0f;
+                ChaosTheoryComponent chaos = Mappers.chaosTheory.get(hitEvent.attacker);
+                if (chaos != null && chaos.quantumRadius > 0f && chaos.quantumDamagePercent > 0f) {
+                    WeaponComponent wpn = Mappers.weapon.get(hitEvent.attacker);
+                    OffensiveStatsComponent off = Mappers.offense.get(hitEvent.attacker);
+                    if (wpn != null && off != null) {
+                        float implosionDmg = WeaponComponent.averageDamage(wpn, off) * chaos.quantumDamagePercent;
+                        burstCandidates.clear();
+                        RadialPulseHelper.emitShockwave(factory, enemyGrid, burstCandidates, hitEvent.attacker,
+                            hitEvent.x, hitEvent.y, chaos.quantumRadius, implosionDmg, 0f,
+                            HitSourceType.CHAOS_IMPLOSION, hitEvent.procDepth + 1, killedEnemy.entityId,
+                            QUANTUM_IMPLOSION_COLOR, 0.26f);
+                        if (chaos.quantumPullImpulse > 0f) {
+                            for (int i = 0; i < burstCandidates.size; i++) {
+                                int idx = burstCandidates.get(i);
+                                StatusEffectHelper.applyPullImpulse(Mappers.enemy.get(enemyGrid.entities[idx]),
+                                    hitEvent.x, hitEvent.y, enemyGrid.posX[idx], enemyGrid.posY[idx],
+                                    chaos.quantumPullImpulse);
+                            }
+                        }
+                    }
                 }
             }
 

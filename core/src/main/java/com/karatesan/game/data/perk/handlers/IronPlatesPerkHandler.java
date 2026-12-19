@@ -15,17 +15,33 @@ public class IronPlatesPerkHandler implements PerkHandler {
         boolean isNew = (comp == null);
         if (isNew) {
             comp = engine.createComponent(ReactiveArmorComponent.class);
-            comp.ready = true;
             comp.remainingCooldown = 0f;
+            comp.plateRechargeElapsed = 0f;
             player.add(comp);
         }
         if (current.behavioralConfig != null) {
             for (JsonValue effectNode = current.behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
                 if ("PASSIVE_TRIGGER".equals(effectNode.getString("type", ""))
-                    && "BLOCK_HIT".equals(effectNode.getString("effect", ""))) {
-                    comp.cooldown = effectNode.getFloat("cooldown", 0f);
-                    if (!isNew) {
-                        comp.remainingCooldown = Math.min(comp.remainingCooldown, comp.cooldown);
+                    && "ABLATIVE_PLATES".equals(effectNode.getString("effect", ""))) {
+                    int prevMax = comp.maxPlates;
+                    comp.maxPlates = effectNode.getInt("maxPlates", 1);
+                    comp.cooldown = effectNode.getFloat("cooldown", 16f);
+                    comp.minCooldownFloor = effectNode.getFloat("minCooldownFloor", 6f);
+                    comp.killCdr = effectNode.getFloat("killCdr", 0.25f);
+                    comp.shockwaveRadius = effectNode.getFloat("radius", 110f);
+                    comp.shockwaveKnockback = effectNode.getFloat("knockbackForce", 220f);
+                    if (isNew) {
+                        comp.currentPlates = comp.maxPlates;
+                    } else {
+                        if (comp.maxPlates > prevMax) {
+                            comp.currentPlates = Math.min(comp.maxPlates, comp.currentPlates + (comp.maxPlates - prevMax));
+                        }
+                        if (comp.currentPlates < comp.maxPlates) {
+                            comp.remainingCooldown = Math.min(comp.remainingCooldown, comp.cooldown);
+                        } else {
+                            comp.remainingCooldown = 0f;
+                            comp.plateRechargeElapsed = 0f;
+                        }
                     }
                 }
             }

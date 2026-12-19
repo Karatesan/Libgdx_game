@@ -5,40 +5,58 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.utils.JsonValue;
 import com.karatesan.game.data.perk.PerkLevel;
 import com.karatesan.game.ecs.Mappers;
-import com.karatesan.game.ecs.components.perks.Buff;
 import com.karatesan.game.ecs.components.perks.OmegaProtocolComponent;
 
+/**
+ * Parses {@code OMEGA_MODES} behavioral config onto {@link OmegaProtocolComponent}.
+ */
 public class OmegaProtocolPerkHandler implements PerkHandler {
 
     @Override
     public void onAcquire(Entity player, PerkLevel current, Engine engine) {
         OmegaProtocolComponent omega = Mappers.omegaProtocol.get(player);
-        if (omega == null) {
+        boolean newlyCreated = (omega == null);
+        if (newlyCreated) {
             omega = engine.createComponent(OmegaProtocolComponent.class);
-            omega.sourceId = "omega_protocol";
-            omega.timer = 0f;
+            omega.currentMode = OmegaProtocolComponent.OmegaMode.PRISM;
+            omega.active = true;
+            omega.tickTimer = 0f;
+            omega.orbitAngle = 0f;
             player.add(omega);
         }
 
-        omega.buffPool.clear();
         if (current.behavioralConfig != null) {
             for (JsonValue effectNode = current.behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
-                if (!"PERIODIC_RANDOM_BUFF".equals(effectNode.getString("type", ""))) continue;
+                if (!"OMEGA_MODES".equals(effectNode.getString("type", ""))) continue;
 
-                omega.interval = effectNode.getFloat("interval");
-                omega.buffDuration = effectNode.getFloat("buffDuration");
-                omega.buffCount = effectNode.getInt("buffCount");
+                omega.activeDuration = effectNode.getFloat("activeDuration", 0f);
+                omega.cooldownDuration = effectNode.getFloat("cooldownDuration", 0f);
 
-                JsonValue poolNode = effectNode.get("buffPool");
-                if (poolNode != null) {
-                    for (JsonValue entry = poolNode.child; entry != null; entry = entry.next) {
-                        omega.buffPool.add(new Buff(
-                            omega.sourceId,
-                            entry.getFloat("value"),
-                            entry.getString("target")
-                        ));
-                    }
-                }
+                omega.prismCount = effectNode.getInt("prismCount", 0);
+                omega.prismDamagePercent = effectNode.getFloat("prismDamagePercent", 0f);
+                omega.prismInheritCrit = effectNode.getBoolean("prismInheritCrit", false);
+
+                omega.lanceInterval = effectNode.getFloat("lanceInterval", 0f);
+                omega.lanceRadius = effectNode.getFloat("lanceRadius", 0f);
+                omega.lanceDamagePercent = effectNode.getFloat("lanceDamagePercent", 0f);
+                omega.lanceCanCrit = effectNode.getBoolean("lanceCanCrit", false);
+
+                omega.reactorRadius = effectNode.getFloat("reactorRadius", 0f);
+                omega.reactorDpsPercent = effectNode.getFloat("reactorDpsPercent", 0f);
+                omega.reactorNovaRadius = effectNode.getFloat("reactorNovaRadius", 0f);
+                omega.reactorNovaDamagePercent = effectNode.getFloat("reactorNovaDamagePercent", 0f);
+                omega.reactorNovaKnockback = effectNode.getFloat("reactorNovaKnockback", 0f);
+                omega.reactorNovaStunDuration = effectNode.getFloat("reactorNovaStunDuration", 0f);
+            }
+        }
+
+        if (newlyCreated) {
+            omega.stateTimer = omega.activeDuration;
+        } else {
+            float maxStateTimer = omega.active ? omega.activeDuration : omega.cooldownDuration;
+            omega.stateTimer = Math.min(omega.stateTimer, maxStateTimer);
+            if (omega.active && omega.currentMode == OmegaProtocolComponent.OmegaMode.LANCE && omega.lanceInterval > 0f) {
+                omega.tickTimer = Math.min(omega.tickTimer, omega.lanceInterval);
             }
         }
     }

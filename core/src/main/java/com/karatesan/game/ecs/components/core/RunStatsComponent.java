@@ -21,6 +21,15 @@ public class RunStatsComponent implements Component {
     public float explosionDamage;
     public float chainExplosionDamage;
     public float trailDamage;
+    public float bonusShotDamage;
+    public float vitalBurstDamage;
+    public float shockwaveDamage;      // iron_plates
+    public float cryoShatterDamage;
+    public float chainLightningDamage;
+    public float chaosAnomalyDamage;
+    public float omegaProtocolDamage;
+    public float siegeDamage;          // mines + L3 cannon shockwave
+    public float bulldozeDamage;
     public float otherDamage;
 
     // Combat precision, crits & peaks
@@ -54,6 +63,11 @@ public class RunStatsComponent implements Component {
     public int shrapnelProcs;
     public int maxProcDepth;
     public int trailCapHits;
+    public int chainLightningProcs;
+    public int cryoFreezeProcs;
+    public int chaosAnomalyProcs;
+    public int bonusShotProcs;
+    public int markKills;
 
     // Defense & sustain
     public int hitsTaken;
@@ -88,6 +102,10 @@ public class RunStatsComponent implements Component {
     public float rampageOwnedTime;
     public float rampageStackTimeSum;
     public float rampageMaxStackTime;
+    public float painEngineOwnedTime;
+    public float painEngineStackTimeSum;
+    public float siegeOwnedTime;
+    public float siegeDeployedTime;
 
     public void recordDamageForDps(float dmg) {
         dpsBuckets[dpsBucketIndex] += dmg;
@@ -141,6 +159,14 @@ public class RunStatsComponent implements Component {
         return rampageOwnedTime > 0f ? rampageMaxStackTime / rampageOwnedTime : 0f;
     }
 
+    public float painEngineAvgStacks() {
+        return painEngineOwnedTime > 0f ? painEngineStackTimeSum / painEngineOwnedTime : 0f;
+    }
+
+    public float siegeUptime() {
+        return siegeOwnedTime > 0f ? siegeDeployedTime / siegeOwnedTime : 0f;
+    }
+
     public void reset() {
         totalDamage = 0f;
         baseProjectileDamage = 0f;
@@ -153,6 +179,15 @@ public class RunStatsComponent implements Component {
         explosionDamage = 0f;
         chainExplosionDamage = 0f;
         trailDamage = 0f;
+        bonusShotDamage = 0f;
+        vitalBurstDamage = 0f;
+        shockwaveDamage = 0f;
+        cryoShatterDamage = 0f;
+        chainLightningDamage = 0f;
+        chaosAnomalyDamage = 0f;
+        omegaProtocolDamage = 0f;
+        siegeDamage = 0f;
+        bulldozeDamage = 0f;
         otherDamage = 0f;
 
         shotsFired = 0;
@@ -182,6 +217,11 @@ public class RunStatsComponent implements Component {
         shrapnelProcs = 0;
         maxProcDepth = 0;
         trailCapHits = 0;
+        chainLightningProcs = 0;
+        cryoFreezeProcs = 0;
+        chaosAnomalyProcs = 0;
+        bonusShotProcs = 0;
+        markKills = 0;
 
         hitsTaken = 0;
         damageTaken = 0f;
@@ -213,5 +253,9 @@ public class RunStatsComponent implements Component {
         rampageOwnedTime = 0f;
         rampageStackTimeSum = 0f;
         rampageMaxStackTime = 0f;
+        painEngineOwnedTime = 0f;
+        painEngineStackTimeSum = 0f;
+        siegeOwnedTime = 0f;
+        siegeDeployedTime = 0f;
     }
 }

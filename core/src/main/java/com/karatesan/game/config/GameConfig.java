@@ -36,7 +36,7 @@ public class GameConfig {
     public Array<WaveEntry> waves = new Array<>();
 
     // ── Combat ──────────────────────────────────────────
-    public float iFramesDuration = 0.40f;
+    public float iFramesDuration = 0.20f;
     public float armorConstant = 50f;
     public float minFireCooldown = 0.08f;
     public float maxFireCooldown = 3.0f;

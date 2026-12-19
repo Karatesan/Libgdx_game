@@ -34,7 +34,22 @@ DEDICATED_PERK_METRIC = {
     "cheat_death": "cheat_death_triggers",
     "last_stand": "last_stand_uptime",
     "rampage": "rampage_avg_stacks",
+    "explosive_rounds": "explosion_damage",
+    "bouncing_chaos": "ricochet_damage",
+    "pinball_wizard": "ricochet_damage",
+    "depleted_uranium": "pierce_damage",
+    "railgun_tech": "pierce_damage",
+    "lucky_strikes": "bonus_shot_damage",
+    "assassins_mark": "mark_kills",
+    "pain_engine": "pain_engine_avg_stacks",
+    "cryo_shatter": "cryo_shatter_damage",
+    "static_overload": "chain_lightning_damage",
+    "chaos_theory": "chaos_anomaly_damage",
+    "omega_protocol": "omega_protocol_damage",
+    "siege_protocol": "siege_uptime",
 }
+
+DRAFT_ONLY_ECONOMY_PERKS = {"jackpot"}
 
 
 def fnum(row, key, default=0.0):
@@ -204,7 +219,8 @@ def analyze_solo_sweep(grouped, summaries, perks_meta, cols):
 
         if is_economy:
             if (
-                abs(max_entry["dt_pct"]) < 3.0
+                perk_id not in DRAFT_ONLY_ECONOMY_PERKS
+                and abs(max_entry["dt_pct"]) < 3.0
                 and abs(max_entry["dk_pct"]) < 3.0
                 and max_entry["d_lvl"] < 0.25
                 and max_entry["d_xp_coll"] < 0.02

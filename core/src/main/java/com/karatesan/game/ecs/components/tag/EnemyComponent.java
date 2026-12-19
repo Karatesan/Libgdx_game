@@ -15,6 +15,39 @@ public class EnemyComponent implements Component, Pool.Poolable {
     public float trailDamageCooldown = 0f;
     public float slowPercent = 0f;
     public float slowTimer = 0f;
+    public float knockbackVelX = 0f;
+    public float knockbackVelY = 0f;
+    public float chillSlowPercent = 0f;
+    public float chillTimer = 0f;
+    public float freezeTimer = 0f;
+    public float freezeImmunityTimer = 0f;
+    public float frozenCritMultBonus = 0f;
+    public float stunTimer = 0f;
+    public float stunImmunityTimer = 0f;
+    public boolean isAssassinsMarked = false;
+    public float vulnerabilityBonus = 0f;
+    public float vulnerabilityTimer = 0f;
+    public float quantumMarkTimer = 0f;
+
+    public boolean isChilled() {
+        return chillTimer > 0f;
+    }
+
+    public boolean isFrozen() {
+        return freezeTimer > 0f;
+    }
+
+    public boolean isStunned() {
+        return stunTimer > 0f;
+    }
+
+    public boolean isVulnerable() {
+        return vulnerabilityTimer > 0f && vulnerabilityBonus > 0f;
+    }
+
+    public boolean isQuantumMarked() {
+        return quantumMarkTimer > 0f;
+    }
 
     @Override
     public void reset() {
@@ -27,5 +60,18 @@ public class EnemyComponent implements Component, Pool.Poolable {
         trailDamageCooldown = 0f;
         slowPercent = 0f;
         slowTimer = 0f;
+        knockbackVelX = 0f;
+        knockbackVelY = 0f;
+        chillSlowPercent = 0f;
+        chillTimer = 0f;
+        freezeTimer = 0f;
+        freezeImmunityTimer = 0f;
+        frozenCritMultBonus = 0f;
+        stunTimer = 0f;
+        stunImmunityTimer = 0f;
+        isAssassinsMarked = false;
+        vulnerabilityBonus = 0f;
+        vulnerabilityTimer = 0f;
+        quantumMarkTimer = 0f;
     }
 }

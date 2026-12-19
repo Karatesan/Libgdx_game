@@ -13,6 +13,10 @@ public class VisualComponent implements Component, Poolable {
     public int variant = 0;
     public float stateTime = 0f;
     public float hitFlashTimer = 0f;
+    public float hitFlashDuration = 0.10f;
+    public float hitSqueezeTimer = 0f;
+    public float hitSqueezeDuration = 0.11f;
+    public float hitSqueezeAngleRad = 0f;
 
     @Override
     public void reset() {
@@ -21,5 +25,9 @@ public class VisualComponent implements Component, Poolable {
         variant = 0;
         stateTime = 0f;
         hitFlashTimer = 0f;
+        hitFlashDuration = 0.10f;
+        hitSqueezeTimer = 0f;
+        hitSqueezeDuration = 0.11f;
+        hitSqueezeAngleRad = 0f;
     }
 }

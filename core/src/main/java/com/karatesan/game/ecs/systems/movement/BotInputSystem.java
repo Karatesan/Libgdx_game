@@ -10,6 +10,7 @@ import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
 import com.karatesan.game.ecs.components.economy.PullableComponent;
 import com.karatesan.game.ecs.components.economy.XpComponent;
+import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
 import com.karatesan.game.ecs.components.physics.InputComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
@@ -38,6 +39,7 @@ public class BotInputSystem extends EntitySystem implements PausableSystem {
     private static final float SHOOT_RANGE_MARGIN = 15f;
     private static final float CLUSTER_RADIUS_SQ = 95f * 95f;
     private static final float EMERGENCY_DIST_SQ = 130f * 130f;
+    private static final float SIEGE_HOLD_DIST_SQ = 115f * 115f;
     private static final float MAX_LEAD_SECONDS = 0.65f;
     private static final int MAX_CLUSTER_SAMPLES = 48;
 
@@ -292,17 +294,29 @@ public class BotInputSystem extends EntitySystem implements PausableSystem {
             }
         }
 
+        // 3b. Siege Protocol: hold position to deploy cannon & mines when no enemy is in emergency range
+        PerkInventoryComponent inv = Mappers.perks.get(player);
+        boolean hasSiege = inv != null && inv.acquiredPerks.containsKey("siege_protocol");
+        boolean holdForSiege = hasSiege && hasEnemy
+            && nearestEnemyDistSq > SIEGE_HOLD_DIST_SQ
+            && stampedeWeightSum == 0f;
+
         // 4. Combine and normalize movement vector
-        float moveX = repelX + tangentX + xpAttractX;
-        float moveY = repelY + tangentY + xpAttractY;
-        float moveLenSq = moveX * moveX + moveY * moveY;
-        if (moveLenSq > 0.0001f) {
-            float invLen = 1f / (float) Math.sqrt(moveLenSq);
-            input.moveX = moveX * invLen;
-            input.moveY = moveY * invLen;
-        } else {
+        if (holdForSiege) {
             input.moveX = 0f;
             input.moveY = 0f;
+        } else {
+            float moveX = repelX + tangentX + xpAttractX;
+            float moveY = repelY + tangentY + xpAttractY;
+            float moveLenSq = moveX * moveX + moveY * moveY;
+            if (moveLenSq > 0.0001f) {
+                float invLen = 1f / (float) Math.sqrt(moveLenSq);
+                input.moveX = moveX * invLen;
+                input.moveY = moveY * invLen;
+            } else {
+                input.moveX = 0f;
+                input.moveY = 0f;
+            }
         }
 
         // 5. Cluster-aware target selection + lead aiming within weapon range

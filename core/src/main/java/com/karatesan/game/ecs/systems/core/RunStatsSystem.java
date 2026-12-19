@@ -13,7 +13,9 @@ import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileOrigin;
 import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.perks.LastStandComponent;
+import com.karatesan.game.ecs.components.perks.PainEngineComponent;
 import com.karatesan.game.ecs.components.perks.RampageComponent;
+import com.karatesan.game.ecs.components.perks.SiegeProtocolComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.utility.PausableSystem;
@@ -70,6 +72,20 @@ public class RunStatsSystem extends IteratingSystem implements PausableSystem {
             stats.rampageStackTimeSum += rampage.currentStacks * deltaTime;
             if (rampage.maxStacks > 0 && rampage.currentStacks >= rampage.maxStacks) {
                 stats.rampageMaxStackTime += deltaTime;
+            }
+        }
+
+        PainEngineComponent painEngine = Mappers.painEngine.get(player);
+        if (painEngine != null) {
+            stats.painEngineOwnedTime += deltaTime;
+            stats.painEngineStackTimeSum += painEngine.storedCharge * deltaTime;
+        }
+
+        SiegeProtocolComponent siege = Mappers.siegeProtocol.get(player);
+        if (siege != null) {
+            stats.siegeOwnedTime += deltaTime;
+            if (siege.deployed) {
+                stats.siegeDeployedTime += deltaTime;
             }
         }
     }
@@ -160,6 +176,22 @@ public class RunStatsSystem extends IteratingSystem implements PausableSystem {
             }
         } else if (hit.sourceType == HitSourceType.TRAIL) {
             stats.trailDamage += dmg;
+        } else if (hit.sourceType == HitSourceType.VITAL_BURST) {
+            stats.vitalBurstDamage += dmg;
+        } else if (hit.sourceType == HitSourceType.SHOCKWAVE) {
+            stats.shockwaveDamage += dmg;
+        } else if (hit.sourceType == HitSourceType.SHATTER) {
+            stats.cryoShatterDamage += dmg;
+        } else if (hit.sourceType == HitSourceType.LIGHTNING) {
+            stats.chainLightningDamage += dmg;
+        } else if (hit.sourceType == HitSourceType.CHAOS_IMPLOSION) {
+            stats.chaosAnomalyDamage += dmg;
+        } else if (hit.sourceType == HitSourceType.OMEGA_LANCE || hit.sourceType == HitSourceType.OMEGA_REACTOR) {
+            stats.omegaProtocolDamage += dmg;
+        } else if (hit.sourceType == HitSourceType.SIEGE) {
+            stats.siegeDamage += dmg;
+        } else if (hit.sourceType == HitSourceType.BULLDOZE) {
+            stats.bulldozeDamage += dmg;
         } else if (hit.sourceType == HitSourceType.PROJECTILE) {
             ProjectileOrigin origin = (bullet != null && bullet.origin != null)
                 ? bullet.origin : ProjectileOrigin.PRIMARY;
@@ -168,6 +200,9 @@ public class RunStatsSystem extends IteratingSystem implements PausableSystem {
                 case SOUL_HARVEST -> stats.soulHarvestDamage += dmg;
                 case SHRAPNEL -> stats.shrapnelDamage += dmg;
                 case OVERCHARGE -> stats.overchargeDamage += dmg;
+                case BONUS_SHOT -> stats.bonusShotDamage += dmg;
+                case CHAOS_CLONE -> stats.chaosAnomalyDamage += dmg;
+                case OMEGA_PRISM -> stats.omegaProtocolDamage += dmg;
                 case PRIMARY -> {
                     if (hit.fromRicochet) {
                         stats.ricochetDamage += dmg;

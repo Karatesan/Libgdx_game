@@ -17,7 +17,8 @@ public class CheatDeathHandler implements PerkHandler {
             player.add(cheatDeathComponent);
         }
         for (JsonValue effectNode = currentLevel.behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
-            if (effectNode.getString("type", "").equals("PASSIVE_TRIGGER")) {
+            if ("PASSIVE_TRIGGER".equals(effectNode.getString("type", ""))
+                && "CHEAT_DEATH".equals(effectNode.getString("effect", "CHEAT_DEATH"))) {
                 cheatDeathComponent.restoreHpPercent = effectNode.getFloat("restoreHpPercent");
                 cheatDeathComponent.cooldown = effectNode.getFloat("cooldown");
                 cheatDeathComponent.invincibilityDuration = effectNode.getFloat("invincibilityDuration");

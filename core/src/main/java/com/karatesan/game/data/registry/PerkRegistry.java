@@ -6,11 +6,13 @@ import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.ObjectMap;
+import com.badlogic.gdx.utils.ObjectSet;
 import com.karatesan.game.data.perk.PerkDefinition;
 import com.karatesan.game.data.perk.PerkEffect;
 import com.karatesan.game.data.perk.PerkEffectType;
 import com.karatesan.game.data.perk.PerkLevel;
 import com.karatesan.game.data.perk.Rarity;
+import com.karatesan.game.data.perk.ScalingStatEffect;
 import com.karatesan.game.data.perk.StatKeys;
 
 /**
@@ -20,6 +22,9 @@ import com.karatesan.game.data.perk.StatKeys;
  * all behavioral effects are full per-level snapshots.
  */
 public class PerkRegistry {
+    private static final ObjectSet<String> VALID_SCALING_SOURCES = ObjectSet.with("maxHp", "playerLevel");
+    private static final ObjectSet<String> VALID_SCALING_TARGETS = ObjectSet.with("damageMultiplier");
+
     private final ObjectMap<String, PerkDefinition> byId = new ObjectMap<>();
     private final Array<PerkDefinition> all = new Array<>();
 
@@ -65,7 +70,8 @@ public class PerkRegistry {
             if (l.level != i + 1) {
                 throw new GdxRuntimeException("Perk '" + def.id + "': level index " + i + " has level=" + l.level);
             }
-            if (l.statEffects.size == 0 && l.statOverrides.size == 0 && l.onAcquireEffects.size == 0 && l.behavioralConfig == null) {
+            if (l.statEffects.size == 0 && l.statOverrides.size == 0 && l.onAcquireEffects.size == 0
+                && l.scalingEffects.size == 0 && l.behavioralConfig == null) {
                 throw new GdxRuntimeException("Perk '" + def.id + "' L" + l.level + ": level has no effects");
             }
             for (int j = 0; j < l.statEffects.size; j++) {
@@ -92,6 +98,21 @@ public class PerkRegistry {
                         "Perk '" + def.id + "' L" + l.level + ": unknown ON_ACQUIRE effect '" + e.target + "'");
                 }
             }
+            for (int j = 0; j < l.scalingEffects.size; j++) {
+                ScalingStatEffect s = l.scalingEffects.get(j);
+                if (!VALID_SCALING_SOURCES.contains(s.sourceStat())) {
+                    throw new GdxRuntimeException(
+                        "Perk '" + def.id + "' L" + l.level + ": unknown SCALING_STAT sourceStat '" + s.sourceStat() + "'");
+                }
+                if (s.sourceInterval() <= 0f) {
+                    throw new GdxRuntimeException(
+                        "Perk '" + def.id + "' L" + l.level + ": SCALING_STAT sourceInterval must be > 0");
+                }
+                if (!VALID_SCALING_TARGETS.contains(s.target())) {
+                    throw new GdxRuntimeException(
+                        "Perk '" + def.id + "' L" + l.level + ": unsupported SCALING_STAT target '" + s.target() + "'");
+                }
+            }
             if (l.behavioralConfig != null) {
                 validateBehavioralBuffTargets(def.id, l.level, l.behavioralConfig);
             }
@@ -108,7 +129,7 @@ public class PerkRegistry {
     }
 
     private void validateBehavioralBuffTargets(String perkId, int level, JsonValue behavioralConfig) {
-        String[] arrayKeys = {"buffs", "stackBuffs", "buffPool"};
+        String[] arrayKeys = {"buffs", "stackBuffs", "buffPool", "stationaryBuffs"};
         String[] objectKeys = {"stackBuff", "maxStackBonus"};
         for (JsonValue effectNode = behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
             for (String key : arrayKeys) {
@@ -174,6 +195,7 @@ public class PerkRegistry {
         level.statEffects = new Array<>();
         level.statOverrides = new Array<>();
         level.onAcquireEffects = new Array<>();
+        level.scalingEffects = new Array<>();
 
         JsonValue effectsNode = node.get("effects");
         boolean hasBehavioral = false;
@@ -190,6 +212,12 @@ public class PerkRegistry {
             } else if ("ON_ACQUIRE".equals(typeStr)) {
                 level.onAcquireEffects.add(new PerkEffect(PerkEffectType.ON_ACQUIRE, effectNode.getString("effect"),
                     effectNode.getFloat("value")));
+            } else if ("SCALING_STAT".equals(typeStr)) {
+                level.scalingEffects.add(new ScalingStatEffect(
+                    effectNode.getString("sourceStat", ""),
+                    effectNode.getFloat("sourceInterval", 0f),
+                    effectNode.getString("target", ""),
+                    effectNode.getFloat("valuePerInterval", 0f)));
             } else {
                 hasBehavioral = true;
             }

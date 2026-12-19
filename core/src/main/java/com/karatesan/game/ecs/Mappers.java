@@ -78,8 +78,6 @@ public final class Mappers {
         RampageComponent.class);
     public static final ComponentMapper<OmegaProtocolComponent> omegaProtocol = ComponentMapper.getFor(
         OmegaProtocolComponent.class);
-    public static final ComponentMapper<FocusFireComponent> focusFire = ComponentMapper.getFor(
-        FocusFireComponent.class);
     public static final ComponentMapper<OverchargeComponent> overcharge = ComponentMapper.getFor(
         OverchargeComponent.class);
     public static final ComponentMapper<ChaosTheoryComponent> chaosTheory = ComponentMapper.getFor(
@@ -94,6 +92,22 @@ public final class Mappers {
         BulletTrailComponent.class);
     public static final ComponentMapper<ReactiveArmorComponent> reactiveArmor = ComponentMapper.getFor(
         ReactiveArmorComponent.class);
+    public static final ComponentMapper<AssassinsMarkComponent> assassinsMark = ComponentMapper.getFor(
+        AssassinsMarkComponent.class);
+    public static final ComponentMapper<LuckyStrikesComponent> luckyStrikes = ComponentMapper.getFor(
+        LuckyStrikesComponent.class);
+    public static final ComponentMapper<PainEngineComponent> painEngine = ComponentMapper.getFor(
+        PainEngineComponent.class);
+    public static final ComponentMapper<CryoShatterComponent> cryoShatter = ComponentMapper.getFor(
+        CryoShatterComponent.class);
+    public static final ComponentMapper<StaticOverloadComponent> staticOverload = ComponentMapper.getFor(
+        StaticOverloadComponent.class);
+    public static final ComponentMapper<SiegeProtocolComponent> siegeProtocol = ComponentMapper.getFor(
+        SiegeProtocolComponent.class);
+    public static final ComponentMapper<ShrapnelCarapaceComponent> shrapnelCarapace = ComponentMapper.getFor(
+        ShrapnelCarapaceComponent.class);
+    public static final ComponentMapper<JuggernautComponent> juggernaut = ComponentMapper.getFor(
+        JuggernautComponent.class);
 
 
     // ── Weapon ──────────────────────────────────────────
@@ -124,6 +138,10 @@ public final class Mappers {
         TrailSegmentComponent.class);
     public static final ComponentMapper<PendingRemovalComponent> pendingRemoval = ComponentMapper.getFor(
         PendingRemovalComponent.class);
+    public static final ComponentMapper<ProximityMineComponent> proximityMine = ComponentMapper.getFor(
+        ProximityMineComponent.class);
+    public static final ComponentMapper<AnomalyZoneComponent> anomalyZone = ComponentMapper.getFor(
+        AnomalyZoneComponent.class);
 
     // ── Enemy ───────────────────────────────────────────
     public static final ComponentMapper<EnemyComponent> enemy = ComponentMapper.getFor(EnemyComponent.class);

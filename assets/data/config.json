@@ -171,7 +171,7 @@
       "damageScale": 2.00
     }
   ],
-  "iFramesDuration": 0.40,
+  "iFramesDuration": 0.20,
   "armorConstant": 50,
   "minFireCooldown": 0.08,
   "maxFireCooldown": 3.0,

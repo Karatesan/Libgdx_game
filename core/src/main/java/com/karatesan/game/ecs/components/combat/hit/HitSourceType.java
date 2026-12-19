@@ -6,5 +6,14 @@ public enum HitSourceType {
     EXPLOSION,
     THORNS,
     REFLECT,
-    TRAIL
+    TRAIL,
+    SHOCKWAVE,
+    LIGHTNING,
+    SHATTER,
+    OMEGA_LANCE,
+    OMEGA_REACTOR,
+    SIEGE,
+    VITAL_BURST,
+    CHAOS_IMPLOSION,
+    BULLDOZE
 }

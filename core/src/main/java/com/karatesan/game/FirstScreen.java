@@ -24,14 +24,15 @@ import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 import com.karatesan.game.ecs.systems.combat.*;
 import com.karatesan.game.ecs.systems.combat.CombatEventFinalizationSystem;
 import com.karatesan.game.ecs.systems.combat.CombatResolutionSystem;
-import com.karatesan.game.ecs.systems.feedback.FloatingCombatTextSystem;
+import com.karatesan.game.ecs.systems.feedback.CombatFeedbackSystem;
 import com.karatesan.game.ecs.systems.combat.ProjectileAfterHitSystem;
+import com.karatesan.game.ecs.systems.perks.AssassinsMarkSystem;
 import com.karatesan.game.ecs.systems.perks.DeathBlossomSystem;
-import com.karatesan.game.ecs.systems.perks.FocusFireSystem;
 import com.karatesan.game.ecs.systems.perks.LastStandPerkSystem;
 import com.karatesan.game.ecs.systems.perks.OmegaProtocolSystem;
 import com.karatesan.game.ecs.systems.perks.RampageSystem;
-import com.karatesan.game.ecs.systems.perks.ReactiveArmorSystem;
+import com.karatesan.game.ecs.systems.perks.RetaliationSystem;
+import com.karatesan.game.ecs.systems.perks.SiegeProtocolSystem;
 import com.karatesan.game.ecs.systems.perks.HpRegenSystem;
 import com.karatesan.game.ecs.systems.core.*;
 import com.karatesan.game.ecs.systems.debug.DebugDisplaySystem;
@@ -42,8 +43,11 @@ import com.karatesan.game.ecs.systems.movement.EnemySystem;
 import com.karatesan.game.ecs.systems.movement.HomingSystem;
 import com.karatesan.game.ecs.systems.movement.MovementSystem;
 import com.karatesan.game.ecs.systems.movement.PlayerInputSystem;
+import com.karatesan.game.ecs.systems.render.IsoProjection;
 import com.karatesan.game.ecs.systems.render.RenderSystem;
+import com.karatesan.game.ecs.systems.render.SpriteBank;
 import com.karatesan.game.ecs.systems.render.UISystem;
+import com.karatesan.game.ecs.systems.render.WorldEffectsLayer;
 import com.karatesan.game.ecs.systems.spawning.WaveSpawnerSystem;
 
 /**
@@ -62,6 +66,8 @@ public class FirstScreen implements Screen {
     PerkDirector perkDirector;
 
     private WatchBotController watchBot;
+    private SpriteBank spriteBank;
+    private WorldEffectsLayer worldEffectsLayer;
     private RenderSystem renderSystem;
     private UISystem uiSystem;
     private DebugDisplaySystem debugDisplaySystem;
@@ -98,6 +104,10 @@ public class FirstScreen implements Screen {
         camera = new OrthographicCamera();
         // Our game world is 800x600 units
         viewport = new FitViewport(config.viewportWidth, config.viewportHeight, camera);
+        camera.zoom = IsoProjection.CAMERA_ZOOM;
+
+        spriteBank = new SpriteBank();
+        worldEffectsLayer = new WorldEffectsLayer();
 
         //UI -------------------------------------------------------
         OrthographicCamera uiCamera = new OrthographicCamera();
@@ -123,10 +133,8 @@ public class FirstScreen implements Screen {
         } else {
             engine.addSystem(new PlayerInputSystem(viewport, context));
         }
-        engine.addSystem(new FocusFireSystem(context));
         engine.addSystem(new HpRegenSystem(context));
-        engine.addSystem(new ReactiveArmorSystem(context));
-        engine.addSystem(new WeaponSystem(entityFactory, context));
+        engine.addSystem(new WeaponSystem(entityFactory, context, worldEffectsLayer));
         engine.addSystem(new DeathBlossomSystem(entityFactory, context));
         engine.addSystem(new InvincibilitySystem());
         engine.addSystem(new ProfileBoundarySystem("In+Wpn"));
@@ -147,23 +155,28 @@ public class FirstScreen implements Screen {
 
         engine.addSystem(new CollisionSystem(context, entityFactory, enemyGrid));
         engine.addSystem(new TrailZoneSystem(entityFactory, enemyGrid, context));
+        engine.addSystem(new SiegeProtocolSystem(entityFactory, context, enemyGrid));
+        engine.addSystem(new AnomalyZoneSystem(enemyGrid));
+        engine.addSystem(new OmegaProtocolSystem(entityFactory, context, enemyGrid));
         engine.addSystem(new ProfileBoundarySystem("Collision"));
 
         engine.addSystem(new ProjectileImpactSystem(config, enemyGrid));
         engine.addSystem(new CombatResolutionSystem(config));
         engine.addSystem(new RunStatsSystem(context));
         engine.addSystem(new CheatDeathSystem(context));
-        engine.addSystem(new ProjectileAfterHitSystem(entityFactory));
+        engine.addSystem(new RetaliationSystem(entityFactory, context, enemyGrid));
+        engine.addSystem(new ProjectileAfterHitSystem(entityFactory, context, enemyGrid));
         engine.addSystem(new BulletRangeSystem());
-        engine.addSystem(new FloatingCombatTextSystem(entityFactory));
-        engine.addSystem(new OnKillSystem(entityFactory, context));
+        engine.addSystem(new CombatFeedbackSystem(entityFactory, engine.getSystem(CameraSystem.class),
+            worldEffectsLayer));
+        engine.addSystem(new OnKillSystem(entityFactory, context, enemyGrid));
         engine.addSystem(new OnDeathSystem(entityFactory, context));
         engine.addSystem(new CombatEventFinalizationSystem());
         engine.addSystem(new ProfileBoundarySystem("Combat"));
 
         engine.addSystem(new LastStandPerkSystem(context));
         engine.addSystem(new RampageSystem(context));
-        engine.addSystem(new OmegaProtocolSystem(context));
+        engine.addSystem(new AssassinsMarkSystem(context, enemyGrid));
         engine.addSystem(new MagnetSystem(context, config));
         engine.addSystem(new PickupSystem(context));
         engine.addSystem(new XpProcessingSystem(context));
@@ -183,7 +196,8 @@ public class FirstScreen implements Screen {
         engine.addSystem(new CleanupSystem());
         engine.addSystem(new ProfileBoundarySystem("Cleanup"));
 
-        renderSystem = new RenderSystem(game.spriteBatch, game.shapeDrawer, game.uiFont, camera, game.floorTexture);
+        renderSystem = new RenderSystem(game.spriteBatch, game.shapeDrawer, game.uiFont, camera,
+            spriteBank, worldEffectsLayer);
         engine.addSystem(renderSystem);
         engine.addSystem(new ProfileBoundarySystem("Render"));
 
@@ -236,6 +250,10 @@ public class FirstScreen implements Screen {
     public void dispose() {
         engine.removeAllSystems();
         engine.removeAllEntities();
+        if (spriteBank != null) {
+            spriteBank.dispose();
+            spriteBank = null;
+        }
         uiStage.dispose();
     }
 }

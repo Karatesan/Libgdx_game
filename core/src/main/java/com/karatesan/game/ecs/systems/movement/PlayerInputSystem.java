@@ -9,6 +9,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.physics.InputComponent;
+import com.karatesan.game.ecs.systems.render.IsoProjection;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class PlayerInputSystem extends EntitySystem implements PausableSystem {
@@ -42,7 +43,7 @@ public class PlayerInputSystem extends EntitySystem implements PausableSystem {
         mousePos.set(Gdx.input.getX(), Gdx.input.getY(), 0f);
         viewport.unproject(mousePos);
         input.aimX = mousePos.x;
-        input.aimY = mousePos.y;
+        input.aimY = IsoProjection.displayToWorldY(mousePos.y);
 
         input.shooting = Gdx.input.isButtonPressed(Input.Buttons.LEFT);
     }

@@ -30,6 +30,59 @@ public class HudRenderer {
         font.getData().setScale(1f);
     }
 
+    public void drawIronPlates(int currentPlates, int maxPlates, float rechargeProgress, float screenH) {
+        if (maxPlates <= 0) return;
+        float startX = 20f;
+        float y = screenH - 48f;
+        float pipW = 16f;
+        float pipH = 7f;
+        float gap = 5f;
+        for (int i = 0; i < maxPlates; i++) {
+            float x = startX + i * (pipW + gap);
+            if (i < currentPlates) {
+                shapeDrawer.setColor(0.45f, 0.88f, 1f, 0.95f);
+                shapeDrawer.filledRectangle(x, y, pipW, pipH);
+            } else {
+                shapeDrawer.setColor(0.25f, 0.35f, 0.42f, 0.65f);
+                shapeDrawer.filledRectangle(x, y, pipW, pipH);
+                if (i == currentPlates && rechargeProgress > 0f) {
+                    shapeDrawer.setColor(0.45f, 0.88f, 1f, 0.65f);
+                    shapeDrawer.filledRectangle(x, y, pipW * MathUtils.clamp(rechargeProgress, 0f, 1f), pipH);
+                }
+                shapeDrawer.setColor(0.55f, 0.75f, 0.85f, 0.8f);
+                shapeDrawer.rectangle(x, y, pipW, pipH, 1f);
+            }
+        }
+    }
+
+    public void drawPainEngineBar(float storedCharge, float maxCharge, float minTriggerCharge,
+                                  boolean belowPlates, float screenH) {
+        if (maxCharge <= 0f) return;
+        float x = 20f;
+        float y = belowPlates ? screenH - 60f : screenH - 48f;
+        float w = 84f;
+        float h = 6f;
+
+        float fill = MathUtils.clamp(storedCharge / maxCharge, 0f, 1f);
+        boolean armed = storedCharge >= minTriggerCharge;
+
+        shapeDrawer.setColor(0.22f, 0.16f, 0.14f, 0.75f);
+        shapeDrawer.filledRectangle(x, y, w, h);
+        if (fill > 0f) {
+            if (armed) {
+                shapeDrawer.setColor(1f, 0.45f, 0.22f, 0.95f);
+            } else {
+                shapeDrawer.setColor(0.95f, 0.65f, 0.25f, 0.80f);
+            }
+            shapeDrawer.filledRectangle(x, y, w * fill, h);
+        }
+        float thresholdX = x + w * MathUtils.clamp(minTriggerCharge / maxCharge, 0f, 1f);
+        shapeDrawer.setColor(1f, 0.9f, 0.75f, 0.85f);
+        shapeDrawer.line(thresholdX, y - 1f, thresholdX, y + h + 1f, 1f);
+        shapeDrawer.setColor(0.85f, 0.50f, 0.30f, 0.8f);
+        shapeDrawer.rectangle(x, y, w, h, 1f);
+    }
+
 
     public void drawXpBar(float currentXp, float xpToNextLevel, float screenW, float screenH) {
         float barHeight = 5f;

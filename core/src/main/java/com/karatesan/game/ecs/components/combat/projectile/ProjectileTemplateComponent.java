@@ -3,6 +3,7 @@ package com.karatesan.game.ecs.components.combat.projectile;
 import com.badlogic.ashley.core.Component;
 import com.badlogic.gdx.utils.Pool;
 import com.karatesan.game.ecs.components.render.VisualId;
+import com.karatesan.game.ecs.components.render.WeaponVisualType;
 
 public class ProjectileTemplateComponent implements Component, Pool.Poolable {
     //Ricochet-----------------------------------------------
@@ -29,6 +30,8 @@ public class ProjectileTemplateComponent implements Component, Pool.Poolable {
     //visuals-------------------------------------
     public VisualId projectileVisual = VisualId.BULLET_BASIC;
     public int projectileVisualTier = 0;
+    public float projectileSizeMultiplier = 1f;
+    public WeaponVisualType weaponVisual = WeaponVisualType.BASIC;
 
     //future perks
 
@@ -52,5 +55,7 @@ public class ProjectileTemplateComponent implements Component, Pool.Poolable {
 
         projectileVisual = VisualId.BULLET_BASIC;
         projectileVisualTier = 0;
+        projectileSizeMultiplier = 1f;
+        weaponVisual = WeaponVisualType.BASIC;
     }
 }

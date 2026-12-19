@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.ObjectMap;
 import com.karatesan.game.config.GameConfig;
@@ -15,6 +16,7 @@ import com.karatesan.game.data.perk.PerkDefinition;
 import com.karatesan.game.data.perk.PerkEffect;
 import com.karatesan.game.data.perk.PerkEffectType;
 import com.karatesan.game.data.perk.PerkLevel;
+import com.karatesan.game.data.perk.ScalingStatEffect;
 import com.karatesan.game.data.perk.StatKeys;
 import com.karatesan.game.data.registry.BlueprintRegistry;
 import com.karatesan.game.data.registry.PerkRegistry;
@@ -22,12 +24,15 @@ import com.karatesan.game.debug.DebugDisplay;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
 import com.karatesan.game.ecs.components.core.RunStatsComponent;
+import com.karatesan.game.ecs.components.economy.LevelDataComponent;
 import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
 import com.karatesan.game.ecs.components.perks.Buff;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
 import com.karatesan.game.ecs.components.perks.RuntimeStatBuffsComponent;
+import com.karatesan.game.ecs.components.perks.SiegeProtocolComponent;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.render.VisualId;
+import com.karatesan.game.ecs.components.render.WeaponVisualType;
 import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.stats.OffensiveStatsComponent;
@@ -49,6 +54,7 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
     private final ObjectMap<String, Float> statDeltas = new ObjectMap<>();
     private final ObjectMap<String, Float> traitDeltas = new ObjectMap<>();
     private final ObjectMap<String, Float> statOverrides = new ObjectMap<>();
+    private final Array<ScalingStatEffect> scalingEffects = new Array<>();
 
     private static final float DELTA_DISPLAY_SECONDS = 10f;
     private final StringBuilder deltaSb = new StringBuilder(48);
@@ -109,6 +115,7 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         statDeltas.clear();
         traitDeltas.clear();
         statOverrides.clear();
+        scalingEffects.clear();
 
         // ── 3. Accumulate all perk effects ──────────────────────
 
@@ -146,6 +153,9 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
                             "Override conflict on '" + effect.target + "': '" + perkId + "' overrides previous value");
                     }
                     statOverrides.put(effect.target, effect.value);
+                }
+                if (currentData.scalingEffects != null && currentData.scalingEffects.size > 0) {
+                    scalingEffects.addAll(currentData.scalingEffects);
                 }
             }
         }
@@ -193,7 +203,7 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 
         // ── 6. Write defensive stats ────────────────────────────
 
-        def.armor = pb.armor + d("armor");
+        def.armor = Math.max(0f, (pb.armor + d("armor")) * (1f + d("armorMultiplier")));
         def.dodgeChance = MathUtils.clamp(pb.dodgeChance + d("dodgeChance"), 0f, 1f);
 
         // ── 7. Write utility stats ──────────────────────────────
@@ -203,9 +213,18 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         util.luck = pb.luck + d("luck");
         util.extraPerkChoices = (int) t("EXTRA_PERK_CHOICE");
 
-        // ── 8. Write movement ───────────────────────────────────
+        // ── 8. Write movement & player size ─────────────────────
 
         mov.maxSpeed = Math.max(0f, pb.moveSpeed * (1.0f + d("moveSpeedMultiplier")));
+        float playerSizeScale = Math.max(0.5f, 1.0f + d("playerSizeMultiplier"));
+        var playerTransform = Mappers.transform.get(player);
+        var playerHitbox = Mappers.hitbox.get(player);
+        if (playerTransform != null) {
+            playerTransform.size = pb.size * playerSizeScale;
+        }
+        if (playerHitbox != null) {
+            playerHitbox.radius = (pb.size * playerSizeScale) * 0.5f;
+        }
 
         // ── 9. Write projectile template ────────────────────────
 
@@ -220,10 +239,32 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         tmpl.knockbackForce = d("knockbackForce");
         tmpl.homingLevel = (int) t("HOMING");
         tmpl.homingRange = Math.max(0f, d("homingRange"));
+        tmpl.projectileSizeMultiplier = Math.max(0.5f, 1f + d("projectileSizeMultiplier"));
 
         int railgunVisual = (int) t("RAILGUN_VISUAL");
-        tmpl.projectileVisual = railgunVisual > 0 ? VisualId.BULLET_RAILGUN : VisualId.BULLET_BASIC;
-        tmpl.projectileVisualTier = Math.max(0, railgunVisual);
+        int siegeCannonVisual = (int) t("SIEGE_CANNON_VISUAL");
+        if (railgunVisual > 0) {
+            tmpl.projectileVisual = VisualId.BULLET_RAILGUN;
+            tmpl.projectileVisualTier = railgunVisual;
+        } else if (siegeCannonVisual > 0) {
+            tmpl.projectileVisual = VisualId.BULLET_CANNON;
+            tmpl.projectileVisualTier = siegeCannonVisual;
+        } else {
+            tmpl.projectileVisual = VisualId.BULLET_BASIC;
+            tmpl.projectileVisualTier = 0;
+        }
+
+        if (railgunVisual > 0 || (inv != null && inv.getLevel("railgun_tech") > 0)) {
+            tmpl.weaponVisual = WeaponVisualType.RAILGUN;
+        } else if (siegeCannonVisual > 0 || (inv != null && inv.getLevel("siege_protocol") > 0)) {
+            tmpl.weaponVisual = WeaponVisualType.SIEGE;
+        } else if (inv != null && inv.getLevel("gatling_core") > 0) {
+            tmpl.weaponVisual = WeaponVisualType.MINIGUN;
+        } else if (inv != null && inv.getLevel("wall_of_lead") > 0) {
+            tmpl.weaponVisual = WeaponVisualType.SHOTGUN;
+        } else {
+            tmpl.weaponVisual = WeaponVisualType.BASIC;
+        }
 
         // ── 10. Handle maxHp (permanent gains heal, losses clamp) ─
 
@@ -250,9 +291,46 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         hp.hpRegen = pb.hpRegen + d("hpRegen");
         hp.hpRegenMultiplier = Math.max(0f, pb.hpRegenMultiplier + d("hpRegenMultiplier"));
 
+        // ── 11b. Apply SCALING_STAT rules (after maxHp is finalized) ──
+
+        if (scalingEffects.size > 0) {
+            LevelDataComponent levelData = Mappers.level.get(player);
+            for (int i = 0; i < scalingEffects.size; i++) {
+                ScalingStatEffect rule = scalingEffects.get(i);
+                if (rule.sourceInterval() <= 0f) continue;
+
+                float sourceVal;
+                switch (rule.sourceStat()) {
+                    case "maxHp" -> sourceVal = hp.maxHp;
+                    case "playerLevel" -> sourceVal = levelData != null ? (float) levelData.currentLevel : 1f;
+                    default -> {
+                        if (Gdx.app != null) {
+                            Gdx.app.error(TAG, "Unknown SCALING_STAT sourceStat: " + rule.sourceStat());
+                        }
+                        continue;
+                    }
+                }
+
+                float bonus = (float) Math.floor(sourceVal / rule.sourceInterval()) * rule.valuePerInterval();
+                switch (rule.target()) {
+                    case "damageMultiplier" -> off.damageMultiplier = Math.max(0f, off.damageMultiplier + bonus);
+                    default -> {
+                        if (Gdx.app != null) {
+                            Gdx.app.error(TAG, "Unsupported SCALING_STAT target: " + rule.target());
+                        }
+                    }
+                }
+            }
+        }
+
         // ── 12. Apply STAT_OVERRIDE last (wins over perks + buffs) ─
 
         applyStatOverrides(wpn);
+
+        SiegeProtocolComponent siege = Mappers.siegeProtocol.get(player);
+        if (siege != null && siege.deployed) {
+            wpn.projectileCount = 1;
+        }
 
         // Apply fallback spread for multi-projectile weapons only when no spread was defined or modified
         float rawSpread = wb.spreadAngle + d("spreadAngle");

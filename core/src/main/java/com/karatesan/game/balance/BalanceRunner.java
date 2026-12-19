@@ -30,6 +30,7 @@ import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
+import com.karatesan.game.ecs.systems.combat.AnomalyZoneSystem;
 import com.karatesan.game.ecs.systems.combat.BulletRangeSystem;
 import com.karatesan.game.ecs.systems.combat.CheatDeathSystem;
 import com.karatesan.game.ecs.systems.combat.CollisionSystem;
@@ -60,19 +61,21 @@ import com.karatesan.game.ecs.systems.movement.EnemySeparationSystem;
 import com.karatesan.game.ecs.systems.movement.EnemySystem;
 import com.karatesan.game.ecs.systems.movement.HomingSystem;
 import com.karatesan.game.ecs.systems.movement.MovementSystem;
+import com.karatesan.game.ecs.systems.perks.AssassinsMarkSystem;
 import com.karatesan.game.ecs.systems.perks.DeathBlossomSystem;
-import com.karatesan.game.ecs.systems.perks.FocusFireSystem;
 import com.karatesan.game.ecs.systems.perks.HpRegenSystem;
 import com.karatesan.game.ecs.systems.perks.LastStandPerkSystem;
 import com.karatesan.game.ecs.systems.perks.OmegaProtocolSystem;
 import com.karatesan.game.ecs.systems.perks.RampageSystem;
-import com.karatesan.game.ecs.systems.perks.ReactiveArmorSystem;
+import com.karatesan.game.ecs.systems.perks.RetaliationSystem;
+import com.karatesan.game.ecs.systems.perks.SiegeProtocolSystem;
 import com.karatesan.game.ecs.systems.spawning.WaveSpawnerSystem;
 import com.karatesan.game.ecs.utility.State;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -91,6 +94,7 @@ public class BalanceRunner {
 
     private static final float DT = 1f / 60f;
     private static final long DEFAULT_SEED_START = 1000L;
+    private static final String DEFAULT_LOG_DIR = "balance_logs";
 
     private static final String DEFAULT_MATRIX_SPEC = String.join(";",
         "RICOCHET_EXPLODE=bouncing_chaos,pinball_wizard,explosive_rounds",
@@ -101,9 +105,17 @@ public class BalanceRunner {
         "SHOTGUN_TRAIL=wall_of_lead,bullet_trail,bullet_hose",
         "SHOTGUN_CHOKE=wall_of_lead,choke_tube,heavy_ordnance",
         "TANK_BLOODTHIRST=juggernaut,iron_plates,bloodthirst,phase_shift",
+        "TANK_SUITE=shrapnel_carapace,juggernaut,iron_plates,pain_engine,second_wind",
         "BLOODTHIRST_REGEN_ANTI=bloodthirst,second_wind",
         "SOUL_DEATH_PROCS=soul_harvest,death_blossom,rampage",
-        "CHAOS_OMEGA=chaos_theory,omega_protocol"
+        "CHAOS_OMEGA=chaos_theory,omega_protocol",
+        "GATLING_PROCS=gatling_core,static_overload,cryo_shatter,lucky_strikes",
+        "GATLING_DICE=gatling_core,loaded_dice,extended_barrel", // tests flat min/max dmg interaction
+        "SEEKER_HOMING_BOOM=seeker_barrage,homing_instinct,explosive_rounds",
+        "SIEGE_FORTRESS=siege_protocol,juggernaut,iron_plates,pain_engine",
+        "THORNS_TANK=juggernaut,thick_skin,iron_plates,pain_engine",
+        "CRYO_CRIT=cryo_shatter,surgical_precision,assassins_mark,loaded_dice",
+        "LUCK_CRIT=jackpot,loaded_dice,lucky_strikes,chaos_theory"
     );
 
     public enum RunMode {
@@ -231,11 +243,12 @@ public class BalanceRunner {
                 sumCapSec / runsPerScenario, maxEntitiesSeen, deltaStr, scenElapsedMs / 1000.0);
         }
 
-        writeCsv(results, opts.outCsv());
+        File outputFile = resolveOutputFile(opts.outCsv());
+        writeCsv(results, outputFile);
 
         long totalElapsedMs = System.currentTimeMillis() - startMs;
         System.out.printf(Locale.US, "Done in %.2fs. Report written to %s (%d rows)%n",
-            totalElapsedMs / 1000.0, new File(opts.outCsv()).getAbsolutePath(), results.size());
+            totalElapsedMs / 1000.0, outputFile.getAbsolutePath(), results.size());
     }
 
     private static CliOptions parseArgs(String[] args) {
@@ -351,7 +364,7 @@ public class BalanceRunner {
         System.out.println("Options:");
         System.out.println("  --mode <MODE>           STRATEGIES (default), SOLO_PERK_SWEEP, SCENARIO_MATRIX");
         System.out.println("  --runs <N>              Runs per scenario (defaults: 250 / 50 / 100)");
-        System.out.println("  --out <path>            Output CSV path");
+        System.out.println("  --out <path>            Output CSV path (saved under balance_logs/ if relative; auto-incremented if exists)");
         System.out.println("  --max-seconds <sec>     Simulation time limit (defaults: 900 / 300 / 900)");
         System.out.println("  --seed-start <seed>     First RNG seed (default: 1000)");
         System.out.println("  --strategies <list>     Comma/semicolon list for STRATEGIES (use ';' or '+' with TARGETED:a+b)");
@@ -507,9 +520,7 @@ public class BalanceRunner {
         EnemySpatialGrid enemyGrid = new EnemySpatialGrid();
 
         engine.addSystem(new BotInputSystem(context));
-        engine.addSystem(new FocusFireSystem(context));
         engine.addSystem(new HpRegenSystem(context));
-        engine.addSystem(new ReactiveArmorSystem(context));
         engine.addSystem(new WeaponSystem(entityFactory, context));
         engine.addSystem(new DeathBlossomSystem(entityFactory, context));
         engine.addSystem(new InvincibilitySystem());
@@ -522,19 +533,23 @@ public class BalanceRunner {
 
         engine.addSystem(new CollisionSystem(context, entityFactory, enemyGrid));
         engine.addSystem(new TrailZoneSystem(entityFactory, enemyGrid, context));
+        engine.addSystem(new SiegeProtocolSystem(entityFactory, context, enemyGrid));
+        engine.addSystem(new AnomalyZoneSystem(enemyGrid));
+        engine.addSystem(new OmegaProtocolSystem(entityFactory, context, enemyGrid));
         engine.addSystem(new ProjectileImpactSystem(config, enemyGrid));
         engine.addSystem(new CombatResolutionSystem(config));
         engine.addSystem(new RunStatsSystem(context));
         engine.addSystem(new CheatDeathSystem(context));
-        engine.addSystem(new ProjectileAfterHitSystem(entityFactory));
+        engine.addSystem(new RetaliationSystem(entityFactory, context, enemyGrid));
+        engine.addSystem(new ProjectileAfterHitSystem(entityFactory, context, enemyGrid));
         engine.addSystem(new BulletRangeSystem());
-        engine.addSystem(new OnKillSystem(entityFactory, context));
+        engine.addSystem(new OnKillSystem(entityFactory, context, enemyGrid));
         engine.addSystem(new OnDeathSystem(entityFactory, context));
         engine.addSystem(new CombatEventFinalizationSystem());
 
         engine.addSystem(new LastStandPerkSystem(context));
         engine.addSystem(new RampageSystem(context));
-        engine.addSystem(new OmegaProtocolSystem(context));
+        engine.addSystem(new AssassinsMarkSystem(context, enemyGrid));
         engine.addSystem(new MagnetSystem(context, config));
         engine.addSystem(new PickupSystem(context));
         engine.addSystem(new XpProcessingSystem(context));
@@ -711,6 +726,15 @@ public class BalanceRunner {
             new CsvCol("explosion_damage", m -> fmt1(m.stats.explosionDamage)),
             new CsvCol("chain_explosion_damage", m -> fmt1(m.stats.chainExplosionDamage)),
             new CsvCol("trail_damage", m -> fmt1(m.stats.trailDamage)),
+            new CsvCol("bonus_shot_damage", m -> fmt1(m.stats.bonusShotDamage)),
+            new CsvCol("vital_burst_damage", m -> fmt1(m.stats.vitalBurstDamage)),
+            new CsvCol("shockwave_damage", m -> fmt1(m.stats.shockwaveDamage)),
+            new CsvCol("cryo_shatter_damage", m -> fmt1(m.stats.cryoShatterDamage)),
+            new CsvCol("chain_lightning_damage", m -> fmt1(m.stats.chainLightningDamage)),
+            new CsvCol("chaos_anomaly_damage", m -> fmt1(m.stats.chaosAnomalyDamage)),
+            new CsvCol("omega_protocol_damage", m -> fmt1(m.stats.omegaProtocolDamage)),
+            new CsvCol("siege_damage", m -> fmt1(m.stats.siegeDamage)),
+            new CsvCol("bulldoze_damage", m -> fmt1(m.stats.bulldozeDamage)),
             new CsvCol("other_damage", m -> fmt1(m.stats.otherDamage)),
 
             new CsvCol("shots_fired", m -> Integer.toString(m.stats.shotsFired)),
@@ -767,6 +791,13 @@ public class BalanceRunner {
             new CsvCol("last_stand_uptime", m -> fmt4(m.stats.lastStandUptime())),
             new CsvCol("rampage_avg_stacks", m -> fmt2(m.stats.rampageAvgStacks())),
             new CsvCol("rampage_max_stack_uptime", m -> fmt4(m.stats.rampageMaxStackUptime())),
+            new CsvCol("pain_engine_avg_charge", m -> fmt2(m.stats.painEngineAvgStacks())),
+            new CsvCol("siege_uptime", m -> fmt4(m.stats.siegeUptime())),
+            new CsvCol("chain_lightning_procs", m -> Integer.toString(m.stats.chainLightningProcs)),
+            new CsvCol("cryo_freeze_procs", m -> Integer.toString(m.stats.cryoFreezeProcs)),
+            new CsvCol("chaos_anomaly_procs", m -> Integer.toString(m.stats.chaosAnomalyProcs)),
+            new CsvCol("bonus_shot_procs", m -> Integer.toString(m.stats.bonusShotProcs)),
+            new CsvCol("mark_kills", m -> Integer.toString(m.stats.markKills)),
 
             new CsvCol("max_enemies_alive", m -> Integer.toString(m.maxEnemiesAlive)),
             new CsvCol("seconds_at_enemy_cap", m -> fmt2(m.secondsAtEnemyCap)),
@@ -795,8 +826,58 @@ public class BalanceRunner {
     private static String fmt2(float v) { return String.format(Locale.US, "%.2f", v); }
     private static String fmt4(float v) { return String.format(Locale.US, "%.4f", v); }
 
-    private static void writeCsv(List<RunMetrics> rows, String outputPath) throws IOException {
-        try (BufferedWriter w = new BufferedWriter(new FileWriter(outputPath))) {
+    private static Path resolveBalanceLogsDir() {
+        if (new File("assets/data").isDirectory()) {
+            return Path.of(DEFAULT_LOG_DIR);
+        }
+        if (new File("data").isDirectory()) {
+            return Path.of("..", DEFAULT_LOG_DIR);
+        }
+        return Path.of(DEFAULT_LOG_DIR);
+    }
+
+    private static File resolveOutputFile(String requestedPath) {
+        Path requested = Path.of(requestedPath).normalize();
+        Path logDir = resolveBalanceLogsDir();
+        Path target;
+        if (requested.isAbsolute()) {
+            target = requested;
+        } else if (requested.getNameCount() > 0 && DEFAULT_LOG_DIR.equals(requested.getName(0).toString())) {
+            target = logDir.getParent() != null
+                ? logDir.getParent().resolve(requested).normalize()
+                : requested;
+        } else {
+            target = logDir.resolve(requested).normalize();
+        }
+        return ensureUniqueFile(target.toFile());
+    }
+
+    private static File ensureUniqueFile(File file) {
+        if (!file.exists()) {
+            return file;
+        }
+        File parent = file.getParentFile();
+        String name = file.getName();
+        int dotIndex = name.lastIndexOf('.');
+        String stem = dotIndex > 0 ? name.substring(0, dotIndex) : name;
+        String ext = dotIndex > 0 ? name.substring(dotIndex) : "";
+
+        int index = 1;
+        while (true) {
+            File candidate = new File(parent, stem + "_" + index + ext);
+            if (!candidate.exists()) {
+                return candidate;
+            }
+            index++;
+        }
+    }
+
+    private static void writeCsv(List<RunMetrics> rows, File outputFile) throws IOException {
+        File parent = outputFile.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IOException("Failed to create output directory: " + parent.getAbsolutePath());
+        }
+        try (BufferedWriter w = new BufferedWriter(new FileWriter(outputFile))) {
             for (int i = 0; i < CSV_COLUMNS.size(); i++) {
                 if (i > 0) w.write(',');
                 w.write(CSV_COLUMNS.get(i).header());
