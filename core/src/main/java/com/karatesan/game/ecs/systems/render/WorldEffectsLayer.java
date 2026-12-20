@@ -15,7 +15,7 @@ public class WorldEffectsLayer {
 
     private static final int MAX_DECALS = 260;
     private static final int MAX_DROPLETS = 320;
-    private static final int MAX_SMOKE = 120;
+    private static final int MAX_SMOKE = 420;
     private static final int MAX_DROPLETS_PER_FRAME = 48;
     private static final float GRAVITY = -460f;
     private static final float DECAL_FADE_DURATION = 4.0f;
@@ -69,6 +69,7 @@ public class WorldEffectsLayer {
     private final float[] smokeG = new float[MAX_SMOKE];
     private final float[] smokeB = new float[MAX_SMOKE];
     private final float[] smokeA = new float[MAX_SMOKE];
+    private final boolean[] smokeHeavy = new boolean[MAX_SMOKE];
     private int smokeCursor = 0;
 
     public void update(float dt) {
@@ -194,9 +195,10 @@ public class WorldEffectsLayer {
 
     public void spawnMuzzleSmoke(float x, float y, float z, float aimDeg, WeaponVisualType type) {
         int count = switch (type) {
-            case SHOTGUN, SIEGE -> 3;
+            case SHOTGUN -> 3;
+            case SIEGE -> 4;
             case RAILGUN -> 2;
-            default -> 1;
+            default -> MathUtils.randomBoolean(0.45f) ? 2 : 1;
         };
         float rad = aimDeg * MathUtils.degreesToRadians;
         for (int i = 0; i < count; i++) {
@@ -215,31 +217,32 @@ public class WorldEffectsLayer {
             smokeVy[idx] = MathUtils.sin(spread) * speed;
             smokeVz[idx] = MathUtils.random(14f, 34f);
             smokeAge[idx] = 0f;
+            smokeHeavy[idx] = false;
 
             if (type == WeaponVisualType.RAILGUN) {
-                smokeSize[idx] = MathUtils.random(6f, 9f);
-                smokeEndSize[idx] = MathUtils.random(18f, 26f);
+                smokeSize[idx] = MathUtils.random(5f, 8f);
+                smokeEndSize[idx] = MathUtils.random(16f, 24f);
                 smokeMaxAge[idx] = MathUtils.random(0.28f, 0.42f);
                 smokeR[idx] = 0.72f;
                 smokeG[idx] = 0.90f;
                 smokeB[idx] = 0.96f;
-                smokeA[idx] = 0.46f;
+                smokeA[idx] = 0.42f;
             } else if (type == WeaponVisualType.SIEGE) {
-                smokeSize[idx] = MathUtils.random(9f, 14f);
-                smokeEndSize[idx] = MathUtils.random(28f, 40f);
-                smokeMaxAge[idx] = MathUtils.random(0.45f, 0.65f);
-                smokeR[idx] = 0.88f;
-                smokeG[idx] = 0.80f;
+                smokeSize[idx] = MathUtils.random(8f, 11f);
+                smokeEndSize[idx] = MathUtils.random(26f, 38f);
+                smokeMaxAge[idx] = MathUtils.random(0.48f, 0.70f);
+                smokeR[idx] = 0.86f;
+                smokeG[idx] = 0.79f;
                 smokeB[idx] = 0.72f;
-                smokeA[idx] = 0.52f;
+                smokeA[idx] = 0.40f;
             } else {
-                smokeSize[idx] = MathUtils.random(5f, 8f);
-                smokeEndSize[idx] = MathUtils.random(14f, 22f);
+                smokeSize[idx] = MathUtils.random(4f, 7f);
+                smokeEndSize[idx] = MathUtils.random(12f, 20f);
                 smokeMaxAge[idx] = MathUtils.random(0.22f, 0.36f);
-                smokeR[idx] = 0.90f;
-                smokeG[idx] = 0.86f;
+                smokeR[idx] = 0.88f;
+                smokeG[idx] = 0.85f;
                 smokeB[idx] = 0.80f;
-                smokeA[idx] = 0.38f;
+                smokeA[idx] = 0.32f;
             }
         }
     }
@@ -259,11 +262,78 @@ public class WorldEffectsLayer {
         smokeSize[idx] = Math.max(8f, size * 0.65f);
         smokeEndSize[idx] = Math.max(20f, size * 1.45f);
         smokeAge[idx] = 0f;
+        smokeHeavy[idx] = false;
         smokeMaxAge[idx] = MathUtils.random(0.38f, 0.60f);
         smokeR[idx] = 0.82f;
         smokeG[idx] = 0.74f;
         smokeB[idx] = 0.76f;
         smokeA[idx] = 0.42f;
+    }
+
+    public void spawnSiegeTransitionSmoke(float x, float y, boolean deploying) {
+        final int heavyCount = deploying ? 38 : 34;
+        for (int i = 0; i < heavyCount; i++) {
+            int idx = smokeCursor;
+            smokeCursor = (smokeCursor + 1) % MAX_SMOKE;
+
+            float ox = (MathUtils.random() + MathUtils.random() - 1f) * 32f;
+            float oy = (MathUtils.random() + MathUtils.random() - 1f) * 32f;
+            float z = MathUtils.random(6f, 60f);
+            float angle = MathUtils.random(MathUtils.PI2);
+            float speed = MathUtils.random(8f, 36f);
+
+            smokeX[idx] = x + ox;
+            smokeY[idx] = y + oy;
+            smokeZ[idx] = z;
+            smokeVx[idx] = MathUtils.cos(angle) * speed;
+            smokeVy[idx] = MathUtils.sin(angle) * speed;
+            smokeVz[idx] = MathUtils.random(12f, 36f);
+            smokeSize[idx] = MathUtils.random(44f, 62f);
+            smokeEndSize[idx] = MathUtils.random(80f, 110f);
+            smokeAge[idx] = 0f;
+            smokeMaxAge[idx] = deploying ? MathUtils.random(0.68f, 1.00f) : MathUtils.random(0.55f, 0.85f);
+            if (z < 24f) {
+                float shade = MathUtils.random(0.48f, 0.58f);
+                smokeR[idx] = shade + 0.02f;
+                smokeG[idx] = shade + 0.01f;
+                smokeB[idx] = shade;
+            } else {
+                float shade = MathUtils.random(0.68f, 0.80f);
+                smokeR[idx] = shade + 0.03f;
+                smokeG[idx] = shade + 0.01f;
+                smokeB[idx] = shade - 0.02f;
+            }
+            smokeA[idx] = MathUtils.random(0.76f, 0.90f);
+            smokeHeavy[idx] = true;
+        }
+
+        final int ringCount = deploying ? 20 : 12;
+        for (int i = 0; i < ringCount; i++) {
+            int idx = smokeCursor;
+            smokeCursor = (smokeCursor + 1) % MAX_SMOKE;
+
+            float baseAngle = (i / (float) ringCount) * MathUtils.PI2;
+            float angle = baseAngle + MathUtils.random(-0.18f, 0.18f);
+            float startRadius = MathUtils.random(13f, 26f);
+            float speed = deploying ? MathUtils.random(65f, 136f) : MathUtils.random(42f, 91f);
+
+            smokeX[idx] = x + MathUtils.cos(angle) * startRadius;
+            smokeY[idx] = y + MathUtils.sin(angle) * startRadius;
+            smokeZ[idx] = MathUtils.random(3f, 13f);
+            smokeVx[idx] = MathUtils.cos(angle) * speed;
+            smokeVy[idx] = MathUtils.sin(angle) * speed;
+            smokeVz[idx] = MathUtils.random(8f, 24f);
+            smokeSize[idx] = MathUtils.random(26f, 36f);
+            smokeEndSize[idx] = MathUtils.random(68f, 91f);
+            smokeAge[idx] = 0f;
+            smokeMaxAge[idx] = MathUtils.random(0.58f, 0.88f);
+            float shade = MathUtils.random(0.66f, 0.78f);
+            smokeR[idx] = shade + 0.02f;
+            smokeG[idx] = shade;
+            smokeB[idx] = shade - 0.02f;
+            smokeA[idx] = MathUtils.random(0.42f, 0.58f);
+            smokeHeavy[idx] = false;
+        }
     }
 
     /** Renders flat ground decals. Call during Pass 1 with {@code groundMatrix}. */
@@ -293,19 +363,34 @@ public class WorldEffectsLayer {
     public void renderAirborneParticles(SpriteBatch batch, ShapeDrawer shapeDrawer, SpriteBank bank) {
         // Soft smoke puffs behind sharper droplets
         Texture soft = bank.softCircle;
+        Texture heavy = bank.contactShadow;
         for (int i = 0; i < MAX_SMOKE; i++) {
             float maxAge = smokeMaxAge[i];
             if (maxAge <= 0f) continue;
             float t = MathUtils.clamp(smokeAge[i] / maxAge, 0f, 1f);
-            float inv = 1f - t;
             float size = MathUtils.lerp(smokeSize[i], smokeEndSize[i], t);
-            float alpha = smokeA[i] * inv * inv;
+            float alpha;
+            Texture tex;
+            if (smokeHeavy[i]) {
+                tex = heavy;
+                if (t < 0.28f) {
+                    alpha = smokeA[i];
+                } else {
+                    float fadeT = (t - 0.28f) / 0.72f;
+                    float fadeInv = 1f - fadeT;
+                    alpha = smokeA[i] * fadeInv * fadeInv;
+                }
+            } else {
+                tex = soft;
+                float inv = 1f - t;
+                alpha = smokeA[i] * inv * inv;
+            }
             if (alpha <= 0.01f) continue;
 
             float drawY = IsoProjection.worldToDisplayY(smokeY[i]) + smokeZ[i];
             float half = size * 0.5f;
             batch.setColor(smokeR[i], smokeG[i], smokeB[i], alpha);
-            batch.draw(soft, smokeX[i] - half, drawY - half, size, size);
+            batch.draw(tex, smokeX[i] - half, drawY - half, size, size);
         }
         batch.setColor(Color.WHITE);
 

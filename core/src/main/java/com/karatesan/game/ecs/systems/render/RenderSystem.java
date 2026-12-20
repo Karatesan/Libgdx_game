@@ -6,17 +6,23 @@ import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.CharArray;
 import com.badlogic.gdx.utils.Sort;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
 import com.karatesan.game.ecs.components.core.LifeTimeComponent;
 import com.karatesan.game.ecs.components.perks.OmegaProtocolComponent;
@@ -48,12 +54,16 @@ import java.util.Comparator;
  */
 public class RenderSystem extends EntitySystem {
 
-    private static final float FLOOR_TILE_SCALE = 0.55f;
-    private static final float CHAR_SPRITE_SCALE = 1.65f;
+    private static final float FLOOR_TILE_SCALE = 0.36f;
+    private static final float FLOOR_ALT_LAYER_RATIO = 1.67f;
+    private static final float FLOOR_ALT_COLOR = Color.toFloatBits(1f, 1f, 1f, 0.42f);
+    private static final float MACRO_WASH_RATIO = 3.73f;
+    private static final float SCATTER_CELL_SIZE = 180f;
+    private static final float BULLET_VISUAL_Z_EASE_SEC = 0.12f;
+    static final float CHAR_SPRITE_SCALE = 1.65f;
     private static final float WEAPON_SPRITE_SCALE = 1.0f;
 
     // Death's Door faded-pastel fallback palette
-    private static final Color SHADOW_COLOR = new Color(0.10f, 0.11f, 0.17f, 0.42f);
     private static final Color PLAYER_FALLBACK_BODY = new Color(0.86f, 0.89f, 0.92f, 1f);
     private static final Color PLAYER_FALLBACK_CLOAK = new Color(0.32f, 0.37f, 0.48f, 1f);
     private static final Color PLAYER_VISOR_COLOR = new Color(0.45f, 0.86f, 0.92f, 1f);
@@ -73,6 +83,8 @@ public class RenderSystem extends EntitySystem {
     private final SpriteBatch batch;
     private final ShapeDrawer shapeDrawer;
     private final ProceduralVfxRenderer vfxRenderer;
+    private final ShadowRenderer shadowRenderer;
+    private final ShadowRenderer.SpritePose renderPose = new ShadowRenderer.SpritePose();
     private final BitmapFont bitmapFont;
     private final OrthographicCamera camera;
     private final SpriteBank spriteBank;
@@ -93,6 +105,12 @@ public class RenderSystem extends EntitySystem {
     private final CharArray sharedText = new CharArray();
     private final Color statusTint = new Color();
     private final Color workColor = new Color();
+    private final TransformComponent renderScratchTransform = new TransformComponent();
+    private final Vector2 tmpRecoil = new Vector2();
+    private final Vector3 tmpMuzzle = new Vector3();
+    private final float[] floorAltVertices = new float[20];
+    private Entity cachedPlayerEntity = null;
+    private float lastDeltaTime = 0f;
 
     private final Comparator<Entity> yDescComparator = (e1, e2) -> {
         float y1 = Mappers.transform.get(e1).y;
@@ -105,6 +123,7 @@ public class RenderSystem extends EntitySystem {
         this.batch = batch;
         this.shapeDrawer = shapeDrawer;
         this.vfxRenderer = new ProceduralVfxRenderer(shapeDrawer);
+        this.shadowRenderer = new ShadowRenderer(batch, spriteBank);
         this.bitmapFont = font;
         this.camera = camera;
         this.spriteBank = spriteBank;
@@ -119,6 +138,7 @@ public class RenderSystem extends EntitySystem {
 
     @Override
     public void update(float deltaTime) {
+        this.lastDeltaTime = deltaTime;
         if (effectsLayer != null) {
             effectsLayer.update(deltaTime);
         }
@@ -131,16 +151,31 @@ public class RenderSystem extends EntitySystem {
         IsoProjection.computeGroundMatrix(camera.combined, groundMatrix);
         IsoProjection.computeElevatedGroundMatrix(camera.combined, IsoProjection.WEAPON_HOVER_Z, elevatedMatrix);
 
-        // ── PASS 1: GROUND PLANE (Y-foreshortened) ────────────────────────────
+        // ── PASS 1a: GROUND PLANE (Y-foreshortened) + CONTACT & SIEGE SHADOWS ──
         batch.setProjectionMatrix(groundMatrix);
         batch.begin();
         drawInfiniteFloor(viewWidth, viewHeight);
+        drawGroundScatter(viewWidth, viewHeight);
         if (effectsLayer != null) {
             effectsLayer.renderFloorDecals(batch, spriteBank);
         }
         renderGroundEntities();
         renderGroundVfx();
-        renderGroundOverlaysAndShadows();
+        shadowRenderer.renderGroundContactAndCustomShadows(uprightEntities);
+        batch.setColor(Color.WHITE);
+        batch.end();
+
+        // ── PASS 1b: PROJECTED SPRITE SILHOUETTE CAST SHADOWS ─────────────────
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+        shadowRenderer.renderProjectedSilhouetteShadows(uprightEntities);
+        batch.setColor(Color.WHITE);
+        batch.end();
+
+        // ── PASS 1c: GLOWING GROUND STATUS & PERK OVERLAYS (above shadows) ────
+        batch.setProjectionMatrix(groundMatrix);
+        batch.begin();
+        renderGroundStatusOverlays();
         batch.setColor(Color.WHITE);
         batch.end();
 
@@ -188,6 +223,7 @@ public class RenderSystem extends EntitySystem {
         uprightEntities.clear();
         elevatedEntities.clear();
         floatingTexts.clear();
+        cachedPlayerEntity = null;
 
         if (renderables == null) return;
 
@@ -214,8 +250,52 @@ public class RenderSystem extends EntitySystem {
                 }
                 switch (visual.id) {
                     case ANOMALY_ZONE, BULLET_TRAIL, PROXIMITY_MINE, EXPLOSION -> groundEntities.add(entity);
-                    case XP_CRYSTAL, ENEMY, PLAYER -> uprightEntities.add(entity);
-                    default -> elevatedEntities.add(entity);
+                    case XP_CRYSTAL -> uprightEntities.add(entity);
+                    case ENEMY -> {
+                        EnemyComponent enemy = Mappers.enemy.get(entity);
+                        EnemyType type = enemy != null ? enemy.type : EnemyType.STANDARD;
+                        Array<Array<TextureAtlas.AtlasRegion>> moveFrames = spriteBank.getEnemyMoveFrames(type);
+                        if (moveFrames != null && moveFrames.size > 0) {
+                            float moveFactor = computeMoveFactor(entity);
+                            float cyclesPerSec = switch (type) {
+                                case SWARMER -> 2.15f;
+                                case TANK -> 0.95f;
+                                default -> 1.35f;
+                            };
+                            visual.runCyclePhase = (visual.runCyclePhase
+                                + deltaTime * cyclesPerSec * MathUtils.lerp(0.35f, 1.05f, moveFactor)) % 1f;
+                        }
+                        uprightEntities.add(entity);
+                    }
+                    case PLAYER -> {
+                        cachedPlayerEntity = entity;
+                        SiegeProtocolComponent siege = Mappers.siegeProtocol.get(entity);
+                        boolean isSiege = (siege != null && siege.deployed);
+                        if (isSiege) {
+                            visual.runCyclePhase = 0f;
+                        } else {
+                            float moveFactor = PlayerPoseResolver.computeMoveFactor(entity);
+                            if (moveFactor > PlayerPoseResolver.RUN_MOVE_THRESHOLD) {
+                                VelocityComponent vel = Mappers.velocity.get(entity);
+                                TransformComponent transform = Mappers.transform.get(entity);
+                                if (vel != null && transform != null) {
+                                    PlayerPoseResolver.updateRunOctant(visual, vel.x, vel.y, transform.rotation);
+                                }
+                                float cyclesPerSec = 1.45f * MathUtils.lerp(0.65f, 1.05f, moveFactor);
+                                visual.runCyclePhase = (visual.runCyclePhase + deltaTime * cyclesPerSec) % 1f;
+                            } else {
+                                visual.runCyclePhase = 0f;
+                            }
+                        }
+                        uprightEntities.add(entity);
+                    }
+                    default -> {
+                        BulletComponent bullet = Mappers.bullet.get(entity);
+                        if (bullet != null) {
+                            bullet.visualZAge += deltaTime;
+                        }
+                        elevatedEntities.add(entity);
+                    }
                 }
                 continue;
             }
@@ -244,8 +324,109 @@ public class RenderSystem extends EntitySystem {
         float u2 = (startX + drawW) / scaledW;
         float v2 = (startY + drawH) / scaledH;
 
+        // Layer 1: Borderless muted watercolor ground base
         batch.setColor(Color.WHITE);
         batch.draw(floor, startX, startY, drawW, drawH, u, v, u2, v2);
+
+        // Layer 2: Pattern-breaking true 90°-transposed world-locked UV overlay at irrational 1.67x scale
+        float altW = scaledW * FLOOR_ALT_LAYER_RATIO;
+        float altH = scaledH * FLOOR_ALT_LAYER_RATIO;
+        float endX = startX + drawW;
+        float endY = startY + drawH;
+        float au = startY / altW;
+        float au2 = endY / altW;
+        float av = startX / altH;
+        float av2 = endX / altH;
+        float[] verts = floorAltVertices;
+        verts[Batch.X1] = startX; verts[Batch.Y1] = startY; verts[Batch.C1] = FLOOR_ALT_COLOR; verts[Batch.U1] = au;  verts[Batch.V1] = av;
+        verts[Batch.X2] = startX; verts[Batch.Y2] = endY;   verts[Batch.C2] = FLOOR_ALT_COLOR; verts[Batch.U2] = au2; verts[Batch.V2] = av;
+        verts[Batch.X3] = endX;   verts[Batch.Y3] = endY;   verts[Batch.C3] = FLOOR_ALT_COLOR; verts[Batch.U3] = au2; verts[Batch.V3] = av2;
+        verts[Batch.X4] = endX;   verts[Batch.Y4] = startY; verts[Batch.C4] = FLOOR_ALT_COLOR; verts[Batch.U4] = au;  verts[Batch.V4] = av2;
+        batch.draw(floor, verts, 0, verts.length);
+
+        // Layer 3: Sunlit/cool 2x-multiply macro wash at irrational 3.73x scale
+        Texture wash = spriteBank.floorMacroWashTexture;
+        if (wash != null) {
+            float washW = scaledW * MACRO_WASH_RATIO;
+            float washH = scaledH * MACRO_WASH_RATIO;
+            float wu = startX / washW;
+            float wv = startY / washH;
+            float wu2 = (startX + drawW) / washW;
+            float wv2 = (startY + drawH) / washH;
+            batch.setBlendFunction(GL20.GL_DST_COLOR, GL20.GL_SRC_COLOR);
+            batch.setColor(Color.WHITE);
+            batch.draw(wash, startX, startY, drawW, drawH, wu, wv, wu2, wv2);
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        }
+    }
+
+    private void drawGroundScatter(float viewWidth, float viewHeight) {
+        TextureRegion[] accents = spriteBank.groundAccents;
+        if (accents == null || accents.length == 0) return;
+
+        float worldViewH = viewHeight / IsoProjection.Y_SCALE;
+        float pad = 110f;
+        float minX = camera.position.x - (viewWidth * 0.5f) - pad;
+        float maxX = camera.position.x + (viewWidth * 0.5f) + pad;
+        float minY = (camera.position.y / IsoProjection.Y_SCALE) - (worldViewH * 0.5f) - pad;
+        float maxY = (camera.position.y / IsoProjection.Y_SCALE) + (worldViewH * 0.5f) + pad;
+
+        int cx0 = MathUtils.floor(minX / SCATTER_CELL_SIZE);
+        int cx1 = MathUtils.floor(maxX / SCATTER_CELL_SIZE);
+        int cy0 = MathUtils.floor(minY / SCATTER_CELL_SIZE);
+        int cy1 = MathUtils.floor(maxY / SCATTER_CELL_SIZE);
+
+        for (int cy = cy0; cy <= cy1; cy++) {
+            for (int cx = cx0; cx <= cx1; cx++) {
+                int h0 = hashCell(cx, cy, 17);
+                int count = (h0 & 3) == 0 ? 2 : 1;
+                for (int k = 0; k < count; k++) {
+                    int h = hashCell(cx, cy, 31 + k * 97);
+                    int variant = Math.floorMod(h >>> 2, accents.length);
+                    TextureRegion reg = accents[variant];
+                    float jx = ((h >>> 5) & 0xFF) / 255f;
+                    float jy = ((h >>> 13) & 0xFF) / 255f;
+                    float rot = (((h >>> 21) & 0xFF) / 255f) * 360f;
+                    int h2 = hashCell(cx, cy, 193 + k * 53);
+                    float f01 = (h2 & 0xFF) / 255f;
+                    float a01 = ((h2 >>> 8) & 0xFF) / 255f;
+
+                    float size;
+                    float alpha;
+                    switch (variant) {
+                        case 0 -> { // Single small weathered flagstone (< hero width!)
+                            size = 22f + f01 * 12f;
+                            alpha = 0.45f + a01 * 0.20f;
+                        }
+                        case 1 -> { // Broken 2-3 tiny stepping stones
+                            size = 34f + f01 * 16f;
+                            alpha = 0.42f + a01 * 0.18f;
+                        }
+                        case 2 -> { // Soft broad moss bed
+                            size = 55f + f01 * 40f;
+                            alpha = 0.30f + a01 * 0.18f;
+                        }
+                        default -> { // Crack, pebbles, weathered petals
+                            size = 24f + f01 * 18f;
+                            alpha = 0.28f + a01 * 0.17f;
+                        }
+                    }
+
+                    float wx = (cx + jx) * SCATTER_CELL_SIZE;
+                    float wy = (cy + jy) * SCATTER_CELL_SIZE;
+                    float half = size * 0.5f;
+                    batch.setColor(1f, 1f, 1f, alpha);
+                    batch.draw(reg, wx - half, wy - half, half, half, size, size, 1f, 1f, rot);
+                }
+            }
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    private static int hashCell(int cx, int cy, int salt) {
+        int h = cx * 374761393 + cy * 668265263 + salt * 1442695041;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return h ^ (h >>> 16);
     }
 
     private void renderGroundEntities() {
@@ -263,8 +444,11 @@ public class RenderSystem extends EntitySystem {
                         Mappers.trailSegment.get(entity), Mappers.lifeTime.get(entity));
                     case ANOMALY_ZONE -> vfxRenderer.renderAnomalyZone(
                         transform, Mappers.anomalyZone.get(entity), Mappers.lifeTime.get(entity), visual.stateTime);
-                    case PROXIMITY_MINE -> vfxRenderer.renderProximityMine(
-                        transform, Mappers.proximityMine.get(entity), visual.stateTime);
+                    case PROXIMITY_MINE -> {
+                        shadowRenderer.drawMineShadow(transform.x, transform.y);
+                        vfxRenderer.renderProximityMine(
+                            transform, Mappers.proximityMine.get(entity), visual.stateTime);
+                    }
                     case EXPLOSION -> renderExplosion(entity, transform, visual);
                     default -> {}
                 }
@@ -301,28 +485,14 @@ public class RenderSystem extends EntitySystem {
         }
     }
 
-    private void renderGroundOverlaysAndShadows() {
-        Texture soft = spriteBank.softCircle;
-
+    private void renderGroundStatusOverlays() {
         for (int i = 0, n = uprightEntities.size; i < n; i++) {
             Entity entity = uprightEntities.get(i);
             VisualComponent visual = Mappers.visual.get(entity);
             TransformComponent transform = Mappers.transform.get(entity);
 
-            if (visual.id == VisualId.XP_CRYSTAL) {
-                float s = Math.max(10f, transform.size * 1.4f);
-                batch.setColor(SHADOW_COLOR.r, SHADOW_COLOR.g, SHADOW_COLOR.b, 0.28f);
-                batch.draw(soft, transform.x - s * 0.5f, transform.y - s * 0.5f, s, s);
-                continue;
-            }
-
             if (visual.id == VisualId.ENEMY) {
                 EnemyComponent enemy = Mappers.enemy.get(entity);
-                float shadowSize = transform.size * 1.48f;
-                batch.setColor(SHADOW_COLOR);
-                batch.draw(soft, transform.x - shadowSize * 0.5f, transform.y - shadowSize * 0.5f,
-                    shadowSize, shadowSize);
-
                 if (enemy != null) {
                     if (enemy.isFrozen()) {
                         shapeDrawer.setColor(0.70f, 0.96f, 1.0f, 0.88f);
@@ -339,43 +509,30 @@ public class RenderSystem extends EntitySystem {
             }
 
             if (visual.id == VisualId.PLAYER) {
-                float shadowSize = transform.size * 1.6f;
-                batch.setColor(SHADOW_COLOR);
-                batch.draw(soft, transform.x - shadowSize * 0.5f, transform.y - shadowSize * 0.5f,
-                    shadowSize, shadowSize);
-
-                // Hovering weapon contact shadow
-                float aimRad = transform.rotation * MathUtils.degreesToRadians;
-                float recoilOffset = computeRecoilOffset(entity, Mappers.template.get(entity));
-                float orbit = IsoProjection.WEAPON_ORBIT_RADIUS - recoilOffset;
-                float wx = transform.x + MathUtils.cos(aimRad) * orbit;
-                float wy = transform.y + MathUtils.sin(aimRad) * orbit;
-                float wShadow = 22f;
-                batch.setColor(SHADOW_COLOR.r, SHADOW_COLOR.g, SHADOW_COLOR.b, 0.28f);
-                batch.draw(soft, wx - wShadow * 0.5f, wy - wShadow * 0.5f, wShadow, wShadow);
-                batch.setColor(Color.WHITE);
+                SiegeProtocolComponent siege = Mappers.siegeProtocol.get(entity);
+                boolean isSiegeDeployed = (siege != null && siege.deployed);
+                float ringSize = transform.size * IsoProjection.PLAYER_VISUAL_RING_SCALE;
 
                 if (Mappers.invincibility.has(entity)) {
                     float pulse = 0.5f + 0.5f * MathUtils.sin(visual.stateTime * 36f);
                     statusTint.set(1f, 0.25f + 0.75f * pulse, 0.25f + 0.75f * pulse, 0.85f);
                     shapeDrawer.setColor(statusTint);
-                    shapeDrawer.circle(transform.x, transform.y, transform.size * 0.5f + 4f, 2.2f);
+                    shapeDrawer.circle(transform.x, transform.y, ringSize * 0.5f + 4f, 2.2f);
                 }
-                SiegeProtocolComponent siege = Mappers.siegeProtocol.get(entity);
-                if (siege != null && siege.deployed) {
-                    vfxRenderer.renderSiegeAnchor(transform, visual.stateTime);
+                if (isSiegeDeployed) {
+                    vfxRenderer.renderSiegeAnchor(transform, visual.stateTime, ringSize);
                 }
                 var reactive = Mappers.reactiveArmor.get(entity);
                 if (reactive != null && reactive.maxPlates > 0) {
-                    vfxRenderer.renderAblativePlates(transform, reactive);
+                    vfxRenderer.renderAblativePlates(transform, reactive, ringSize);
                 }
                 var pain = Mappers.painEngine.get(entity);
                 if (pain != null) {
-                    vfxRenderer.renderPainEngineCharge(transform, pain, visual.stateTime);
+                    vfxRenderer.renderPainEngineCharge(transform, pain, visual.stateTime, ringSize);
                 }
                 OmegaProtocolComponent omega = Mappers.omegaProtocol.get(entity);
                 if (omega != null) {
-                    vfxRenderer.renderOmegaPlayerEffect(transform, omega, visual.stateTime);
+                    vfxRenderer.renderOmegaPlayerEffect(transform, omega, visual.stateTime, ringSize);
                 }
             }
         }
@@ -428,46 +585,9 @@ public class RenderSystem extends EntitySystem {
     private void renderEnemy(Entity entity, TransformComponent transform, VisualComponent visual, float dispY) {
         EnemyComponent enemy = Mappers.enemy.get(entity);
         EnemyType type = enemy != null ? enemy.type : EnemyType.STANDARD;
-
-        float walkFreq;
-        float hopHeight;
-        float waddleDeg;
-        switch (type) {
-            case SWARMER -> {
-                walkFreq = 17f;
-                hopHeight = 5.5f;
-                waddleDeg = 9f;
-            }
-            case TANK -> {
-                walkFreq = 6.5f;
-                hopHeight = 2.5f;
-                waddleDeg = 3.5f;
-            }
-            default -> {
-                walkFreq = 11f;
-                hopHeight = 4f;
-                waddleDeg = 6f;
-            }
-        }
-
-        float moveFactor = computeMoveFactor(entity);
-        float phase = visual.stateTime * walkFreq + (enemy != null ? enemy.entityId * 0.7f : 0f);
-        float hopY = Math.abs(MathUtils.sin(phase)) * hopHeight * moveFactor;
-        float waddle = MathUtils.sin(phase) * waddleDeg * moveFactor;
-        float breath = 1f + MathUtils.sin(visual.stateTime * 3.5f) * 0.03f * (1f - moveFactor);
-
-        float scaleX = breath;
-        float scaleY = 2f - breath;
-        if (visual.hitSqueezeTimer > 0f && visual.hitSqueezeDuration > 0f) {
-            float s = MathUtils.clamp(visual.hitSqueezeTimer / visual.hitSqueezeDuration, 0f, 1f);
-            float sq = s * s;
-            scaleX *= 1f + 0.24f * sq;
-            scaleY *= 1f - 0.22f * sq;
-        }
+        boolean hasSprite = shadowRenderer.resolveEnemyPose(entity, transform, visual, enemy, type, dispY, renderPose);
 
         // Compose status tint + crisp hit flash
-        Array<TextureAtlas.AtlasRegion> frames = spriteBank.getEnemyFrames(type);
-        boolean hasSprite = (frames != null && frames.size > 0);
         if (hasSprite) {
             statusTint.set(Color.WHITE);
         } else {
@@ -496,60 +616,146 @@ public class RenderSystem extends EntitySystem {
         }
 
         if (hasSprite) {
-            TextureAtlas.AtlasRegion region = SpriteBank.selectRegion(frames, transform.rotation);
-            drawAnchoredSprite(region, transform.x, dispY + hopY, transform.size * CHAR_SPRITE_SCALE,
-                0.5f, 0.20f, scaleX, scaleY, waddle, statusTint);
+            drawAnchoredSprite(renderPose.region, renderPose.drawX, renderPose.drawY + renderPose.hopY,
+                renderPose.targetSize, 0.5f, renderPose.anchorNormY,
+                renderPose.scaleX, renderPose.scaleY, 0f, statusTint);
         } else {
-            drawFallbackCharacter(transform.x, dispY + hopY, transform.size, transform.rotation,
-                scaleX, scaleY, waddle, statusTint, false, type);
+            drawFallbackCharacter(renderPose.drawX, renderPose.drawY + renderPose.hopY,
+                transform.size, transform.rotation, renderPose.scaleX, renderPose.scaleY, 0f, statusTint, false, type);
         }
     }
 
     private void renderPlayerAndWeapon(Entity entity, TransformComponent transform, VisualComponent visual, float dispY) {
-        float moveFactor = computeMoveFactor(entity);
-        float phase = visual.stateTime * 11.5f;
-        float hopY = Math.abs(MathUtils.sin(phase)) * 4.2f * moveFactor;
-        float waddle = MathUtils.sin(phase) * 4.5f * moveFactor;
-        float breath = 1f + MathUtils.sin(visual.stateTime * 3.2f) * 0.028f * (1f - moveFactor);
+        SiegeProtocolComponent siege = Mappers.siegeProtocol.get(entity);
+        boolean isSiegeDeployed = (siege != null && siege.deployed);
 
-        float scaleX = breath;
-        float scaleY = 2f - breath;
-        if (visual.hitSqueezeTimer > 0f && visual.hitSqueezeDuration > 0f) {
-            float s = MathUtils.clamp(visual.hitSqueezeTimer / visual.hitSqueezeDuration, 0f, 1f);
-            float sq = s * s;
-            scaleX *= 1f + 0.22f * sq;
-            scaleY *= 1f - 0.20f * sq;
+        if (isSiegeDeployed) {
+            visual.runCyclePhase = 0f;
+            float breath = 1f + MathUtils.sin(visual.stateTime * 2.4f) * 0.015f;
+            float scaleX = breath;
+            float scaleY = 2f - breath;
+            if (visual.hitSqueezeTimer > 0f && visual.hitSqueezeDuration > 0f) {
+                float s = MathUtils.clamp(visual.hitSqueezeTimer / visual.hitSqueezeDuration, 0f, 1f);
+                float sq = s * s;
+                scaleX *= 1f + 0.22f * sq;
+                scaleY *= 1f - 0.20f * sq;
+            }
+            WeaponStateComponent ws = Mappers.weaponState.get(entity);
+            if (ws != null && ws.recoilTimer > 0f && ws.recoilDuration > 0f) {
+                float rt = MathUtils.clamp(ws.recoilTimer / ws.recoilDuration, 0f, 1f);
+                scaleX *= 1f + 0.05f * rt;
+                scaleY *= 1f - 0.05f * rt;
+            }
+
+            if (siege.deploySmokePending) {
+                siege.deploySmokePending = false;
+                if (effectsLayer != null) {
+                    effectsLayer.spawnSiegeTransitionSmoke(transform.x, transform.y, true);
+                }
+            }
+
+            float comp = ShadowRenderer.computeSiegeDeployCompression(siege);
+            if (comp != 0f) {
+                scaleY *= 1f - 0.34f * comp;
+                scaleX *= 1f + 0.26f * comp;
+            }
+
+            float aimDeg = transform.rotation;
+            float aimRad = aimDeg * MathUtils.degreesToRadians;
+            PlayerPoseResolver.resolveDrawOffset(entity, transform, tmpRecoil);
+            float drawX = transform.x + tmpRecoil.x;
+            float drawY = dispY + tmpRecoil.y;
+
+            Array<TextureAtlas.AtlasRegion> siegeFrames = spriteBank.getPlayerSiegeFrames();
+            Array<Array<TextureAtlas.AtlasRegion>> siegeShootFrames = spriteBank.getPlayerSiegeShootFrames();
+            int shootIdx = ShadowRenderer.resolveSiegeShootFrameIndex(ws, siegeShootFrames.size);
+            String siegeRegionKey = "player_siege_idle";
+            if (shootIdx >= 0) {
+                siegeFrames = siegeShootFrames.get(shootIdx);
+                siegeRegionKey = PlayerPoseResolver.getSiegeShootKey(shootIdx);
+            }
+            boolean hasSiegeSprite = (siegeFrames != null && siegeFrames.size > 0);
+            statusTint.set(hasSiegeSprite ? Color.WHITE : PLAYER_FALLBACK_BODY);
+            if (visual.hitFlashTimer > 0f && visual.hitFlashDuration > 0f) {
+                float flashAlpha = MathUtils.clamp(visual.hitFlashTimer / visual.hitFlashDuration, 0f, 1f);
+                statusTint.lerp(1f, 0.35f, 0.32f, 1f, flashAlpha * 0.85f);
+            }
+
+            if (hasSiegeSprite) {
+                TextureAtlas.AtlasRegion region = SpriteBank.selectRegion(
+                    siegeFrames, transform.rotation + IsoProjection.SIEGE_YAW_OFFSET_DEG);
+                float anchorY = spriteBank.isPlayerSiegeCharMode() ? 0.20f : 0.28f;
+                float targetSize;
+                if (spriteBank.isPlayerSiegeCharMode()) {
+                    float origMax = Math.max(
+                        region.originalWidth > 0 ? region.originalWidth : region.getRegionWidth(),
+                        region.originalHeight > 0 ? region.originalHeight : region.getRegionHeight());
+                    float pxPerM = spriteBank.getRegionPxPerMeter(siegeRegionKey);
+                    targetSize = origMax * (IsoProjection.WORLD_UNITS_PER_METER / pxPerM);
+                } else {
+                    targetSize = transform.size * CHAR_SPRITE_SCALE * 1.10f;
+                }
+                drawAnchoredSprite(region, drawX, drawY, targetSize,
+                    0.5f, anchorY, scaleX, scaleY, 0f, statusTint);
+                return;
+            }
+
+            boolean weaponBehind = MathUtils.sinDeg(transform.rotation) > 0.35f;
+            float siegeKick = PlayerPoseResolver.computeBodyRecoilDist(entity, Mappers.template.get(entity));
+            float orbit = IsoProjection.weaponHandOrbit(WeaponVisualType.SIEGE) - siegeKick;
+            float wx = transform.x + MathUtils.cos(aimRad) * orbit;
+            float wy = transform.y + MathUtils.sin(aimRad) * orbit;
+            float wDispY = IsoProjection.worldToDisplayY(wy) + IsoProjection.WEAPON_HOVER_Z;
+            if (weaponBehind) {
+                drawFallbackWeapon(wx, wDispY, aimDeg, WeaponVisualType.SIEGE);
+            }
+            drawFallbackCharacter(drawX, drawY, transform.size, transform.rotation,
+                scaleX, scaleY, 0f, statusTint, true, null);
+            if (!weaponBehind) {
+                drawFallbackWeapon(wx, wDispY, aimDeg, WeaponVisualType.SIEGE);
+            }
+            return;
         }
 
-        Array<TextureAtlas.AtlasRegion> frames = spriteBank.getPlayerFrames();
-        boolean hasSprite = (frames != null && frames.size > 0);
+        if (siege != null && siege.undeploySmokePending) {
+            siege.undeploySmokePending = false;
+            if (effectsLayer != null) {
+                effectsLayer.spawnSiegeTransitionSmoke(transform.x, transform.y, false);
+            }
+        }
+
+        boolean hasSprite = shadowRenderer.resolvePlayerNormalPose(entity, transform, visual, dispY, renderPose);
+        boolean bakedWithWeapon = spriteBank.isPlayerBakedWithWeapon();
+
         statusTint.set(hasSprite ? Color.WHITE : PLAYER_FALLBACK_BODY);
         if (visual.hitFlashTimer > 0f && visual.hitFlashDuration > 0f) {
             float flashAlpha = MathUtils.clamp(visual.hitFlashTimer / visual.hitFlashDuration, 0f, 1f);
             statusTint.lerp(1f, 0.35f, 0.32f, 1f, flashAlpha * 0.85f);
         }
 
-        // Duck weapon cleanly behind the player when aiming North
-        boolean weaponBehind = MathUtils.sinDeg(transform.rotation) > 0.15f;
+        // Duck weapon cleanly behind the player when aiming North (skip if weapon is baked in)
+        boolean drawSeparateWeapon = !(hasSprite && bakedWithWeapon);
+        boolean weaponBehind = drawSeparateWeapon && MathUtils.sinDeg(transform.rotation) > 0.35f;
         if (weaponBehind) {
-            renderHoveringWeapon(entity, transform, visual);
+            renderHeldWeapon(entity, transform, visual, renderPose.hopY);
         }
 
         if (hasSprite) {
-            TextureAtlas.AtlasRegion region = SpriteBank.selectRegion(frames, transform.rotation);
-            drawAnchoredSprite(region, transform.x, dispY + hopY, transform.size * CHAR_SPRITE_SCALE,
-                0.5f, 0.20f, scaleX, scaleY, waddle, statusTint);
+            drawAnchoredSprite(renderPose.region, renderPose.drawX, renderPose.drawY + renderPose.hopY,
+                renderPose.targetSize, 0.5f, renderPose.anchorNormY,
+                renderPose.scaleX, renderPose.scaleY, 0f, statusTint);
         } else {
-            drawFallbackCharacter(transform.x, dispY + hopY, transform.size, transform.rotation,
-                scaleX, scaleY, waddle, statusTint, true, null);
+            drawFallbackCharacter(renderPose.drawX, renderPose.drawY + renderPose.hopY,
+                transform.size, transform.rotation, renderPose.scaleX, renderPose.scaleY, 0f, statusTint, true, null);
         }
 
-        if (!weaponBehind) {
-            renderHoveringWeapon(entity, transform, visual);
+        if (drawSeparateWeapon && !weaponBehind) {
+            renderHeldWeapon(entity, transform, visual, renderPose.hopY);
         }
     }
 
-    private void renderHoveringWeapon(Entity player, TransformComponent playerTransform, VisualComponent playerVisual) {
+    private void renderHeldWeapon(Entity player, TransformComponent playerTransform, VisualComponent playerVisual,
+                                  float hopY) {
         ProjectileTemplateComponent template = Mappers.template.get(player);
         WeaponVisualType type = (template != null && template.weaponVisual != null)
             ? template.weaponVisual
@@ -558,21 +764,20 @@ public class RenderSystem extends EntitySystem {
         float aimDeg = playerTransform.rotation;
         float aimRad = aimDeg * MathUtils.degreesToRadians;
         float recoilOffset = computeRecoilOffset(player, template);
-        float orbit = IsoProjection.WEAPON_ORBIT_RADIUS - recoilOffset;
+        float orbit = IsoProjection.weaponHandOrbit(type) - recoilOffset;
 
         float wx = playerTransform.x + MathUtils.cos(aimRad) * orbit;
         float wy = playerTransform.y + MathUtils.sin(aimRad) * orbit;
-        float hoverBob = MathUtils.sin(playerVisual.stateTime * 4.5f) * 2.5f;
-        float dispY = IsoProjection.worldToDisplayY(wy) + IsoProjection.WEAPON_HOVER_Z + hoverBob;
+        float dispY = IsoProjection.worldToDisplayY(wy) + IsoProjection.WEAPON_HOVER_Z + hopY;
 
         Array<TextureAtlas.AtlasRegion> frames = spriteBank.getWeaponFrames(type);
         if (frames != null && frames.size > 0) {
             TextureAtlas.AtlasRegion region = SpriteBank.selectRegion(frames, aimDeg);
             float targetSize = switch (type) {
-                case RAILGUN, SIEGE -> 44f;
-                case MINIGUN -> 40f;
-                case SHOTGUN -> 38f;
-                default -> 34f;
+                case RAILGUN -> 29f;
+                case MINIGUN -> 26f;
+                case SHOTGUN -> 25f;
+                default -> 19f;
             };
             drawAnchoredSprite(region, wx, dispY, targetSize * WEAPON_SPRITE_SCALE,
                 0.5f, 0.5f, 1f, 1f, 0f, Color.WHITE);
@@ -590,10 +795,10 @@ public class RenderSystem extends EntitySystem {
             ? template.weaponVisual
             : WeaponVisualType.BASIC;
         float maxDist = switch (type) {
-            case SIEGE -> 11f;
-            case RAILGUN, SHOTGUN -> 9f;
-            case MINIGUN -> 6f;
-            default -> 7f;
+            case SIEGE -> 4.5f;
+            case RAILGUN, SHOTGUN -> 5.0f;
+            case MINIGUN -> 2.5f;
+            default -> 3.5f;
         };
         return maxDist * t * t;
     }
@@ -753,32 +958,68 @@ public class RenderSystem extends EntitySystem {
             float progress = (life != null && life.maxTime > 0f)
                 ? MathUtils.clamp(1f - life.timer / life.maxTime, 0f, 1f)
                 : 0f;
-            vfxRenderer.renderVfx(transform, vfx, progress);
+            TransformComponent drawTransform = transform;
+            if (vfx.type == VfxType.MUZZLE_FLASH && vfx.followPlayerMuzzle
+                    && cachedPlayerEntity != null && spriteBank != null) {
+                TransformComponent pt = Mappers.transform.get(cachedPlayerEntity);
+                VisualComponent pv = Mappers.visual.get(cachedPlayerEntity);
+                String regionKey = (pt != null && pv != null)
+                    ? PlayerPoseResolver.resolveActiveRegionKey(cachedPlayerEntity, pv, spriteBank)
+                    : null;
+                if (regionKey != null) {
+                    PlayerPoseResolver.resolveDrawOffset(cachedPlayerEntity, pt, tmpRecoil);
+                    if (spriteBank.computeMuzzlePos3D(regionKey, pt.rotation, pt.x, pt.y,
+                            tmpRecoil.x, tmpRecoil.y, tmpMuzzle)) {
+                        renderScratchTransform.x = tmpMuzzle.x;
+                        renderScratchTransform.y = tmpMuzzle.y
+                            + (tmpMuzzle.z - IsoProjection.WEAPON_HOVER_Z) / IsoProjection.Y_SCALE;
+                        renderScratchTransform.z = transform.z;
+                        renderScratchTransform.size = transform.size;
+                        renderScratchTransform.rotation = pt.rotation;
+                        drawTransform = renderScratchTransform;
+                    }
+                }
+            } else if (Math.abs(vfx.visualZ - IsoProjection.WEAPON_HOVER_Z) > 0.01f) {
+                renderScratchTransform.x = transform.x;
+                renderScratchTransform.y = transform.y
+                    + (vfx.visualZ - IsoProjection.WEAPON_HOVER_Z) / IsoProjection.Y_SCALE;
+                renderScratchTransform.z = transform.z;
+                renderScratchTransform.size = transform.size;
+                renderScratchTransform.rotation = transform.rotation;
+                drawTransform = renderScratchTransform;
+            }
+            vfxRenderer.renderVfx(drawTransform, vfx, progress);
             return;
         }
 
         VisualComponent visual = Mappers.visual.get(entity);
         if (visual == null) return;
 
+        BulletComponent bullet = Mappers.bullet.get(entity);
+        TransformComponent drawTransform = transform;
+        if (bullet != null && Math.abs(bullet.spawnVisualZ - IsoProjection.WEAPON_HOVER_Z) > 0.01f) {
+            float t = MathUtils.clamp(bullet.visualZAge / BULLET_VISUAL_Z_EASE_SEC, 0f, 1f);
+            float ease = 1f - (1f - t) * (1f - t);
+            float effectiveZ = MathUtils.lerp(bullet.spawnVisualZ, IsoProjection.WEAPON_HOVER_Z, ease);
+            renderScratchTransform.x = transform.x;
+            renderScratchTransform.y = transform.y
+                + (effectiveZ - IsoProjection.WEAPON_HOVER_Z) / IsoProjection.Y_SCALE;
+            renderScratchTransform.prevX = transform.prevX;
+            renderScratchTransform.prevY = transform.prevY;
+            renderScratchTransform.z = transform.z;
+            renderScratchTransform.size = transform.size;
+            renderScratchTransform.rotation = transform.rotation;
+            drawTransform = renderScratchTransform;
+        }
+
         switch (visual.id) {
-            case BULLET_SOUL_DART -> vfxRenderer.renderSoulDart(transform);
-            case BULLET_RAILGUN -> vfxRenderer.renderRailgunSlug(
-                transform, Mappers.bullet.get(entity), visual.variant);
-            case BULLET_CANNON -> vfxRenderer.renderCannonShell(
-                transform, Mappers.bullet.get(entity), visual.variant);
-            case BULLET_BASIC -> {
-                float r = Math.max(2.6f, transform.size * 0.5f);
-                shapeDrawer.setColor(BULLET_BASIC_HALO);
-                shapeDrawer.filledCircle(transform.x, transform.y, r * 1.95f);
-                workColor.set(visual.tint != null ? visual.tint : BULLET_BASIC_CORE);
-                shapeDrawer.setColor(workColor);
-                shapeDrawer.filledCircle(transform.x, transform.y, r);
-                shapeDrawer.setColor(BULLET_BASIC_CORE);
-                shapeDrawer.filledCircle(transform.x, transform.y, r * 0.55f);
-            }
+            case BULLET_SOUL_DART -> vfxRenderer.renderSoulDart(drawTransform);
+            case BULLET_RAILGUN -> vfxRenderer.renderRailgunSlug(drawTransform, bullet, visual.variant);
+            case BULLET_CANNON -> vfxRenderer.renderCannonShell(drawTransform, bullet, visual.variant);
+            case BULLET_BASIC -> vfxRenderer.renderBasicBullet(drawTransform, bullet, visual.tint);
             default -> {
                 shapeDrawer.setColor(visual.tint != null ? visual.tint : Color.WHITE);
-                shapeDrawer.filledCircle(transform.x, transform.y, transform.size * 0.5f);
+                shapeDrawer.filledCircle(drawTransform.x, drawTransform.y, drawTransform.size * 0.5f);
             }
         }
     }
@@ -802,7 +1043,7 @@ public class RenderSystem extends EntitySystem {
 
         bitmapFont.setColor(text.color);
         bitmapFont.getData().setScale(text.scale * 0.5f);
-        bitmapFont.draw(batch, sharedText, transform.x, IsoProjection.worldToDisplayY(transform.y) + 26f);
+        bitmapFont.draw(batch, sharedText, transform.x, IsoProjection.worldToDisplayY(transform.y) + text.zOffset);
 
         bitmapFont.setColor(Color.WHITE);
         bitmapFont.getData().setScale(1f);

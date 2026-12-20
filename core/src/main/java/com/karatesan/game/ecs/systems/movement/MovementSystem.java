@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.math.Vector2;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.physics.InputComponent;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
@@ -38,8 +39,13 @@ public class MovementSystem extends IteratingSystem implements PausableSystem {
             }
         }
 
-        transform.prevX = transform.x;
-        transform.prevY = transform.y;
+        BulletComponent bullet = Mappers.bullet.get(entity);
+        if (bullet != null && bullet.spawnSweepPending) {
+            bullet.spawnSweepPending = false;
+        } else {
+            transform.prevX = transform.x;
+            transform.prevY = transform.y;
+        }
         transform.x += velocity.x * deltaTime;
         transform.y += velocity.y * deltaTime;
     }

@@ -1,0 +1,1713 @@
+entities.png
+size: 2048,2048
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+enemy_standard
+  rotate: false
+  xy: 150, 606
+  size: 52, 110
+  orig: 128, 128
+  offset: 38, 0
+  index: 0
+enemy_standard
+  rotate: false
+  xy: 1879, 475
+  size: 72, 111
+  orig: 128, 128
+  offset: 30, 0
+  index: 1
+enemy_standard
+  rotate: false
+  xy: 1689, 475
+  size: 93, 111
+  orig: 128, 128
+  offset: 21, 3
+  index: 2
+enemy_standard
+  rotate: false
+  xy: 258, 606
+  size: 105, 109
+  orig: 128, 128
+  offset: 15, 6
+  index: 3
+enemy_standard
+  rotate: false
+  xy: 1322, 606
+  size: 108, 104
+  orig: 128, 128
+  offset: 10, 12
+  index: 4
+enemy_standard
+  rotate: false
+  xy: 365, 606
+  size: 105, 109
+  orig: 128, 128
+  offset: 8, 6
+  index: 5
+enemy_standard
+  rotate: false
+  xy: 1784, 475
+  size: 93, 111
+  orig: 128, 128
+  offset: 14, 3
+  index: 6
+enemy_standard
+  rotate: false
+  xy: 1953, 475
+  size: 72, 111
+  orig: 128, 128
+  offset: 26, 0
+  index: 7
+enemy_standard
+  rotate: false
+  xy: 204, 606
+  size: 52, 110
+  orig: 128, 128
+  offset: 38, 0
+  index: 8
+enemy_standard
+  rotate: false
+  xy: 2, 606
+  size: 72, 110
+  orig: 128, 128
+  offset: 26, 0
+  index: 9
+enemy_standard
+  rotate: false
+  xy: 539, 606
+  size: 93, 108
+  orig: 128, 128
+  offset: 14, 1
+  index: 10
+enemy_standard
+  rotate: false
+  xy: 1847, 606
+  size: 105, 98
+  orig: 128, 128
+  offset: 8, 8
+  index: 11
+enemy_standard
+  rotate: false
+  xy: 1244, 718
+  size: 108, 87
+  orig: 128, 128
+  offset: 10, 16
+  index: 12
+enemy_standard
+  rotate: false
+  xy: 2, 718
+  size: 105, 98
+  orig: 128, 128
+  offset: 15, 8
+  index: 13
+enemy_standard
+  rotate: false
+  xy: 634, 606
+  size: 93, 108
+  orig: 128, 128
+  offset: 21, 1
+  index: 14
+enemy_standard
+  rotate: false
+  xy: 76, 606
+  size: 72, 110
+  orig: 128, 128
+  offset: 30, 0
+  index: 15
+enemy_swarmer
+  rotate: false
+  xy: 266, 718
+  size: 56, 96
+  orig: 96, 96
+  offset: 20, 0
+  index: 0
+enemy_swarmer
+  rotate: false
+  xy: 195, 718
+  size: 69, 96
+  orig: 96, 96
+  offset: 19, 0
+  index: 1
+enemy_swarmer
+  rotate: false
+  xy: 697, 718
+  size: 77, 93
+  orig: 96, 96
+  offset: 17, 3
+  index: 2
+enemy_swarmer
+  rotate: false
+  xy: 1159, 718
+  size: 83, 88
+  orig: 96, 96
+  offset: 11, 6
+  index: 3
+enemy_swarmer
+  rotate: false
+  xy: 261, 818
+  size: 84, 82
+  orig: 96, 96
+  offset: 6, 4
+  index: 4
+enemy_swarmer
+  rotate: false
+  xy: 1554, 718
+  size: 84, 84
+  orig: 96, 96
+  offset: 2, 1
+  index: 5
+enemy_swarmer
+  rotate: false
+  xy: 1640, 718
+  size: 77, 84
+  orig: 96, 96
+  offset: 4, 0
+  index: 6
+enemy_swarmer
+  rotate: false
+  xy: 1439, 718
+  size: 67, 85
+  orig: 96, 96
+  offset: 11, 0
+  index: 7
+enemy_swarmer
+  rotate: false
+  xy: 30, 818
+  size: 57, 83
+  orig: 96, 96
+  offset: 19, 1
+  index: 8
+enemy_swarmer
+  rotate: false
+  xy: 714, 818
+  size: 69, 80
+  orig: 96, 96
+  offset: 8, 5
+  index: 9
+enemy_swarmer
+  rotate: false
+  xy: 1398, 818
+  size: 77, 77
+  orig: 96, 96
+  offset: 2, 9
+  index: 10
+enemy_swarmer
+  rotate: false
+  xy: 1935, 818
+  size: 83, 73
+  orig: 96, 96
+  offset: 2, 14
+  index: 11
+enemy_swarmer
+  rotate: false
+  xy: 1849, 818
+  size: 84, 74
+  orig: 96, 96
+  offset: 6, 12
+  index: 12
+enemy_swarmer
+  rotate: false
+  xy: 785, 818
+  size: 84, 79
+  orig: 96, 96
+  offset: 10, 7
+  index: 13
+enemy_swarmer
+  rotate: false
+  xy: 539, 818
+  size: 77, 81
+  orig: 96, 96
+  offset: 15, 3
+  index: 14
+enemy_swarmer
+  rotate: false
+  xy: 776, 718
+  size: 67, 92
+  orig: 96, 96
+  offset: 18, 0
+  index: 15
+enemy_tank
+  rotate: false
+  xy: 2, 2
+  size: 84, 181
+  orig: 192, 192
+  offset: 44, 0
+  index: 0
+enemy_tank
+  rotate: false
+  xy: 300, 2
+  size: 104, 177
+  orig: 192, 192
+  offset: 44, 0
+  index: 1
+enemy_tank
+  rotate: false
+  xy: 739, 2
+  size: 139, 168
+  orig: 192, 192
+  offset: 26, 0
+  index: 2
+enemy_tank
+  rotate: false
+  xy: 1020, 2
+  size: 157, 165
+  orig: 192, 192
+  offset: 17, 0
+  index: 3
+enemy_tank
+  rotate: false
+  xy: 1638, 2
+  size: 160, 155
+  orig: 192, 192
+  offset: 12, 9
+  index: 4
+enemy_tank
+  rotate: false
+  xy: 1319, 2
+  size: 158, 156
+  orig: 192, 192
+  offset: 15, 5
+  index: 5
+enemy_tank
+  rotate: false
+  xy: 1179, 2
+  size: 138, 163
+  orig: 192, 192
+  offset: 27, 0
+  index: 6
+enemy_tank
+  rotate: false
+  xy: 633, 2
+  size: 104, 172
+  orig: 192, 192
+  offset: 48, 0
+  index: 7
+enemy_tank
+  rotate: false
+  xy: 406, 2
+  size: 84, 176
+  orig: 192, 192
+  offset: 64, 0
+  index: 8
+enemy_tank
+  rotate: false
+  xy: 194, 2
+  size: 104, 178
+  orig: 192, 192
+  offset: 44, 0
+  index: 9
+enemy_tank
+  rotate: false
+  xy: 492, 2
+  size: 139, 172
+  orig: 192, 192
+  offset: 27, 7
+  index: 10
+enemy_tank
+  rotate: false
+  xy: 1479, 2
+  size: 157, 156
+  orig: 192, 192
+  offset: 18, 19
+  index: 11
+enemy_tank
+  rotate: false
+  xy: 1420, 334
+  size: 160, 133
+  orig: 192, 192
+  offset: 20, 34
+  index: 12
+enemy_tank
+  rotate: false
+  xy: 1800, 2
+  size: 158, 150
+  orig: 192, 192
+  offset: 19, 25
+  index: 13
+enemy_tank
+  rotate: false
+  xy: 880, 2
+  size: 138, 168
+  orig: 192, 192
+  offset: 27, 12
+  index: 14
+enemy_tank
+  rotate: false
+  xy: 88, 2
+  size: 104, 179
+  orig: 192, 192
+  offset: 40, 1
+  index: 15
+player
+  rotate: false
+  xy: 804, 606
+  size: 68, 108
+  orig: 128, 128
+  offset: 30, 0
+  index: 0
+player
+  rotate: false
+  xy: 472, 606
+  size: 65, 109
+  orig: 128, 128
+  offset: 31, 0
+  index: 1
+player
+  rotate: false
+  xy: 729, 606
+  size: 73, 108
+  orig: 128, 128
+  offset: 28, 2
+  index: 2
+player
+  rotate: false
+  xy: 941, 606
+  size: 78, 107
+  orig: 128, 128
+  offset: 25, 3
+  index: 3
+player
+  rotate: false
+  xy: 1432, 606
+  size: 84, 104
+  orig: 128, 128
+  offset: 22, 7
+  index: 4
+player
+  rotate: false
+  xy: 1679, 606
+  size: 85, 100
+  orig: 128, 128
+  offset: 22, 10
+  index: 5
+player
+  rotate: false
+  xy: 1518, 606
+  size: 79, 104
+  orig: 128, 128
+  offset: 25, 6
+  index: 6
+player
+  rotate: false
+  xy: 1091, 606
+  size: 76, 106
+  orig: 128, 128
+  offset: 26, 4
+  index: 7
+player
+  rotate: false
+  xy: 1021, 606
+  size: 68, 107
+  orig: 128, 128
+  offset: 30, 2
+  index: 8
+player
+  rotate: false
+  xy: 874, 606
+  size: 65, 108
+  orig: 128, 128
+  offset: 32, 1
+  index: 9
+player
+  rotate: false
+  xy: 1169, 606
+  size: 73, 106
+  orig: 128, 128
+  offset: 27, 2
+  index: 10
+player
+  rotate: false
+  xy: 1599, 606
+  size: 78, 102
+  orig: 128, 128
+  offset: 25, 6
+  index: 11
+player
+  rotate: false
+  xy: 109, 718
+  size: 84, 96
+  orig: 128, 128
+  offset: 22, 12
+  index: 12
+player
+  rotate: false
+  xy: 610, 718
+  size: 85, 93
+  orig: 128, 128
+  offset: 21, 15
+  index: 13
+player
+  rotate: false
+  xy: 1766, 606
+  size: 79, 100
+  orig: 128, 128
+  offset: 24, 8
+  index: 14
+player
+  rotate: false
+  xy: 1244, 606
+  size: 76, 105
+  orig: 128, 128
+  offset: 26, 3
+  index: 15
+player_siege
+  rotate: false
+  xy: 912, 475
+  size: 140, 124
+  orig: 160, 160
+  offset: 10, 0
+  index: 0
+player_siege
+  rotate: false
+  xy: 320, 475
+  size: 144, 128
+  orig: 160, 160
+  offset: 3, 0
+  index: 1
+player_siege
+  rotate: false
+  xy: 1265, 334
+  size: 153, 134
+  orig: 160, 160
+  offset: 0, 0
+  index: 2
+player_siege
+  rotate: false
+  xy: 162, 334
+  size: 156, 139
+  orig: 160, 160
+  offset: 0, 0
+  index: 3
+player_siege
+  rotate: false
+  xy: 630, 185
+  size: 158, 143
+  orig: 160, 160
+  offset: 0, 0
+  index: 4
+player_siege
+  rotate: false
+  xy: 321, 185
+  size: 158, 145
+  orig: 160, 160
+  offset: 0, 0
+  index: 5
+player_siege
+  rotate: false
+  xy: 2, 185
+  size: 159, 147
+  orig: 160, 160
+  offset: 0, 0
+  index: 6
+player_siege
+  rotate: false
+  xy: 163, 185
+  size: 156, 146
+  orig: 160, 160
+  offset: 0, 0
+  index: 7
+player_siege
+  rotate: false
+  xy: 481, 185
+  size: 147, 145
+  orig: 160, 160
+  offset: 5, 0
+  index: 8
+player_siege
+  rotate: false
+  xy: 939, 185
+  size: 130, 142
+  orig: 160, 160
+  offset: 15, 0
+  index: 9
+player_siege
+  rotate: false
+  xy: 320, 334
+  size: 147, 139
+  orig: 160, 160
+  offset: 8, 0
+  index: 10
+player_siege
+  rotate: false
+  xy: 1107, 334
+  size: 156, 134
+  orig: 160, 160
+  offset: 4, 0
+  index: 11
+player_siege
+  rotate: false
+  xy: 159, 475
+  size: 159, 128
+  orig: 160, 160
+  offset: 1, 0
+  index: 12
+player_siege
+  rotate: false
+  xy: 1211, 475
+  size: 158, 121
+  orig: 160, 160
+  offset: 2, 0
+  index: 13
+player_siege
+  rotate: false
+  xy: 1529, 475
+  size: 158, 118
+  orig: 160, 160
+  offset: 2, 0
+  index: 14
+player_siege
+  rotate: false
+  xy: 1371, 475
+  size: 156, 120
+  orig: 160, 160
+  offset: 4, 0
+  index: 15
+player_siege
+  rotate: false
+  xy: 1054, 475
+  size: 155, 122
+  orig: 160, 160
+  offset: 5, 0
+  index: 16
+player_siege
+  rotate: false
+  xy: 760, 475
+  size: 150, 125
+  orig: 160, 160
+  offset: 7, 0
+  index: 17
+player_siege
+  rotate: false
+  xy: 618, 475
+  size: 140, 127
+  orig: 160, 160
+  offset: 10, 0
+  index: 18
+player_siege
+  rotate: false
+  xy: 1895, 334
+  size: 144, 130
+  orig: 160, 160
+  offset: 13, 0
+  index: 19
+player_siege
+  rotate: false
+  xy: 1582, 334
+  size: 153, 133
+  orig: 160, 160
+  offset: 7, 0
+  index: 20
+player_siege
+  rotate: false
+  xy: 949, 334
+  size: 156, 135
+  orig: 160, 160
+  offset: 4, 0
+  index: 21
+player_siege
+  rotate: false
+  xy: 469, 334
+  size: 158, 138
+  orig: 160, 160
+  offset: 2, 0
+  index: 22
+player_siege
+  rotate: false
+  xy: 1833, 185
+  size: 158, 139
+  orig: 160, 160
+  offset: 2, 0
+  index: 23
+player_siege
+  rotate: false
+  xy: 1071, 185
+  size: 159, 141
+  orig: 160, 160
+  offset: 1, 0
+  index: 24
+player_siege
+  rotate: false
+  xy: 1232, 185
+  size: 156, 141
+  orig: 160, 160
+  offset: 4, 0
+  index: 25
+player_siege
+  rotate: false
+  xy: 790, 185
+  size: 147, 142
+  orig: 160, 160
+  offset: 8, 0
+  index: 26
+player_siege
+  rotate: false
+  xy: 1539, 185
+  size: 134, 141
+  orig: 160, 160
+  offset: 13, 0
+  index: 27
+player_siege
+  rotate: false
+  xy: 1390, 185
+  size: 147, 141
+  orig: 160, 160
+  offset: 5, 0
+  index: 28
+player_siege
+  rotate: false
+  xy: 1675, 185
+  size: 156, 140
+  orig: 160, 160
+  offset: 0, 0
+  index: 29
+player_siege
+  rotate: false
+  xy: 2, 334
+  size: 158, 139
+  orig: 160, 160
+  offset: 0, 0
+  index: 30
+player_siege
+  rotate: false
+  xy: 629, 334
+  size: 158, 137
+  orig: 160, 160
+  offset: 0, 0
+  index: 31
+player_siege
+  rotate: false
+  xy: 789, 334
+  size: 158, 135
+  orig: 160, 160
+  offset: 0, 0
+  index: 32
+player_siege
+  rotate: false
+  xy: 1737, 334
+  size: 156, 132
+  orig: 160, 160
+  offset: 0, 0
+  index: 33
+player_siege
+  rotate: false
+  xy: 2, 475
+  size: 155, 129
+  orig: 160, 160
+  offset: 0, 0
+  index: 34
+player_siege
+  rotate: false
+  xy: 466, 475
+  size: 150, 127
+  orig: 160, 160
+  offset: 3, 0
+  index: 35
+weapon_basic
+  rotate: false
+  xy: 1820, 978
+  size: 88, 55
+  orig: 96, 96
+  offset: 4, 20
+  index: 0
+weapon_basic
+  rotate: false
+  xy: 171, 978
+  size: 88, 61
+  orig: 96, 96
+  offset: 4, 17
+  index: 1
+weapon_basic
+  rotate: false
+  xy: 644, 904
+  size: 86, 69
+  orig: 96, 96
+  offset: 5, 13
+  index: 2
+weapon_basic
+  rotate: false
+  xy: 1315, 818
+  size: 81, 77
+  orig: 96, 96
+  offset: 8, 9
+  index: 3
+weapon_basic
+  rotate: false
+  xy: 1719, 718
+  size: 74, 84
+  orig: 96, 96
+  offset: 11, 6
+  index: 4
+weapon_basic
+  rotate: false
+  xy: 930, 718
+  size: 65, 90
+  orig: 96, 96
+  offset: 16, 3
+  index: 5
+weapon_basic
+  rotate: false
+  xy: 554, 718
+  size: 54, 94
+  orig: 96, 96
+  offset: 21, 1
+  index: 6
+weapon_basic
+  rotate: false
+  xy: 324, 718
+  size: 43, 96
+  orig: 96, 96
+  offset: 27, 0
+  index: 7
+weapon_basic
+  rotate: false
+  xy: 413, 718
+  size: 31, 96
+  orig: 96, 96
+  offset: 33, 0
+  index: 8
+weapon_basic
+  rotate: false
+  xy: 477, 718
+  size: 20, 96
+  orig: 96, 96
+  offset: 38, 0
+  index: 9
+weapon_basic
+  rotate: false
+  xy: 446, 718
+  size: 29, 96
+  orig: 96, 96
+  offset: 34, 0
+  index: 10
+weapon_basic
+  rotate: false
+  xy: 369, 718
+  size: 42, 96
+  orig: 96, 96
+  offset: 27, 0
+  index: 11
+weapon_basic
+  rotate: false
+  xy: 499, 718
+  size: 53, 95
+  orig: 96, 96
+  offset: 22, 1
+  index: 12
+weapon_basic
+  rotate: false
+  xy: 997, 718
+  size: 64, 90
+  orig: 96, 96
+  offset: 16, 3
+  index: 13
+weapon_basic
+  rotate: false
+  xy: 1795, 718
+  size: 74, 84
+  orig: 96, 96
+  offset: 11, 6
+  index: 14
+weapon_basic
+  rotate: false
+  xy: 967, 818
+  size: 80, 78
+  orig: 96, 96
+  offset: 8, 9
+  index: 15
+weapon_basic
+  rotate: false
+  xy: 292, 904
+  size: 86, 70
+  orig: 96, 96
+  offset: 5, 13
+  index: 16
+weapon_basic
+  rotate: false
+  xy: 1887, 904
+  size: 88, 62
+  orig: 96, 96
+  offset: 4, 17
+  index: 17
+weapon_basic
+  rotate: false
+  xy: 1558, 978
+  size: 88, 56
+  orig: 96, 96
+  offset: 4, 20
+  index: 18
+weapon_basic
+  rotate: false
+  xy: 1045, 978
+  size: 88, 58
+  orig: 96, 96
+  offset: 4, 22
+  index: 19
+weapon_basic
+  rotate: false
+  xy: 1135, 978
+  size: 86, 58
+  orig: 96, 96
+  offset: 5, 25
+  index: 20
+weapon_basic
+  rotate: false
+  xy: 636, 978
+  size: 81, 59
+  orig: 96, 96
+  offset: 7, 27
+  index: 21
+weapon_basic
+  rotate: false
+  xy: 719, 978
+  size: 74, 59
+  orig: 96, 96
+  offset: 11, 29
+  index: 22
+weapon_basic
+  rotate: false
+  xy: 261, 978
+  size: 65, 60
+  orig: 96, 96
+  offset: 15, 31
+  index: 23
+weapon_basic
+  rotate: false
+  xy: 1598, 904
+  size: 54, 64
+  orig: 96, 96
+  offset: 21, 29
+  index: 24
+weapon_basic
+  rotate: false
+  xy: 1026, 904
+  size: 43, 68
+  orig: 96, 96
+  offset: 26, 27
+  index: 25
+weapon_basic
+  rotate: false
+  xy: 380, 904
+  size: 31, 70
+  orig: 96, 96
+  offset: 32, 26
+  index: 26
+weapon_basic
+  rotate: false
+  xy: 444, 904
+  size: 20, 70
+  orig: 96, 96
+  offset: 38, 26
+  index: 27
+weapon_basic
+  rotate: false
+  xy: 413, 904
+  size: 29, 70
+  orig: 96, 96
+  offset: 33, 26
+  index: 28
+weapon_basic
+  rotate: false
+  xy: 1071, 904
+  size: 42, 68
+  orig: 96, 96
+  offset: 27, 27
+  index: 29
+weapon_basic
+  rotate: false
+  xy: 1654, 904
+  size: 53, 64
+  orig: 96, 96
+  offset: 21, 29
+  index: 30
+weapon_basic
+  rotate: false
+  xy: 795, 978
+  size: 64, 59
+  orig: 96, 96
+  offset: 16, 31
+  index: 31
+weapon_basic
+  rotate: false
+  xy: 1305, 978
+  size: 73, 58
+  orig: 96, 96
+  offset: 11, 29
+  index: 32
+weapon_basic
+  rotate: false
+  xy: 1223, 978
+  size: 80, 58
+  orig: 96, 96
+  offset: 8, 27
+  index: 33
+weapon_basic
+  rotate: false
+  xy: 1470, 978
+  size: 86, 57
+  orig: 96, 96
+  offset: 5, 25
+  index: 34
+weapon_basic
+  rotate: false
+  xy: 1380, 978
+  size: 88, 57
+  orig: 96, 96
+  offset: 4, 22
+  index: 35
+weapon_minigun
+  rotate: false
+  xy: 1698, 1042
+  size: 96, 45
+  orig: 96, 96
+  offset: 0, 24
+  index: 0
+weapon_minigun
+  rotate: false
+  xy: 1318, 1042
+  size: 96, 47
+  orig: 96, 96
+  offset: 0, 22
+  index: 1
+weapon_minigun
+  rotate: false
+  xy: 382, 1042
+  size: 95, 52
+  orig: 96, 96
+  offset: 1, 20
+  index: 2
+weapon_minigun
+  rotate: false
+  xy: 861, 978
+  size: 90, 58
+  orig: 96, 96
+  offset: 4, 18
+  index: 3
+weapon_minigun
+  rotate: false
+  xy: 1315, 904
+  size: 82, 65
+  orig: 96, 96
+  offset: 8, 16
+  index: 4
+weapon_minigun
+  rotate: false
+  xy: 880, 904
+  size: 71, 69
+  orig: 96, 96
+  offset: 14, 15
+  index: 5
+weapon_minigun
+  rotate: false
+  xy: 1665, 818
+  size: 59, 76
+  orig: 96, 96
+  offset: 20, 11
+  index: 6
+weapon_minigun
+  rotate: false
+  xy: 618, 818
+  size: 46, 81
+  orig: 96, 96
+  offset: 28, 9
+  index: 7
+weapon_minigun
+  rotate: false
+  xy: 185, 818
+  size: 36, 83
+  orig: 96, 96
+  offset: 31, 8
+  index: 8
+weapon_minigun
+  rotate: false
+  xy: 1508, 718
+  size: 28, 85
+  orig: 96, 96
+  offset: 34, 7
+  index: 9
+weapon_minigun
+  rotate: false
+  xy: 223, 818
+  size: 36, 83
+  orig: 96, 96
+  offset: 29, 8
+  index: 10
+weapon_minigun
+  rotate: false
+  xy: 666, 818
+  size: 46, 81
+  orig: 96, 96
+  offset: 22, 9
+  index: 11
+weapon_minigun
+  rotate: false
+  xy: 1603, 818
+  size: 60, 77
+  orig: 96, 96
+  offset: 16, 11
+  index: 12
+weapon_minigun
+  rotate: false
+  xy: 732, 904
+  size: 72, 69
+  orig: 96, 96
+  offset: 10, 15
+  index: 13
+weapon_minigun
+  rotate: false
+  xy: 1230, 904
+  size: 83, 65
+  orig: 96, 96
+  offset: 5, 16
+  index: 14
+weapon_minigun
+  rotate: false
+  xy: 953, 978
+  size: 90, 58
+  orig: 96, 96
+  offset: 2, 18
+  index: 15
+weapon_minigun
+  rotate: false
+  xy: 479, 1042
+  size: 95, 52
+  orig: 96, 96
+  offset: 0, 20
+  index: 16
+weapon_minigun
+  rotate: false
+  xy: 1416, 1042
+  size: 96, 47
+  orig: 96, 96
+  offset: 0, 22
+  index: 17
+weapon_minigun
+  rotate: false
+  xy: 1796, 1042
+  size: 96, 45
+  orig: 96, 96
+  offset: 0, 24
+  index: 18
+weapon_minigun
+  rotate: false
+  xy: 966, 1042
+  size: 96, 48
+  orig: 96, 96
+  offset: 0, 24
+  index: 19
+weapon_minigun
+  rotate: false
+  xy: 576, 1042
+  size: 95, 50
+  orig: 96, 96
+  offset: 0, 25
+  index: 20
+weapon_minigun
+  rotate: false
+  xy: 2, 1042
+  size: 90, 54
+  orig: 96, 96
+  offset: 2, 24
+  index: 21
+weapon_minigun
+  rotate: false
+  xy: 87, 978
+  size: 82, 62
+  orig: 96, 96
+  offset: 6, 19
+  index: 22
+weapon_minigun
+  rotate: false
+  xy: 953, 904
+  size: 71, 69
+  orig: 96, 96
+  offset: 11, 15
+  index: 23
+weapon_minigun
+  rotate: false
+  xy: 1788, 818
+  size: 59, 75
+  orig: 96, 96
+  offset: 17, 12
+  index: 24
+weapon_minigun
+  rotate: false
+  xy: 871, 818
+  size: 46, 79
+  orig: 96, 96
+  offset: 22, 10
+  index: 25
+weapon_minigun
+  rotate: false
+  xy: 433, 818
+  size: 36, 82
+  orig: 96, 96
+  offset: 29, 8
+  index: 26
+weapon_minigun
+  rotate: false
+  xy: 509, 818
+  size: 28, 82
+  orig: 96, 96
+  offset: 34, 8
+  index: 27
+weapon_minigun
+  rotate: false
+  xy: 471, 818
+  size: 36, 82
+  orig: 96, 96
+  offset: 31, 8
+  index: 28
+weapon_minigun
+  rotate: false
+  xy: 919, 818
+  size: 46, 79
+  orig: 96, 96
+  offset: 28, 10
+  index: 29
+weapon_minigun
+  rotate: false
+  xy: 1726, 818
+  size: 60, 75
+  orig: 96, 96
+  offset: 20, 12
+  index: 30
+weapon_minigun
+  rotate: false
+  xy: 806, 904
+  size: 72, 69
+  orig: 96, 96
+  offset: 14, 15
+  index: 31
+weapon_minigun
+  rotate: false
+  xy: 2, 978
+  size: 83, 62
+  orig: 96, 96
+  offset: 8, 19
+  index: 32
+weapon_minigun
+  rotate: false
+  xy: 94, 1042
+  size: 90, 54
+  orig: 96, 96
+  offset: 4, 24
+  index: 33
+weapon_minigun
+  rotate: false
+  xy: 673, 1042
+  size: 95, 50
+  orig: 96, 96
+  offset: 1, 25
+  index: 34
+weapon_minigun
+  rotate: false
+  xy: 1064, 1042
+  size: 96, 48
+  orig: 96, 96
+  offset: 0, 24
+  index: 35
+weapon_railgun
+  rotate: false
+  xy: 856, 1098
+  size: 96, 32
+  orig: 96, 96
+  offset: 0, 32
+  index: 0
+weapon_railgun
+  rotate: false
+  xy: 100, 1098
+  size: 96, 40
+  orig: 96, 96
+  offset: 0, 29
+  index: 1
+weapon_railgun
+  rotate: false
+  xy: 770, 1042
+  size: 96, 49
+  orig: 96, 96
+  offset: 0, 25
+  index: 2
+weapon_railgun
+  rotate: false
+  xy: 440, 978
+  size: 96, 59
+  orig: 96, 96
+  offset: 0, 21
+  index: 3
+weapon_railgun
+  rotate: false
+  xy: 466, 904
+  size: 87, 69
+  orig: 96, 96
+  offset: 4, 16
+  index: 4
+weapon_railgun
+  rotate: false
+  xy: 1049, 818
+  size: 75, 78
+  orig: 96, 96
+  offset: 10, 11
+  index: 5
+weapon_railgun
+  rotate: false
+  xy: 1871, 718
+  size: 61, 84
+  orig: 96, 96
+  offset: 17, 8
+  index: 6
+weapon_railgun
+  rotate: false
+  xy: 1111, 718
+  size: 46, 89
+  orig: 96, 96
+  offset: 25, 6
+  index: 7
+weapon_railgun
+  rotate: false
+  xy: 878, 718
+  size: 30, 92
+  orig: 96, 96
+  offset: 33, 4
+  index: 8
+weapon_railgun
+  rotate: false
+  xy: 910, 718
+  size: 18, 92
+  orig: 96, 96
+  offset: 39, 4
+  index: 9
+weapon_railgun
+  rotate: false
+  xy: 845, 718
+  size: 31, 92
+  orig: 96, 96
+  offset: 32, 4
+  index: 10
+weapon_railgun
+  rotate: false
+  xy: 1063, 718
+  size: 46, 90
+  orig: 96, 96
+  offset: 25, 5
+  index: 11
+weapon_railgun
+  rotate: false
+  xy: 1934, 718
+  size: 61, 84
+  orig: 96, 96
+  offset: 18, 8
+  index: 12
+weapon_railgun
+  rotate: false
+  xy: 1126, 818
+  size: 75, 78
+  orig: 96, 96
+  offset: 11, 11
+  index: 13
+weapon_railgun
+  rotate: false
+  xy: 555, 904
+  size: 87, 69
+  orig: 96, 96
+  offset: 5, 16
+  index: 14
+weapon_railgun
+  rotate: false
+  xy: 538, 978
+  size: 96, 59
+  orig: 96, 96
+  offset: 0, 21
+  index: 15
+weapon_railgun
+  rotate: false
+  xy: 868, 1042
+  size: 96, 49
+  orig: 96, 96
+  offset: 0, 25
+  index: 16
+weapon_railgun
+  rotate: false
+  xy: 198, 1098
+  size: 96, 40
+  orig: 96, 96
+  offset: 0, 29
+  index: 17
+weapon_railgun
+  rotate: false
+  xy: 954, 1098
+  size: 96, 32
+  orig: 96, 96
+  offset: 0, 32
+  index: 18
+weapon_railgun
+  rotate: false
+  xy: 660, 1098
+  size: 96, 34
+  orig: 96, 96
+  offset: 0, 32
+  index: 19
+weapon_railgun
+  rotate: false
+  xy: 1894, 1042
+  size: 96, 42
+  orig: 96, 96
+  offset: 0, 29
+  index: 20
+weapon_railgun
+  rotate: false
+  xy: 186, 1042
+  size: 96, 53
+  orig: 96, 96
+  offset: 0, 24
+  index: 21
+weapon_railgun
+  rotate: false
+  xy: 1709, 904
+  size: 87, 63
+  orig: 96, 96
+  offset: 5, 19
+  index: 22
+weapon_railgun
+  rotate: false
+  xy: 138, 904
+  size: 75, 71
+  orig: 96, 96
+  offset: 11, 15
+  index: 23
+weapon_railgun
+  rotate: false
+  xy: 1477, 818
+  size: 61, 77
+  orig: 96, 96
+  offset: 18, 12
+  index: 24
+weapon_railgun
+  rotate: false
+  xy: 89, 818
+  size: 46, 83
+  orig: 96, 96
+  offset: 25, 9
+  index: 25
+weapon_railgun
+  rotate: false
+  xy: 1407, 718
+  size: 30, 86
+  orig: 96, 96
+  offset: 33, 7
+  index: 26
+weapon_railgun
+  rotate: false
+  xy: 1354, 718
+  size: 18, 87
+  orig: 96, 96
+  offset: 39, 7
+  index: 27
+weapon_railgun
+  rotate: false
+  xy: 1374, 718
+  size: 31, 86
+  orig: 96, 96
+  offset: 33, 7
+  index: 28
+weapon_railgun
+  rotate: false
+  xy: 137, 818
+  size: 46, 83
+  orig: 96, 96
+  offset: 25, 9
+  index: 29
+weapon_railgun
+  rotate: false
+  xy: 1540, 818
+  size: 61, 77
+  orig: 96, 96
+  offset: 17, 12
+  index: 30
+weapon_railgun
+  rotate: false
+  xy: 215, 904
+  size: 75, 71
+  orig: 96, 96
+  offset: 10, 15
+  index: 31
+weapon_railgun
+  rotate: false
+  xy: 1798, 904
+  size: 87, 63
+  orig: 96, 96
+  offset: 4, 19
+  index: 32
+weapon_railgun
+  rotate: false
+  xy: 284, 1042
+  size: 96, 53
+  orig: 96, 96
+  offset: 0, 24
+  index: 33
+weapon_railgun
+  rotate: false
+  xy: 2, 1098
+  size: 96, 42
+  orig: 96, 96
+  offset: 0, 29
+  index: 34
+weapon_railgun
+  rotate: false
+  xy: 758, 1098
+  size: 96, 34
+  orig: 96, 96
+  offset: 0, 32
+  index: 35
+weapon_shotgun
+  rotate: false
+  xy: 1236, 1098
+  size: 94, 27
+  orig: 96, 96
+  offset: 1, 34
+  index: 0
+weapon_shotgun
+  rotate: false
+  xy: 468, 1098
+  size: 94, 37
+  orig: 96, 96
+  offset: 1, 29
+  index: 1
+weapon_shotgun
+  rotate: false
+  xy: 1514, 1042
+  size: 90, 46
+  orig: 96, 96
+  offset: 3, 24
+  index: 2
+weapon_shotgun
+  rotate: false
+  xy: 1648, 978
+  size: 84, 56
+  orig: 96, 96
+  offset: 6, 19
+  index: 3
+weapon_shotgun
+  rotate: false
+  xy: 1442, 904
+  size: 76, 64
+  orig: 96, 96
+  offset: 10, 15
+  index: 4
+weapon_shotgun
+  rotate: false
+  xy: 2, 904
+  size: 66, 72
+  orig: 96, 96
+  offset: 15, 11
+  index: 5
+weapon_shotgun
+  rotate: false
+  xy: 1203, 818
+  size: 54, 78
+  orig: 96, 96
+  offset: 21, 8
+  index: 6
+weapon_shotgun
+  rotate: false
+  xy: 347, 818
+  size: 41, 82
+  orig: 96, 96
+  offset: 28, 6
+  index: 7
+weapon_shotgun
+  rotate: false
+  xy: 1997, 718
+  size: 26, 84
+  orig: 96, 96
+  offset: 35, 5
+  index: 8
+weapon_shotgun
+  rotate: false
+  xy: 1538, 718
+  size: 14, 85
+  orig: 96, 96
+  offset: 41, 5
+  index: 9
+weapon_shotgun
+  rotate: false
+  xy: 2, 818
+  size: 26, 84
+  orig: 96, 96
+  offset: 35, 5
+  index: 10
+weapon_shotgun
+  rotate: false
+  xy: 390, 818
+  size: 41, 82
+  orig: 96, 96
+  offset: 27, 6
+  index: 11
+weapon_shotgun
+  rotate: false
+  xy: 1259, 818
+  size: 54, 78
+  orig: 96, 96
+  offset: 21, 8
+  index: 12
+weapon_shotgun
+  rotate: false
+  xy: 70, 904
+  size: 66, 72
+  orig: 96, 96
+  offset: 15, 11
+  index: 13
+weapon_shotgun
+  rotate: false
+  xy: 1520, 904
+  size: 76, 64
+  orig: 96, 96
+  offset: 10, 15
+  index: 14
+weapon_shotgun
+  rotate: false
+  xy: 1734, 978
+  size: 84, 56
+  orig: 96, 96
+  offset: 6, 19
+  index: 15
+weapon_shotgun
+  rotate: false
+  xy: 1606, 1042
+  size: 90, 46
+  orig: 96, 96
+  offset: 3, 24
+  index: 16
+weapon_shotgun
+  rotate: false
+  xy: 564, 1098
+  size: 94, 37
+  orig: 96, 96
+  offset: 1, 29
+  index: 17
+weapon_shotgun
+  rotate: false
+  xy: 1332, 1098
+  size: 94, 27
+  orig: 96, 96
+  offset: 1, 34
+  index: 18
+weapon_shotgun
+  rotate: false
+  xy: 1428, 1098
+  size: 94, 27
+  orig: 96, 96
+  offset: 1, 36
+  index: 19
+weapon_shotgun
+  rotate: false
+  xy: 1052, 1098
+  size: 90, 32
+  orig: 96, 96
+  offset: 3, 33
+  index: 20
+weapon_shotgun
+  rotate: false
+  xy: 296, 1098
+  size: 84, 39
+  orig: 96, 96
+  offset: 6, 29
+  index: 21
+weapon_shotgun
+  rotate: false
+  xy: 1162, 1042
+  size: 76, 48
+  orig: 96, 96
+  offset: 10, 25
+  index: 22
+weapon_shotgun
+  rotate: false
+  xy: 1910, 978
+  size: 66, 55
+  orig: 96, 96
+  offset: 15, 21
+  index: 23
+weapon_shotgun
+  rotate: false
+  xy: 328, 978
+  size: 54, 60
+  orig: 96, 96
+  offset: 21, 19
+  index: 24
+weapon_shotgun
+  rotate: false
+  xy: 1187, 904
+  size: 41, 66
+  orig: 96, 96
+  offset: 27, 16
+  index: 25
+weapon_shotgun
+  rotate: false
+  xy: 1115, 904
+  size: 26, 68
+  orig: 96, 96
+  offset: 35, 15
+  index: 26
+weapon_shotgun
+  rotate: false
+  xy: 1171, 904
+  size: 14, 68
+  orig: 96, 96
+  offset: 41, 15
+  index: 27
+weapon_shotgun
+  rotate: false
+  xy: 1143, 904
+  size: 26, 68
+  orig: 96, 96
+  offset: 35, 15
+  index: 28
+weapon_shotgun
+  rotate: false
+  xy: 1399, 904
+  size: 41, 65
+  orig: 96, 96
+  offset: 28, 17
+  index: 29
+weapon_shotgun
+  rotate: false
+  xy: 384, 978
+  size: 54, 60
+  orig: 96, 96
+  offset: 21, 19
+  index: 30
+weapon_shotgun
+  rotate: false
+  xy: 1978, 978
+  size: 66, 55
+  orig: 96, 96
+  offset: 15, 21
+  index: 31
+weapon_shotgun
+  rotate: false
+  xy: 1240, 1042
+  size: 76, 48
+  orig: 96, 96
+  offset: 10, 25
+  index: 32
+weapon_shotgun
+  rotate: false
+  xy: 382, 1098
+  size: 84, 39
+  orig: 96, 96
+  offset: 6, 29
+  index: 33
+weapon_shotgun
+  rotate: false
+  xy: 1144, 1098
+  size: 90, 32
+  orig: 96, 96
+  offset: 3, 33
+  index: 34
+weapon_shotgun
+  rotate: false
+  xy: 1524, 1098
+  size: 94, 27
+  orig: 96, 96
+  offset: 1, 36
+  index: 35

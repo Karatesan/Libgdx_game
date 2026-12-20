@@ -9,12 +9,14 @@ public class FloatingTextComponent implements Component, Poolable {
     public String text;
     public Color color;
     public float scale = 1f; // ADD THIS
+    public float zOffset = 26f;
 
     @Override
     public void reset() {
         damageValue = 0;
         color = null;
         scale = 1f; // Reset it!
+        zOffset = 26f;
         text = null;
     }
 }

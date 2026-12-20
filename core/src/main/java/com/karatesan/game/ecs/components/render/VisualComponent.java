@@ -12,6 +12,8 @@ public class VisualComponent implements Component, Poolable {
     public Color tint = Color.WHITE;
     public int variant = 0;
     public float stateTime = 0f;
+    public float runCyclePhase = 0f;
+    public int runOctant = 0;
     public float hitFlashTimer = 0f;
     public float hitFlashDuration = 0.10f;
     public float hitSqueezeTimer = 0f;
@@ -24,6 +26,8 @@ public class VisualComponent implements Component, Poolable {
         tint = Color.WHITE;
         variant = 0;
         stateTime = 0f;
+        runCyclePhase = 0f;
+        runOctant = 0;
         hitFlashTimer = 0f;
         hitFlashDuration = 0.10f;
         hitSqueezeTimer = 0f;

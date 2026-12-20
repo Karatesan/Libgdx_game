@@ -10,6 +10,7 @@ import com.karatesan.game.ecs.components.core.LifeTimeComponent;
 import com.karatesan.game.ecs.components.perks.OmegaProtocolComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.render.VfxComponent;
+import com.karatesan.game.ecs.components.render.WeaponVisualType;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
 /**
@@ -38,7 +39,7 @@ public class ProceduralVfxRenderer {
     }
 
     private void renderMuzzleFlash(TransformComponent transform, VfxComponent vfx, float progress) {
-        float flash = MathUtils.clamp(1f - progress, 0f, 1f);
+        float flash = MathUtils.clamp(1f - progress * progress, 0f, 1f);
         if (flash <= 0.005f) return;
 
         float rad = transform.rotation * MathUtils.degreesToRadians;
@@ -46,23 +47,118 @@ public class ProceduralVfxRenderer {
         float sin = MathUtils.sin(rad);
         float px = -sin;
         float py = cos;
-        int tier = Math.max(1, vfx.tier);
 
-        c1.set(1f, 1f, 1f, 0.90f * flash);
-        c2.set(vfx.color.r, vfx.color.g, vfx.color.b, 0f);
-        shapeDrawer.filledEllipse(transform.x, transform.y, 7f * flash + 2.5f, 4.5f * flash + 1.5f, rad, c1, c2);
+        WeaponVisualType wType = vfx.weaponVisual != null ? vfx.weaponVisual : WeaponVisualType.BASIC;
+        float seed = vfx.seed;
+        float h1 = 0.5f + 0.5f * MathUtils.sin(seed * 1.37f + 0.4f);
+        float h2 = 0.5f + 0.5f * MathUtils.sin(seed * 2.91f + 1.7f);
+        float h3 = 0.5f + 0.5f * MathUtils.sin(seed * 4.13f + 2.5f);
 
-        float sparkLen = (vfx.size > 0f ? vfx.size : 12f + tier * 2f) * flash + 3f;
-        float forward = sparkLen * 0.80f;
-        float side = sparkLen * 0.60f;
-        c1.set(0.85f, 0.98f, 1f, 0.85f * flash);
+        float baseLen = (vfx.size > 0f ? vfx.size : 16f) * (0.88f + 0.24f * h1) * (0.45f + 0.55f * flash);
+        float coneHalfW = switch (wType) {
+            case SHOTGUN -> baseLen * 0.36f;
+            case SIEGE -> baseLen * 0.40f;
+            case MINIGUN -> baseLen * 0.22f;
+            case RAILGUN -> baseLen * 0.20f;
+            default -> baseLen * 0.27f;
+        };
+
+        float x = transform.x;
+        float y = transform.y;
+        float tilt = (h2 - 0.5f) * 0.14f;
+        float mCos = MathUtils.cos(rad + tilt);
+        float mSin = MathUtils.sin(rad + tilt);
+        float mPx = -mSin;
+        float mPy = mCos;
+
+        // 1. Soft radial barrel-mouth glow
+        c1.set(vfx.color.r, vfx.color.g, vfx.color.b, 0.34f * flash);
         c2.set(vfx.color.r, vfx.color.g, vfx.color.b, 0f);
-        shapeDrawer.line(transform.x, transform.y,
-            transform.x + cos * forward + px * side, transform.y + sin * forward + py * side,
-            1.8f, false, c1, c2);
-        shapeDrawer.line(transform.x, transform.y,
-            transform.x + cos * forward - px * side, transform.y + sin * forward - py * side,
-            1.8f, false, c1, c2);
+        float glowR = baseLen * 0.42f;
+        shapeDrawer.filledEllipse(x + cos * glowR * 0.25f, y + sin * glowR * 0.25f, glowR, glowR * 0.78f, rad, c1, c2);
+
+        // 2. Main directional flame cone
+        float tipX = x + mCos * baseLen;
+        float tipY = y + mSin * baseLen;
+        float shDist = baseLen * 0.22f;
+        float lX = x + mCos * shDist + mPx * coneHalfW;
+        float lY = y + mSin * shDist + mPy * coneHalfW;
+        float rX = x + mCos * shDist - mPx * coneHalfW;
+        float rY = y + mSin * shDist - mPy * coneHalfW;
+
+        c1.set(vfx.color.r, vfx.color.g, vfx.color.b, 0.92f * flash);
+        c2.set(vfx.color.r, vfx.color.g, vfx.color.b, 0.55f * flash);
+        c3.set(vfx.color.r, vfx.color.g, vfx.color.b, 0f);
+        shapeDrawer.filledTriangle(x, y, lX, lY, tipX, tipY, c1, c2, c3);
+        shapeDrawer.filledTriangle(x, y, rX, rY, tipX, tipY, c1, c2, c3);
+
+        // 3. Randomized side compensator vents / sparks
+        float ventSpreadA = MathUtils.lerp(44f, 66f, h2) * MathUtils.degreesToRadians;
+        float ventSpreadB = MathUtils.lerp(44f, 66f, h3) * MathUtils.degreesToRadians;
+        float ventLenA = baseLen * MathUtils.lerp(0.42f, 0.62f, h3);
+        float ventLenB = baseLen * MathUtils.lerp(0.40f, 0.60f, h1);
+
+        if (wType == WeaponVisualType.SHOTGUN || wType == WeaponVisualType.SIEGE) {
+            // Fuller side blast fins + sparks
+            float finW = coneHalfW * 0.42f;
+            float ax = x + MathUtils.cos(rad + ventSpreadA) * ventLenA;
+            float ay = y + MathUtils.sin(rad + ventSpreadA) * ventLenA;
+            float bx = x + MathUtils.cos(rad - ventSpreadB) * ventLenB;
+            float by = y + MathUtils.sin(rad - ventSpreadB) * ventLenB;
+
+            c1.set(1f, 0.94f, 0.72f, 0.85f * flash);
+            c2.set(vfx.color.r, vfx.color.g, vfx.color.b, 0f);
+            shapeDrawer.filledTriangle(x, y, x + px * finW, y + py * finW, ax, ay, c1, c2, c2);
+            shapeDrawer.filledTriangle(x, y, x - px * finW, y - py * finW, bx, by, c1, c2, c2);
+
+            float sparkLen = baseLen * (0.70f + 0.30f * h2);
+            float sx = x + MathUtils.cos(rad + (h1 - 0.5f) * 0.75f) * sparkLen;
+            float sy = y + MathUtils.sin(rad + (h1 - 0.5f) * 0.75f) * sparkLen;
+            shapeDrawer.line(x, y, sx, sy, 1.5f, false, c1, c2);
+        } else if (wType == WeaponVisualType.RAILGUN) {
+            // Sharp electric cyan prongs
+            c1.set(0.90f, 1f, 1f, 0.95f * flash);
+            c2.set(vfx.color.r, vfx.color.g, vfx.color.b, 0f);
+            float ax = x + MathUtils.cos(rad + ventSpreadA * 0.85f) * (ventLenA * 1.15f);
+            float ay = y + MathUtils.sin(rad + ventSpreadA * 0.85f) * (ventLenA * 1.15f);
+            float bx = x + MathUtils.cos(rad - ventSpreadB * 0.85f) * (ventLenB * 1.15f);
+            float by = y + MathUtils.sin(rad - ventSpreadB * 0.85f) * (ventLenB * 1.15f);
+            shapeDrawer.line(x, y, ax, ay, 1.7f, false, c1, c2);
+            shapeDrawer.line(x, y, bx, by, 1.7f, false, c1, c2);
+            // Forward center lance streak
+            shapeDrawer.line(x, y, tipX + cos * (baseLen * 0.28f), tipY + sin * (baseLen * 0.28f),
+                1.6f, false, c1, c2);
+        } else {
+            // Crisp twin spark streaks for BASIC / MINIGUN
+            c1.set(1f, 0.95f, 0.78f, 0.88f * flash);
+            c2.set(vfx.color.r, vfx.color.g, vfx.color.b, 0f);
+            float ax = x + MathUtils.cos(rad + ventSpreadA) * ventLenA;
+            float ay = y + MathUtils.sin(rad + ventSpreadA) * ventLenA;
+            float bx = x + MathUtils.cos(rad - ventSpreadB) * ventLenB;
+            float by = y + MathUtils.sin(rad - ventSpreadB) * ventLenB;
+            shapeDrawer.line(x, y, ax, ay, 1.6f, false, c1, c2);
+            shapeDrawer.line(x, y, bx, by, 1.6f, false, c1, c2);
+        }
+
+        // 4. White-hot inner flame tongue + tight muzzle-exit core
+        float coreLen = baseLen * 0.55f;
+        float coreHalfW = coneHalfW * 0.52f;
+        float cTipX = x + mCos * coreLen;
+        float cTipY = y + mSin * coreLen;
+        float cSh = coreLen * 0.28f;
+        float cLx = x + mCos * cSh + mPx * coreHalfW;
+        float cLy = y + mSin * cSh + mPy * coreHalfW;
+        float cRx = x + mCos * cSh - mPx * coreHalfW;
+        float cRy = y + mSin * cSh - mPy * coreHalfW;
+
+        c1.set(1f, 1f, 0.94f, 0.96f * flash);
+        c2.set(1f, 0.98f, 0.88f, 0f);
+        shapeDrawer.filledTriangle(x, y, cLx, cLy, cTipX, cTipY, c1, c1, c2);
+        shapeDrawer.filledTriangle(x, y, cRx, cRy, cTipX, cTipY, c1, c1, c2);
+
+        c3.set(1f, 1f, 0.96f, 0.92f * flash);
+        shapeDrawer.filledEllipse(x + cos * 2f, y + sin * 2f,
+            Math.max(2.2f, baseLen * 0.16f), Math.max(1.8f, coneHalfW * 0.42f), rad, c3, c2);
     }
 
     private void renderShockwaveRing(TransformComponent transform, VfxComponent vfx, float progress) {
@@ -171,6 +267,85 @@ public class ProceduralVfxRenderer {
                 transform.x + cos * outerDist, transform.y + sin * outerDist,
                 lineWidth, false, c2, c1);
         }
+    }
+
+    public void renderBasicBullet(TransformComponent transform, BulletComponent bullet, Color tint) {
+        float rad = transform.rotation * MathUtils.degreesToRadians;
+        float cos = MathUtils.cos(rad);
+        float sin = MathUtils.sin(rad);
+        float px = -sin;
+        float py = cos;
+
+        float scale = MathUtils.clamp(transform.size / 8f, 0.85f, 1.55f);
+        float x = transform.x;
+        float y = transform.y;
+
+        // 1. Distinct tapered gunsmoke ribbon clamped to distance travelled
+        float maxSmokeLen = 36f * scale;
+        float smokeLen = bullet != null
+            ? Math.min(maxSmokeLen, Math.max(0f, bullet.distanceTravelled))
+            : maxSmokeLen;
+        if (smokeLen > 1.5f) {
+            float tailBackX = x - cos * (smokeLen + 1.8f * scale);
+            float tailBackY = y - sin * (smokeLen + 1.8f * scale);
+            float tailStartX = x - cos * (1.8f * scale);
+            float tailStartY = y - sin * (1.8f * scale);
+
+            c1.set(0.38f, 0.40f, 0.46f, 0f);
+            c2.set(0.78f, 0.76f, 0.73f, 0.46f);
+            shapeDrawer.line(tailBackX, tailBackY, tailStartX, tailStartY, 2.9f * scale, false, c1, c2);
+
+            float tracerLen = smokeLen * 0.45f;
+            float trX = x - cos * (tracerLen + 1.5f * scale);
+            float trY = y - sin * (tracerLen + 1.5f * scale);
+            c1.set(1.0f, 0.72f, 0.28f, 0f);
+            c2.set(1.0f, 0.95f, 0.78f, 0.85f);
+            shapeDrawer.line(trX, trY, tailStartX, tailStartY, 1.25f * scale, false, c1, c2);
+        }
+
+        // 2. Subtle tight warm halo
+        c1.set(1.0f, 0.82f, 0.42f, 0.24f);
+        c2.set(1.0f, 0.72f, 0.25f, 0f);
+        shapeDrawer.filledEllipse(x, y, 4.2f * scale, 2.4f * scale, rad, c1, c2);
+
+        // 3. Compact elongated brass/tinted diamond slug
+        float noseDist = 3.8f * scale;
+        float tailDist = 2.7f * scale;
+        float halfW = 1.45f * scale;
+
+        float nx = x + cos * noseDist;
+        float ny = y + sin * noseDist;
+        float tx = x - cos * tailDist;
+        float ty = y - sin * tailDist;
+        float lx = x + px * halfW;
+        float ly = y + py * halfW;
+        float rx = x - px * halfW;
+        float ry = y - py * halfW;
+
+        c1.set(1f, 0.98f, 0.88f, 1f);
+        if (tint != null) {
+            c2.set(tint);
+        } else {
+            c2.set(1.0f, 0.86f, 0.48f, 1f);
+        }
+        shapeDrawer.filledTriangle(nx, ny, lx, ly, tx, ty, c1, c2, c2);
+        shapeDrawer.filledTriangle(nx, ny, rx, ry, tx, ty, c1, c2, c2);
+
+        // 4. Crisp white-hot core highlight
+        float cNose = 3.0f * scale;
+        float cTail = 1.0f * scale;
+        float cHalfW = 0.7f * scale;
+        c3.set(1f, 0.98f, 0.92f, 0.96f);
+        shapeDrawer.filledTriangle(
+            x + cos * cNose, y + sin * cNose,
+            x + px * cHalfW, y + py * cHalfW,
+            x - cos * cTail, y - sin * cTail,
+            c3, c3, c1);
+        shapeDrawer.filledTriangle(
+            x + cos * cNose, y + sin * cNose,
+            x - px * cHalfW, y - py * cHalfW,
+            x - cos * cTail, y - sin * cTail,
+            c3, c3, c1);
     }
 
     public void renderRailgunSlug(TransformComponent transform, BulletComponent bullet, int rawTier) {
@@ -360,40 +535,66 @@ public class ProceduralVfxRenderer {
         float rad = transform.rotation * MathUtils.degreesToRadians;
         float cos = MathUtils.cos(rad);
         float sin = MathUtils.sin(rad);
+        float px = -sin;
+        float py = cos;
         int tier = Math.max(1, rawTier);
-        float radius = Math.max(5f, transform.size * 0.5f);
+        float radius = MathUtils.clamp(transform.size * 0.36f, 3.6f, 7.2f);
 
-        // 1. Fiery tapered artillery wake
-        float maxWakeLen = 36f + tier * 10f;
+        // 1. Thick dark-warm gunsmoke contrail behind the shell
+        float maxSmokeLen = 58f + tier * 10f;
+        float smokeLen = bullet != null
+            ? Math.min(maxSmokeLen, Math.max(0f, bullet.distanceTravelled))
+            : maxSmokeLen;
+        if (smokeLen > 2f) {
+            float stx = transform.x - cos * smokeLen;
+            float sty = transform.y - sin * smokeLen;
+            c1.set(0.32f, 0.31f, 0.34f, 0f);
+            c2.set(0.70f, 0.64f, 0.58f, 0.50f);
+            shapeDrawer.line(stx, sty, transform.x, transform.y, radius * 1.45f, false, c1, c2);
+        }
+
+        // 2. Shorter fiery core jet
+        float maxWakeLen = 30f + tier * 6f;
         float wakeLen = bullet != null
-            ? Math.min(maxWakeLen, Math.max(0f, bullet.distanceTravelled - radius))
+            ? Math.min(maxWakeLen, Math.max(0f, bullet.distanceTravelled))
             : maxWakeLen;
         if (wakeLen > 2f) {
             float tailX = transform.x - cos * wakeLen;
             float tailY = transform.y - sin * wakeLen;
             c1.set(0.95f, 0.35f, 0.05f, 0f);
-            c2.set(1f, 0.58f, 0.14f, 0.65f);
-            shapeDrawer.line(tailX, tailY, transform.x, transform.y, radius * 1.15f, false, c1, c2);
+            c2.set(1f, 0.58f, 0.14f, 0.72f);
+            shapeDrawer.line(tailX, tailY, transform.x, transform.y, radius * 0.90f, false, c1, c2);
 
-            c1.set(1f, 0.80f, 0.30f, 0f);
-            c2.set(1f, 0.94f, 0.65f, 0.90f);
-            shapeDrawer.line(tailX, tailY, transform.x, transform.y, radius * 0.45f, false, c1, c2);
+            c1.set(1f, 0.84f, 0.35f, 0f);
+            c2.set(1f, 0.95f, 0.70f, 0.92f);
+            shapeDrawer.line(tailX, tailY, transform.x, transform.y, radius * 0.40f, false, c1, c2);
         }
 
-        // 2. Heavy dark-bronze shell body
-        c1.set(0.28f, 0.18f, 0.10f, 1f);
+        // 3. Elongated dark-bronze artillery shell body
+        float noseDist = radius * 1.65f;
+        float tailDist = radius * 1.25f;
+        float halfW = radius * 0.72f;
+        float nx = transform.x + cos * noseDist;
+        float ny = transform.y + sin * noseDist;
+        float tx = transform.x - cos * tailDist;
+        float ty = transform.y - sin * tailDist;
+        float lx = transform.x + px * halfW;
+        float ly = transform.y + py * halfW;
+        float rx = transform.x - px * halfW;
+        float ry = transform.y - py * halfW;
+
+        c1.set(0.32f, 0.21f, 0.13f, 1f);
+        c2.set(0.88f, 0.52f, 0.18f, 1f);
+        shapeDrawer.filledTriangle(nx, ny, lx, ly, tx, ty, c2, c1, c1);
+        shapeDrawer.filledTriangle(nx, ny, rx, ry, tx, ty, c2, c1, c1);
+
+        // Compact bronze rear body + glowing nose tip
         shapeDrawer.setColor(c1);
-        shapeDrawer.filledCircle(transform.x, transform.y, radius);
+        shapeDrawer.filledCircle(transform.x - cos * radius * 0.25f, transform.y - sin * radius * 0.25f, radius * 0.62f);
 
-        c2.set(1f, 0.62f, 0.16f, 0.95f);
-        shapeDrawer.setColor(c2);
-        shapeDrawer.circle(transform.x, transform.y, radius, 2.2f);
-
-        // 3. Molten white-orange nose core
-        c3.set(1f, 0.90f, 0.55f, 0.95f);
+        c3.set(1f, 0.90f, 0.55f, 0.96f);
         shapeDrawer.setColor(c3);
-        shapeDrawer.filledCircle(transform.x + cos * radius * 0.28f, transform.y + sin * radius * 0.28f,
-            radius * 0.46f);
+        shapeDrawer.filledCircle(transform.x + cos * radius * 0.65f, transform.y + sin * radius * 0.65f, radius * 0.40f);
     }
 
     public void renderCannonBarrel(TransformComponent transform, int tier) {
@@ -415,9 +616,9 @@ public class ProceduralVfxRenderer {
         shapeDrawer.line(sx, sy, ex, ey, 3.2f, false, c1, c2);
     }
 
-    public void renderSiegeAnchor(TransformComponent transform, float stateTime) {
+    public void renderSiegeAnchor(TransformComponent transform, float stateTime, float visualSize) {
         float pulse = 1f + 0.04f * MathUtils.sin(stateTime * 5f);
-        float radius = transform.size * 0.85f * pulse;
+        float radius = visualSize * 0.85f * pulse;
         c1.set(1f, 0.75f, 0.22f, 0.72f);
         shapeDrawer.setColor(c1);
         shapeDrawer.circle(transform.x, transform.y, radius, 2.2f);
@@ -456,10 +657,11 @@ public class ProceduralVfxRenderer {
     }
 
     public void renderAblativePlates(TransformComponent transform,
-                                     com.karatesan.game.ecs.components.perks.ReactiveArmorComponent reactive) {
+                                     com.karatesan.game.ecs.components.perks.ReactiveArmorComponent reactive,
+                                     float visualSize) {
         if (reactive == null || reactive.maxPlates <= 0) return;
         int maxPlates = reactive.maxPlates;
-        float radius = transform.size * 0.5f + 6f;
+        float radius = visualSize * 0.5f + 6f;
         float slotSpanDeg = 360f / maxPlates;
         float gapDeg = maxPlates > 1 ? 18f : 24f;
         float arcDeg = slotSpanDeg - gapDeg;
@@ -487,12 +689,12 @@ public class ProceduralVfxRenderer {
 
     public void renderPainEngineCharge(TransformComponent transform,
                                        com.karatesan.game.ecs.components.perks.PainEngineComponent pain,
-                                       float stateTime) {
+                                       float stateTime, float visualSize) {
         if (pain == null || pain.maxCharge <= 0f || pain.storedCharge <= 0f) return;
         float ratio = MathUtils.clamp(pain.storedCharge / pain.maxCharge, 0f, 1f);
         if (ratio <= 0.01f) return;
 
-        float radius = transform.size * 0.5f + 2.5f;
+        float radius = visualSize * 0.5f + 2.5f;
         boolean armed = pain.storedCharge >= pain.minTriggerCharge;
         if (armed) {
             float pulse = 0.72f + 0.28f * MathUtils.sin(stateTime * 10f);
@@ -619,7 +821,8 @@ public class ProceduralVfxRenderer {
         shapeDrawer.filledCircle(transform.x, transform.y, (9f + vfx.tier * 2f) * alpha + 2f);
     }
 
-    public void renderOmegaPlayerEffect(TransformComponent transform, OmegaProtocolComponent omega, float stateTime) {
+    public void renderOmegaPlayerEffect(TransformComponent transform, OmegaProtocolComponent omega, float stateTime,
+                                        float visualSize) {
         if (omega == null) return;
 
         if (omega.active) {
@@ -648,7 +851,7 @@ public class ProceduralVfxRenderer {
                     }
                 }
                 case LANCE -> {
-                    float radius = transform.size * 0.92f;
+                    float radius = visualSize * 0.92f;
                     c1.set(1f, 0.85f, 0.28f, 0.75f);
                     shapeDrawer.setColor(c1);
                     shapeDrawer.circle(transform.x, transform.y, radius, 2f);
@@ -694,7 +897,7 @@ public class ProceduralVfxRenderer {
                 case LANCE -> c1.set(1f, 0.85f, 0.28f, 0.82f);
                 case REACTOR -> c1.set(1f, 0.44f, 0.14f, 0.82f);
             }
-            float radius = transform.size * 0.72f;
+            float radius = visualSize * 0.72f;
             float totalAngle = MathUtils.PI2 * frac;
             int segments = 16;
             float step = MathUtils.PI2 / segments;

@@ -1,6 +1,7 @@
 package com.karatesan.game.ecs.systems.render;
 
 import com.badlogic.gdx.math.Matrix4;
+import com.karatesan.game.ecs.components.render.WeaponVisualType;
 
 /**
  * Shared true-isometric projection constants and zero-GC matrix helpers.
@@ -15,13 +16,44 @@ public final class IsoProjection {
     /** Camera zoom bringing characters ~33% closer while staying inside offscreen spawn margins. */
     public static final float CAMERA_ZOOM = 0.75f;
 
-    /** Height above the player's ground contact where the hovering weapon orbits and fires. */
-    public static final float WEAPON_HOVER_Z = 18f;
+    /** Height above the player's ground contact where the held weapon sits and fires. */
+    public static final float WEAPON_HOVER_Z = 17.5f;
 
-    /** World-space orbit radius of the hovering weapon around the player center. */
-    public static final float WEAPON_ORBIT_RADIUS = 24f;
+    /** Fallback world-space orbit radius of the held weapon around the player center. */
+    public static final float WEAPON_ORBIT_RADIUS = 11f;
+
+    /** World units corresponding to 1.0 baked Blender meter (~1.5x previous 38.67 scale). */
+    public static final float WORLD_UNITS_PER_METER = 58.0f;
+
+    /** Visual scale multiplier for player-attached ground rings so they frame the 1.5x hero cleanly. */
+    public static final float PLAYER_VISUAL_RING_SCALE = 1.45f;
+
+    /** Yaw correction aligning baked player_siege sprites to aim direction (0° after barrel-axis auto-align). */
+    public static final float SIEGE_YAW_OFFSET_DEG = 0f;
 
     private IsoProjection() {}
+
+    public static float weaponHandOrbit(WeaponVisualType type) {
+        if (type == null) return 10.5f;
+        return switch (type) {
+            case SHOTGUN -> 12.5f;
+            case MINIGUN -> 13.0f;
+            case RAILGUN -> 13.5f;
+            case SIEGE -> 0f;
+            default -> 10.5f;
+        };
+    }
+
+    public static float weaponMuzzleDistance(WeaponVisualType type, boolean siegeDeployed) {
+        if (siegeDeployed || type == WeaponVisualType.SIEGE) return 28.5f;
+        if (type == null) return 20.0f;
+        return switch (type) {
+            case SHOTGUN -> 25.0f;
+            case MINIGUN -> 26.5f;
+            case RAILGUN -> 29.5f;
+            default -> 20.0f;
+        };
+    }
 
     public static float worldToDisplayY(float worldY) {
         return worldY * Y_SCALE;

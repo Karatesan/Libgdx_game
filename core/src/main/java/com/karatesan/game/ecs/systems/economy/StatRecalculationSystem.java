@@ -256,7 +256,7 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 
         if (railgunVisual > 0 || (inv != null && inv.getLevel("railgun_tech") > 0)) {
             tmpl.weaponVisual = WeaponVisualType.RAILGUN;
-        } else if (siegeCannonVisual > 0 || (inv != null && inv.getLevel("siege_protocol") > 0)) {
+        } else if (siegeCannonVisual > 0) {
             tmpl.weaponVisual = WeaponVisualType.SIEGE;
         } else if (inv != null && inv.getLevel("gatling_core") > 0) {
             tmpl.weaponVisual = WeaponVisualType.MINIGUN;

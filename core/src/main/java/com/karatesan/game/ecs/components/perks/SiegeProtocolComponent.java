@@ -9,6 +9,7 @@ import com.badlogic.gdx.utils.Pool;
 public class SiegeProtocolComponent implements PerkComponent, Pool.Poolable {
 
     public static final String SOURCE_ID = "siege_protocol";
+    public static final float DEPLOY_ANIM_DURATION = 0.80f;
 
     // Config
     public float deployDelay;
@@ -34,6 +35,10 @@ public class SiegeProtocolComponent implements PerkComponent, Pool.Poolable {
     public float repulseCooldownTimer;
     public float mineSpawnTimer;
     public float mineAngleOffset;
+    public float deployAnimTimer;
+    public float deployAnimDuration;
+    public boolean deploySmokePending;
+    public boolean undeploySmokePending;
 
     @Override
     public void reset() {
@@ -59,5 +64,9 @@ public class SiegeProtocolComponent implements PerkComponent, Pool.Poolable {
         repulseCooldownTimer = 0f;
         mineSpawnTimer = 0f;
         mineAngleOffset = 0f;
+        deployAnimTimer = 0f;
+        deployAnimDuration = 0f;
+        deploySmokePending = false;
+        undeploySmokePending = false;
     }
 }

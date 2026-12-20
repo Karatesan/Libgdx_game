@@ -42,6 +42,7 @@ import com.karatesan.game.ecs.systems.movement.EnemySeparationSystem;
 import com.karatesan.game.ecs.systems.movement.EnemySystem;
 import com.karatesan.game.ecs.systems.movement.HomingSystem;
 import com.karatesan.game.ecs.systems.movement.MovementSystem;
+import com.karatesan.game.ecs.systems.movement.PlayerAimSystem;
 import com.karatesan.game.ecs.systems.movement.PlayerInputSystem;
 import com.karatesan.game.ecs.systems.render.IsoProjection;
 import com.karatesan.game.ecs.systems.render.RenderSystem;
@@ -120,6 +121,7 @@ public class FirstScreen implements Screen {
         //ECS -----------------------------------------------------
 
         EntityFactory entityFactory = new EntityFactory(engine, config, blueprintRegistry, context);
+        entityFactory.setSpriteBank(spriteBank);
 
         entityFactory.createPlayer(config.viewportWidth / 2f, config.viewportHeight / 2f);
         entityFactory.createSession();
@@ -134,10 +136,8 @@ public class FirstScreen implements Screen {
             engine.addSystem(new PlayerInputSystem(viewport, context));
         }
         engine.addSystem(new HpRegenSystem(context));
-        engine.addSystem(new WeaponSystem(entityFactory, context, worldEffectsLayer));
-        engine.addSystem(new DeathBlossomSystem(entityFactory, context));
         engine.addSystem(new InvincibilitySystem());
-        engine.addSystem(new ProfileBoundarySystem("In+Wpn"));
+        engine.addSystem(new ProfileBoundarySystem("Input"));
 
         engine.addSystem(new EnemySystem(context));
         engine.addSystem(new ProfileBoundarySystem("EnemyAI"));
@@ -148,7 +148,14 @@ public class FirstScreen implements Screen {
         engine.addSystem(new HomingSystem(enemyGrid));
         engine.addSystem(new MovementSystem());
         engine.addSystem(new CameraSystem(camera, context));
-        engine.addSystem(new ProfileBoundarySystem("Move+Cam"));
+        if (watchBot == null) {
+            engine.addSystem(new PlayerAimSystem(viewport, context));
+        }
+        WeaponSystem weaponSystem = new WeaponSystem(entityFactory, context, worldEffectsLayer);
+        weaponSystem.setSpriteBank(spriteBank);
+        engine.addSystem(weaponSystem);
+        engine.addSystem(new DeathBlossomSystem(entityFactory, context));
+        engine.addSystem(new ProfileBoundarySystem("Move+Cam+Wpn"));
 
         engine.addSystem(new WaveSpawnerSystem(entityFactory, context, config));
         engine.addSystem(new ProfileBoundarySystem("Spawner"));

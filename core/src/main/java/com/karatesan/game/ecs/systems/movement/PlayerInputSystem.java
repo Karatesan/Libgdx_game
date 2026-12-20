@@ -43,7 +43,7 @@ public class PlayerInputSystem extends EntitySystem implements PausableSystem {
         mousePos.set(Gdx.input.getX(), Gdx.input.getY(), 0f);
         viewport.unproject(mousePos);
         input.aimX = mousePos.x;
-        input.aimY = IsoProjection.displayToWorldY(mousePos.y);
+        input.aimY = IsoProjection.displayToWorldY(mousePos.y - IsoProjection.WEAPON_HOVER_Z);
 
         input.shooting = Gdx.input.isButtonPressed(Input.Buttons.LEFT);
     }

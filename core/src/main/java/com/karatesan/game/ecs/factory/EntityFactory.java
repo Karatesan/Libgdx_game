@@ -6,6 +6,8 @@ import com.badlogic.ashley.core.PooledEngine;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.data.blueprints.EnemyBlueprint;
@@ -27,6 +29,7 @@ import com.karatesan.game.ecs.components.perks.OverchargeComponent;
 import com.karatesan.game.ecs.components.perks.PainEngineComponent;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
 import com.karatesan.game.ecs.components.perks.ShrapnelBurstComponent;
+import com.karatesan.game.ecs.components.perks.SiegeProtocolComponent;
 import com.karatesan.game.ecs.components.perks.RuntimeStatBuffsComponent;
 import com.karatesan.game.ecs.components.physics.HitboxComponent;
 import com.karatesan.game.ecs.components.physics.InputComponent;
@@ -38,6 +41,7 @@ import com.karatesan.game.ecs.components.render.VfxComponent;
 import com.karatesan.game.ecs.components.render.VfxType;
 import com.karatesan.game.ecs.components.render.VisualComponent;
 import com.karatesan.game.ecs.components.render.VisualId;
+import com.karatesan.game.ecs.components.render.WeaponVisualType;
 import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.stats.OffensiveStatsComponent;
@@ -48,6 +52,8 @@ import com.karatesan.game.ecs.components.tag.PlayerComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
 import com.karatesan.game.ecs.systems.render.IsoProjection;
+import com.karatesan.game.ecs.systems.render.PlayerPoseResolver;
+import com.karatesan.game.ecs.systems.render.SpriteBank;
 
 public class EntityFactory {
     private static final float[] OFFSET_X = {-13f, 0f, 13f, -19f, 19f, -10f, 10f, 0f};
@@ -66,6 +72,9 @@ public class EntityFactory {
     private final GameConfig config;
     private final BlueprintRegistry blueprints;
     private final GameContext context;
+    private SpriteBank spriteBank;
+    private final Vector2 tmpRecoil = new Vector2();
+    private final Vector3 tmpMuzzle = new Vector3();
 
 
     public EntityFactory(PooledEngine engine, GameConfig config, BlueprintRegistry blueprints, GameContext context) {
@@ -73,6 +82,10 @@ public class EntityFactory {
         this.config = config;
         this.blueprints = blueprints;
         this.context = context;
+    }
+
+    public void setSpriteBank(SpriteBank spriteBank) {
+        this.spriteBank = spriteBank;
     }
 
     public RunStatsComponent getRunStats() {
@@ -257,6 +270,41 @@ public class EntityFactory {
                              ProjectileTemplateComponent projectileTemplate, OffensiveStatsComponent stats,
                              float angle, float leadDistance, OverchargeComponent overcharge,
                              PainEngineComponent painEngine, float kineticCharge) {
+        SiegeProtocolComponent siege = Mappers.siegeProtocol.get(owner);
+        boolean siegeDeployed = (siege != null && siege.deployed);
+        float muzzleX;
+        float muzzleY;
+        float muzzleZ;
+        VisualComponent ownerVisual = Mappers.visual.get(owner);
+        String regionKey = (spriteBank != null && ownerVisual != null)
+            ? PlayerPoseResolver.resolveActiveRegionKey(owner, ownerVisual, spriteBank)
+            : null;
+        if (regionKey != null) {
+            PlayerPoseResolver.resolveDrawOffset(owner, playerTransform, tmpRecoil);
+        }
+        if (regionKey != null && spriteBank.computeMuzzlePos3D(
+                regionKey, playerTransform.rotation,
+                playerTransform.x, playerTransform.y,
+                tmpRecoil.x, tmpRecoil.y, tmpMuzzle)) {
+            muzzleX = tmpMuzzle.x;
+            muzzleY = tmpMuzzle.y;
+            muzzleZ = tmpMuzzle.z;
+        } else {
+            float muzzleDist = IsoProjection.weaponMuzzleDistance(projectileTemplate.weaponVisual, siegeDeployed);
+            float aimRad = playerTransform.rotation * MathUtils.degreesToRadians;
+            muzzleX = playerTransform.x + MathUtils.cos(aimRad) * muzzleDist;
+            muzzleY = playerTransform.y + MathUtils.sin(aimRad) * muzzleDist;
+            muzzleZ = IsoProjection.WEAPON_HOVER_Z;
+        }
+        createBullet(owner, playerTransform, weapon, projectileTemplate, stats, angle, leadDistance,
+            overcharge, painEngine, kineticCharge, muzzleX, muzzleY, muzzleZ);
+    }
+
+    public void createBullet(Entity owner, TransformComponent playerTransform, WeaponComponent weapon,
+                             ProjectileTemplateComponent projectileTemplate, OffensiveStatsComponent stats,
+                             float angle, float leadDistance, OverchargeComponent overcharge,
+                             PainEngineComponent painEngine, float kineticCharge,
+                             float muzzleX, float muzzleY, float muzzleZ) {
 
         Entity bullet = engine.createEntity();
 
@@ -268,10 +316,10 @@ public class EntityFactory {
         float sizeMult = Math.max(0.5f, projectileTemplate.projectileSizeMultiplier);
 
         TransformComponent transform = engine.createComponent(TransformComponent.class);
-        transform.x = playerTransform.x + MathUtils.cos(angleRad) * leadDistance;
-        transform.y = playerTransform.y + MathUtils.sin(angleRad) * leadDistance;
-        transform.prevX = transform.x;
-        transform.prevY = transform.y;
+        transform.x = muzzleX + MathUtils.cos(angleRad) * leadDistance;
+        transform.y = muzzleY + MathUtils.sin(angleRad) * leadDistance;
+        transform.prevX = playerTransform.x;
+        transform.prevY = playerTransform.y;
         transform.z = 2;
         transform.size = config.bulletSize * 2f * sizeMult;
         transform.rotation = angle;
@@ -285,6 +333,9 @@ public class EntityFactory {
         bulletTag.range = weapon.range;
         bulletTag.distanceTravelled = leadDistance;
         bulletTag.origin = (overcharge != null) ? ProjectileOrigin.OVERCHARGE : ProjectileOrigin.PRIMARY;
+        bulletTag.spawnSweepPending = true;
+        bulletTag.spawnVisualZ = muzzleZ;
+        bulletTag.visualZAge = 0f;
 
         DamagePayloadComponent payload = engine.createComponent(DamagePayloadComponent.class);
         payload.owner = owner;
@@ -394,22 +445,6 @@ public class EntityFactory {
         bullet.add(engine.createComponent(ProjectileHitHistoryComponent.class));
 
         engine.addEntity(bullet);
-
-        if (projectileTemplate.projectileVisual == VisualId.BULLET_RAILGUN) {
-            int tier = Math.max(1, projectileTemplate.projectileVisualTier);
-            float muzzleDist = IsoProjection.WEAPON_ORBIT_RADIUS + 16f;
-            float muzzleX = playerTransform.x + MathUtils.cos(angleRad) * muzzleDist;
-            float muzzleY = playerTransform.y + MathUtils.sin(angleRad) * muzzleDist;
-            createVfx(VfxType.MUZZLE_FLASH, muzzleX, muzzleY, angle, 12f + tier * 2f, 0.09f + tier * 0.01f, Color.CYAN,
-                tier);
-        } else if (projectileTemplate.projectileVisual == VisualId.BULLET_CANNON) {
-            int tier = Math.max(1, projectileTemplate.projectileVisualTier);
-            float muzzleDist = IsoProjection.WEAPON_ORBIT_RADIUS + 16f;
-            float muzzleX = playerTransform.x + MathUtils.cos(angleRad) * muzzleDist;
-            float muzzleY = playerTransform.y + MathUtils.sin(angleRad) * muzzleDist;
-            createVfx(VfxType.MUZZLE_FLASH, muzzleX, muzzleY, angle, 16f + tier * 3f, 0.11f + tier * 0.01f,
-                CANNON_FLASH_COLOR, tier);
-        }
     }
 
     public void createProximityMine(Entity owner, float x, float y, float triggerRadius, float blastRadius,
@@ -496,6 +531,42 @@ public class EntityFactory {
 
         zoneEntity.add(transform).add(life).add(zone).add(visual);
         engine.addEntity(zoneEntity);
+    }
+
+    public void createMuzzleFlashVfx(float x, float y, float rotationDeg, float size, float duration, Color color,
+                                     int tier, WeaponVisualType weaponVisual) {
+        createMuzzleFlashVfx(x, y, IsoProjection.WEAPON_HOVER_Z, rotationDeg, size, duration, color, tier,
+            weaponVisual, false);
+    }
+
+    public void createMuzzleFlashVfx(float x, float y, float visualZ, float rotationDeg, float size, float duration,
+                                     Color color, int tier, WeaponVisualType weaponVisual,
+                                     boolean followPlayerMuzzle) {
+        Entity vfxEntity = engine.createEntity();
+
+        TransformComponent transform = engine.createComponent(TransformComponent.class);
+        transform.x = x;
+        transform.y = y;
+        transform.z = 2;
+        transform.rotation = rotationDeg;
+        transform.size = size;
+
+        LifeTimeComponent life = engine.createComponent(LifeTimeComponent.class);
+        life.timer = duration;
+        life.maxTime = duration;
+
+        VfxComponent vfx = engine.createComponent(VfxComponent.class);
+        vfx.type = VfxType.MUZZLE_FLASH;
+        vfx.color = color;
+        vfx.size = size;
+        vfx.tier = tier;
+        vfx.seed = MathUtils.random(1000f);
+        vfx.weaponVisual = weaponVisual != null ? weaponVisual : WeaponVisualType.BASIC;
+        vfx.visualZ = visualZ;
+        vfx.followPlayerMuzzle = followPlayerMuzzle;
+
+        vfxEntity.add(transform).add(life).add(vfx);
+        engine.addEntity(vfxEntity);
     }
 
     public void createVfx(VfxType type, float x, float y, float rotationDeg, float size, float duration, Color color,
@@ -813,14 +884,23 @@ public class EntityFactory {
     }
 
     public void createDamageText(float x, float y, float damage, FloatingTextStyle floatingTextStyle) {
-        createFloatingTextEntity(x, y, floatingTextStyle, MathUtils.round(damage), null);
+        createFloatingTextEntity(x, y, floatingTextStyle, MathUtils.round(damage), null, 26f);
+    }
+
+    public void createDamageText(float x, float y, float damage, FloatingTextStyle floatingTextStyle, float zOffset) {
+        createFloatingTextEntity(x, y, floatingTextStyle, MathUtils.round(damage), null, zOffset);
     }
 
     public void createFloatingText(float x, float y, String text, FloatingTextStyle type) {
-        createFloatingTextEntity(x, y, type, 0, text);
+        createFloatingTextEntity(x, y, type, 0, text, 26f);
     }
 
-    private void createFloatingTextEntity(float x, float y, FloatingTextStyle style, int damageValue, String text) {
+    public void createFloatingText(float x, float y, String text, FloatingTextStyle type, float zOffset) {
+        createFloatingTextEntity(x, y, type, 0, text, zOffset);
+    }
+
+    private void createFloatingTextEntity(float x, float y, FloatingTextStyle style, int damageValue, String text,
+                                          float zOffset) {
         Entity textEntity = engine.createEntity();
 
         LifeTimeComponent lifetime = engine.createComponent(LifeTimeComponent.class);
@@ -832,6 +912,7 @@ public class EntityFactory {
         floatingText.text = text;
         floatingText.color = style.color;
         floatingText.scale = style.scale;
+        floatingText.zOffset = zOffset;
 
         TransformComponent transform = engine.createComponent(TransformComponent.class);
         transform.x = x + OFFSET_X[textOffsetIndex];

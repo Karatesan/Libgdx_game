@@ -56,15 +56,16 @@ public class CombatFeedbackSystem extends IteratingSystem {
     protected void processEntity(Entity entity, float deltaTime) {
         HitEventComponent hit = Mappers.hitEvent.get(entity);
 
+        float zOffset = (hit.target != null && Mappers.player.has(hit.target)) ? 54f : 26f;
         switch (hit.outcome) {
             case DODGED:
-                factory.createFloatingText(hit.x, hit.y, "DODGE", FloatingTextStyle.DODGE);
+                factory.createFloatingText(hit.x, hit.y, "DODGE", FloatingTextStyle.DODGE, zOffset);
                 break;
             case BLOCKED:
-                factory.createFloatingText(hit.x, hit.y, "BLOCKED", FloatingTextStyle.ARMORED);
+                factory.createFloatingText(hit.x, hit.y, "BLOCKED", FloatingTextStyle.ARMORED, zOffset);
                 break;
             case IMMUNE:
-                factory.createFloatingText(hit.x, hit.y, "IMMUNE", FloatingTextStyle.ARMORED);
+                factory.createFloatingText(hit.x, hit.y, "IMMUNE", FloatingTextStyle.ARMORED, zOffset);
                 break;
             case KILLED:
                 spawnDamageText(hit);
@@ -84,17 +85,18 @@ public class CombatFeedbackSystem extends IteratingSystem {
     }
 
     private void spawnDamageText(HitEventComponent hit) {
+        float zOffset = (hit.target != null && Mappers.player.has(hit.target)) ? 54f : 26f;
         if (hit.crit) {
-            factory.createDamageText(hit.x, hit.y, hit.finalDamage, FloatingTextStyle.CRIT);
+            factory.createDamageText(hit.x, hit.y, hit.finalDamage, FloatingTextStyle.CRIT, zOffset);
         } else if (hit.finalDamage < hit.rawDamage) {
-            factory.createDamageText(hit.x, hit.y, hit.finalDamage, FloatingTextStyle.ARMORED);
+            factory.createDamageText(hit.x, hit.y, hit.finalDamage, FloatingTextStyle.ARMORED, zOffset);
         } else {
             FloatingTextStyle style = switch (hit.sourceType) {
                 case EXPLOSION -> FloatingTextStyle.EXPLOSION;
                 case TRAIL, OMEGA_REACTOR -> FloatingTextStyle.TRAIL;
                 default -> FloatingTextStyle.DAMAGE;
             };
-            factory.createDamageText(hit.x, hit.y, hit.finalDamage, style);
+            factory.createDamageText(hit.x, hit.y, hit.finalDamage, style, zOffset);
         }
     }
 

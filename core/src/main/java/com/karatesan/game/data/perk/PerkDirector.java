@@ -56,7 +56,7 @@ public class PerkDirector {
     private final ObjectSet<String> taken = new ObjectSet<>();
 
     // Debug-only filter: leave empty for normal play, or add perk IDs to test only those perks.
-    private final ObjectSet<String> debugFilter = ObjectSet.with("shrapnel_carapace","juggernaut","iron_plates","pain_engine","second_wind");
+    private final ObjectSet<String> debugFilter = ObjectSet.with("railgun_tech");
 
     public PerkDirector(PerkRegistry registry, BlueprintRegistry blueprints, GameConfig config) {
         if (config.waves.size <= 0) {

@@ -73,6 +73,9 @@ public class SiegeProtocolSystem extends EntitySystem implements PausableSystem 
         if (siege.mineSpawnTimer > 0f) {
             siege.mineSpawnTimer = Math.max(0f, siege.mineSpawnTimer - deltaTime);
         }
+        if (siege.deployAnimTimer > 0f) {
+            siege.deployAnimTimer = Math.max(0f, siege.deployAnimTimer - deltaTime);
+        }
 
         InputComponent input = Mappers.input.get(player);
         VelocityComponent vel = Mappers.velocity.get(player);
@@ -83,6 +86,10 @@ public class SiegeProtocolSystem extends EntitySystem implements PausableSystem 
             siege.stationaryTimer = 0f;
             if (siege.deployed) {
                 siege.deployed = false;
+                siege.deployAnimTimer = 0f;
+                siege.deployAnimDuration = 0f;
+                siege.deploySmokePending = false;
+                siege.undeploySmokePending = true;
                 RuntimeBuffHelper.clearSource(player, SiegeProtocolComponent.SOURCE_ID, getEngine());
             }
             return;
@@ -95,6 +102,10 @@ public class SiegeProtocolSystem extends EntitySystem implements PausableSystem 
             siege.stationaryTimer += deltaTime;
             if (siege.stationaryTimer >= siege.deployDelay) {
                 siege.deployed = true;
+                siege.deployAnimDuration = SiegeProtocolComponent.DEPLOY_ANIM_DURATION;
+                siege.deployAnimTimer = SiegeProtocolComponent.DEPLOY_ANIM_DURATION;
+                siege.deploySmokePending = true;
+                siege.undeploySmokePending = false;
                 RuntimeBuffHelper.replaceSource(player, SiegeProtocolComponent.SOURCE_ID, siege.stationaryBuffs, 1f,
                     getEngine());
                 siege.mineSpawnTimer = Math.max(siege.mineSpawnTimer, 0.35f);
