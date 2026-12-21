@@ -230,10 +230,19 @@ public class RunStatsSystem extends IteratingSystem implements PausableSystem {
             case STANDARD -> stats.killsStandard++;
             case SWARMER -> stats.killsSwarmer++;
             case TANK -> stats.killsTank++;
+            case BOILER -> stats.killsBoiler++;
+            case GUNNER -> stats.killsGunner++;
+            case CHARGER -> stats.killsCharger++;
         }
     }
 
     private String resolveKillerType(HitEventComponent hit) {
+        if (hit.sourceType == HitSourceType.ENEMY_PROJECTILE) {
+            return "GUNNER";
+        }
+        if (hit.sourceType == HitSourceType.ENEMY_EXPLOSION) {
+            return "BOILER";
+        }
         EnemyComponent enemy = hit.attacker != null ? Mappers.enemy.get(hit.attacker) : null;
         if (enemy == null && hit.source != null) {
             enemy = Mappers.enemy.get(hit.source);

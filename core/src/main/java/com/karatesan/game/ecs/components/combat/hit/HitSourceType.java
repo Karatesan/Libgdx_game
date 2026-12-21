@@ -15,5 +15,8 @@ public enum HitSourceType {
     SIEGE,
     VITAL_BURST,
     CHAOS_IMPLOSION,
-    BULLDOZE
+    BULLDOZE,
+    ENEMY_PROJECTILE,
+    ENEMY_EXPLOSION,
+    BOILER_BLAST
 }

@@ -54,6 +54,9 @@ public class RunStatsComponent implements Component {
     public int killsStandard;
     public int killsSwarmer;
     public int killsTank;
+    public int killsBoiler;
+    public int killsGunner;
+    public int killsCharger;
     public int killsStampede;
 
     // Procs & caps
@@ -209,6 +212,9 @@ public class RunStatsComponent implements Component {
         killsStandard = 0;
         killsSwarmer = 0;
         killsTank = 0;
+        killsBoiler = 0;
+        killsGunner = 0;
+        killsCharger = 0;
         killsStampede = 0;
 
         overchargeProcs = 0;

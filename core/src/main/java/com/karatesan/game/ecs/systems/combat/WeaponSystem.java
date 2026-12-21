@@ -22,6 +22,7 @@ import com.karatesan.game.ecs.components.render.WeaponVisualType;
 import com.karatesan.game.ecs.components.stats.OffensiveStatsComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.systems.core.CameraSystem;
 import com.karatesan.game.ecs.systems.render.IsoProjection;
 import com.karatesan.game.ecs.systems.render.PlayerPoseResolver;
 import com.karatesan.game.ecs.systems.render.SpriteBank;
@@ -31,16 +32,18 @@ import com.karatesan.game.ecs.utility.PausableSystem;
 public class WeaponSystem extends EntitySystem implements PausableSystem {
 
     private static final int MAX_SHOTS_PER_FRAME = 3;
-    private static final Color PRISM_BULLET_COLOR = new Color(0.35f, 0.95f, 1f, 1f);
-    private static final Color BASIC_FLASH_COLOR = new Color(1.0f, 0.82f, 0.42f, 1f);
-    private static final Color SHOTGUN_FLASH_COLOR = new Color(1.0f, 0.66f, 0.28f, 1f);
-    private static final Color RAILGUN_FLASH_COLOR = new Color(0.35f, 0.92f, 1.0f, 1f);
-    private static final Color SIEGE_FLASH_COLOR = new Color(1.0f, 0.58f, 0.22f, 1f);
+    private static final Color PRISM_BULLET_COLOR = new Color(0.58f, 0.86f, 0.88f, 1f);
+    private static final Color BASIC_FLASH_COLOR = new Color(1.0f, 0.84f, 0.36f, 1f);
+    private static final Color MINIGUN_FLASH_COLOR = new Color(1.0f, 0.68f, 0.24f, 1f);
+    private static final Color SHOTGUN_FLASH_COLOR = new Color(1.0f, 0.58f, 0.18f, 1f);
+    private static final Color RAILGUN_FLASH_COLOR = new Color(0.32f, 0.94f, 1.0f, 1f);
+    private static final Color SIEGE_FLASH_COLOR = new Color(1.0f, 0.50f, 0.14f, 1f);
 
     private final EntityFactory entityFactory;
     private final GameContext context;
     private final WorldEffectsLayer effectsLayer;
     private SpriteBank spriteBank;
+    private CameraSystem cameraSystem;
     private final Vector2 tmpRecoil = new Vector2();
     private final Vector3 tmpMuzzle = new Vector3();
 
@@ -56,6 +59,10 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
 
     public void setSpriteBank(SpriteBank spriteBank) {
         this.spriteBank = spriteBank;
+    }
+
+    public void setCameraSystem(CameraSystem cameraSystem) {
+        this.cameraSystem = cameraSystem;
     }
 
     @Override
@@ -82,6 +89,23 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
 
         if (weaponStateComponent.recoilTimer > 0f) {
             weaponStateComponent.recoilTimer = Math.max(0f, weaponStateComponent.recoilTimer - deltaTime);
+        }
+
+        if (weaponStateComponent.barrelHeat > 0f) {
+            weaponStateComponent.barrelHeat = Math.max(0f, weaponStateComponent.barrelHeat - deltaTime * 0.42f);
+            if (bulletData.weaponVisual == WeaponVisualType.MINIGUN
+                    && weaponStateComponent.barrelHeat > 0.35f
+                    && !weaponStateComponent.isShooting
+                    && effectsLayer != null) {
+                weaponStateComponent.coolSmokeTimer -= deltaTime;
+                if (weaponStateComponent.coolSmokeTimer <= 0f) {
+                    weaponStateComponent.coolSmokeTimer = 0.11f;
+                    resolveMuzzlePos(player, transform, bulletData, tmpMuzzle);
+                    effectsLayer.spawnHeatWisp(tmpMuzzle.x, tmpMuzzle.y, tmpMuzzle.z);
+                }
+            } else {
+                weaponStateComponent.coolSmokeTimer = 0f;
+            }
         }
 
         weaponStateComponent.shootTimer += deltaTime;
@@ -139,13 +163,22 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
                         bulletBaseAngleDeg = MathUtils.atan2(toCursorY, toCursorX) * MathUtils.radiansToDegrees;
                     }
                 }
+                SiegeProtocolComponent siegeShot = Mappers.siegeProtocol.get(player);
+                boolean siegeDeployedShot = (siegeShot != null && siegeShot.deployed);
+                WeaponVisualType baseVisualShot = bulletData.weaponVisual != null ? bulletData.weaponVisual : WeaponVisualType.BASIC;
+                WeaponVisualType effectiveVisualShot = siegeDeployedShot ? WeaponVisualType.SIEGE : baseVisualShot;
+                weaponStateComponent.shotSequence++;
+                if (effectiveVisualShot == WeaponVisualType.MINIGUN) {
+                    weaponStateComponent.barrelHeat = Math.min(1f, weaponStateComponent.barrelHeat + 0.13f);
+                }
                 for (int i = 0; i < weapon.projectileCount; i++) {
                     boolean isCenter = (i == megaIndex);
                     shootAndCreateBullet(player, stats, weapon, transform, (float) i, bulletData, leadDistance,
                         isCenter ? triggeredOvercharge : null,
                         isCenter ? triggeredPain : null,
                         isCenter ? kineticCharge : 0f,
-                        bulletBaseAngleDeg, muzzleX, muzzleY, muzzleZ);
+                        bulletBaseAngleDeg, muzzleX, muzzleY, muzzleZ,
+                        weaponStateComponent.shotSequence + i);
                 }
                 triggerWeaponShotFeedback(player, transform, weaponStateComponent, bulletData,
                     muzzleX, muzzleY, muzzleZ, hasSpriteMuzzle);
@@ -161,7 +194,8 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
                                       float leadDistance, OverchargeComponent triggeredOvercharge,
                                       com.karatesan.game.ecs.components.perks.PainEngineComponent triggeredPain,
                                       float kineticCharge,
-                                      float baseAngleDeg, float muzzleX, float muzzleY, float muzzleZ) {
+                                      float baseAngleDeg, float muzzleX, float muzzleY, float muzzleZ,
+                                      int visualSeed) {
         float angleOffset = 0;
 
         if (weapon.projectileCount > 1) {
@@ -183,7 +217,7 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
         }
 
         entityFactory.createBullet(owner, transform, weapon, bulletData, stats, finalAngle, leadDistance,
-            triggeredOvercharge, triggeredPain, kineticCharge, muzzleX, muzzleY, muzzleZ);
+            triggeredOvercharge, triggeredPain, kineticCharge, muzzleX, muzzleY, muzzleZ, visualSeed);
     }
 
     private boolean resolveMuzzlePos(Entity player, TransformComponent transform,
@@ -242,19 +276,41 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
         WeaponVisualType effectiveType = siegeDeployed ? WeaponVisualType.SIEGE : baseType;
 
         effectsLayer.spawnMuzzleSmoke(muzzleX, muzzleY, muzzleZ, transform.rotation, effectiveType);
+        effectsLayer.spawnMuzzleSparks(muzzleX, muzzleY, muzzleZ, transform.rotation, effectiveType);
+        effectsLayer.spawnShellCasing(muzzleX, muzzleY, muzzleZ, transform.rotation, effectiveType);
 
         int tier = Math.max(1, bulletData.projectileVisualTier);
         switch (effectiveType) {
-            case SHOTGUN -> entityFactory.createMuzzleFlashVfx(muzzleX, muzzleY, muzzleZ, transform.rotation,
-                23f, 0.115f, SHOTGUN_FLASH_COLOR, 2, WeaponVisualType.SHOTGUN, followPlayerMuzzle);
-            case MINIGUN -> entityFactory.createMuzzleFlashVfx(muzzleX, muzzleY, muzzleZ, transform.rotation,
-                13f, 0.060f, BASIC_FLASH_COLOR, 1, WeaponVisualType.MINIGUN, followPlayerMuzzle);
-            case RAILGUN -> entityFactory.createMuzzleFlashVfx(muzzleX, muzzleY, muzzleZ, transform.rotation,
-                22f + tier * 2f, 0.110f, RAILGUN_FLASH_COLOR, tier, WeaponVisualType.RAILGUN, followPlayerMuzzle);
-            case SIEGE -> entityFactory.createMuzzleFlashVfx(muzzleX, muzzleY, muzzleZ, transform.rotation,
-                30f + tier * 2f, 0.145f, SIEGE_FLASH_COLOR, tier, WeaponVisualType.SIEGE, followPlayerMuzzle);
-            default -> entityFactory.createMuzzleFlashVfx(muzzleX, muzzleY, muzzleZ, transform.rotation,
-                15f, 0.085f, BASIC_FLASH_COLOR, 1, WeaponVisualType.BASIC, followPlayerMuzzle);
+            case SHOTGUN -> {
+                entityFactory.createMuzzleFlashVfx(muzzleX, muzzleY, muzzleZ, transform.rotation,
+                    36f, 0.125f, SHOTGUN_FLASH_COLOR, 2, WeaponVisualType.SHOTGUN, followPlayerMuzzle);
+                effectsLayer.spawnGroundLight(muzzleX, muzzleY, 92f, 1.0f, 0.58f, 0.18f, 0.58f, 0.095f);
+                if (cameraSystem != null) cameraSystem.triggerRecoilKick(transform.rotation, 0.35f, 0.045f);
+            }
+            case MINIGUN -> {
+                entityFactory.createMuzzleFlashVfx(muzzleX, muzzleY, muzzleZ, transform.rotation,
+                    20f, 0.065f, MINIGUN_FLASH_COLOR, 1, WeaponVisualType.MINIGUN, followPlayerMuzzle);
+                effectsLayer.spawnGroundLight(muzzleX, muzzleY, 50f, 1.0f, 0.68f, 0.24f, 0.42f, 0.045f);
+                if (cameraSystem != null) cameraSystem.triggerRecoilKick(transform.rotation, 1.0f, 0.045f);
+            }
+            case RAILGUN -> {
+                entityFactory.createMuzzleFlashVfx(muzzleX, muzzleY, muzzleZ, transform.rotation,
+                    34f + tier * 3f, 0.120f, RAILGUN_FLASH_COLOR, tier, WeaponVisualType.RAILGUN, followPlayerMuzzle);
+                effectsLayer.spawnGroundLight(muzzleX, muzzleY, 88f, 0.30f, 0.92f, 1.0f, 0.60f, 0.095f);
+                if (cameraSystem != null) cameraSystem.triggerRecoilKick(transform.rotation, 0.40f, 0.05f);
+            }
+            case SIEGE -> {
+                entityFactory.createMuzzleFlashVfx(muzzleX, muzzleY, muzzleZ, transform.rotation,
+                    44f + tier * 3f, 0.155f, SIEGE_FLASH_COLOR, tier, WeaponVisualType.SIEGE, followPlayerMuzzle);
+                effectsLayer.spawnGroundLight(muzzleX, muzzleY, 125f, 1.0f, 0.50f, 0.14f, 0.70f, 0.13f);
+                if (cameraSystem != null) cameraSystem.triggerRecoilKick(transform.rotation, 7.5f, 0.15f);
+            }
+            default -> {
+                entityFactory.createMuzzleFlashVfx(muzzleX, muzzleY, muzzleZ, transform.rotation,
+                    23f, 0.090f, BASIC_FLASH_COLOR, 1, WeaponVisualType.BASIC, followPlayerMuzzle);
+                effectsLayer.spawnGroundLight(muzzleX, muzzleY, 58f, 1.0f, 0.84f, 0.36f, 0.45f, 0.060f);
+                if (cameraSystem != null) cameraSystem.triggerRecoilKick(transform.rotation, 1.2f, 0.055f);
+            }
         }
     }
 

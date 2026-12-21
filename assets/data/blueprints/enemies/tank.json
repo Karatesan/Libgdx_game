@@ -5,5 +5,7 @@
   "visualSize": 70,
   "contactDamage": 30,
   "xpDrop": 25,
-  "color": "4169E1FF"
+  "color": "4169E1FF",
+  "maxScreenRatio": 0.18,
+  "knockbackScale": 0.25
 }

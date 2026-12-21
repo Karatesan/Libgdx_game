@@ -7,10 +7,13 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
+import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.hit.ResolvedHitComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
+import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.components.render.VfxType;
 import com.karatesan.game.ecs.components.render.VisualComponent;
+import com.karatesan.game.ecs.components.render.VisualId;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.factory.FloatingTextStyle;
 import com.karatesan.game.ecs.systems.core.CameraSystem;
@@ -34,6 +37,7 @@ public class CombatFeedbackSystem extends IteratingSystem {
     private final CameraSystem cameraSystem;
     private final WorldEffectsLayer effectsLayer;
     private int deathVfxSpawnedThisFrame = 0;
+    private boolean explosionFeedbackThisFrame = false;
 
     public CombatFeedbackSystem(EntityFactory factory, CameraSystem cameraSystem) {
         this(factory, cameraSystem, null);
@@ -49,6 +53,7 @@ public class CombatFeedbackSystem extends IteratingSystem {
     @Override
     public void update(float deltaTime) {
         deathVfxSpawnedThisFrame = 0;
+        explosionFeedbackThisFrame = false;
         super.update(deltaTime);
     }
 
@@ -119,16 +124,59 @@ public class CombatFeedbackSystem extends IteratingSystem {
             if (t != null) {
                 float impactRad = visual != null ? visual.hitSqueezeAngleRad : computeImpactAngleRad(hit);
                 effectsLayer.spawnHitBloodSpray(t.x, t.y, t.size * 0.45f, impactRad,
-                    hit.crit ? 6 : 3, hit.crit);
+                    hit.crit ? 7 : 4, hit.crit);
+
+                // Source-colored impact spark burst + central flash star
+                float sr = 1.0f, sg = 0.88f, sb = 0.52f;
+                if (hit.sourceType == HitSourceType.LIGHTNING) {
+                    sr = 0.35f; sg = 0.94f; sb = 1.0f;
+                } else if (hit.sourceType == HitSourceType.EXPLOSION || hit.sourceType == HitSourceType.TRAIL) {
+                    sr = 1.0f; sg = 0.54f; sb = 0.16f;
+                } else if (hit.source != null) {
+                    VisualComponent sv = Mappers.visual.get(hit.source);
+                    if (sv != null && sv.id == VisualId.BULLET_RAILGUN) {
+                        sr = 0.35f; sg = 0.95f; sb = 1.0f;
+                    } else if (sv != null && sv.id == VisualId.BULLET_SOUL_DART) {
+                        sr = 0.92f; sg = 0.42f; sb = 1.0f;
+                    } else if (sv != null && sv.id == VisualId.BULLET_CANNON) {
+                        sr = 1.0f; sg = 0.56f; sb = 0.16f;
+                    } else if (hit.crit) {
+                        sr = 1.0f; sg = 0.96f; sb = 0.72f;
+                    }
+                }
+                effectsLayer.spawnImpactBurst(t.x, t.y, t.size * 0.45f, impactRad, sr, sg, sb, hit.crit);
             }
         }
 
-        if (isPlayer && cameraSystem != null) {
-            cameraSystem.triggerShake(PLAYER_SHAKE_DURATION, PLAYER_SHAKE_INTENSITY);
+        if (hit.sourceType == HitSourceType.EXPLOSION && !explosionFeedbackThisFrame) {
+            explosionFeedbackThisFrame = true;
+            if (cameraSystem != null) {
+                cameraSystem.triggerShake(0.18f, 5.5f);
+            }
+            if (effectsLayer != null) {
+                effectsLayer.triggerChromaPulse(0.32f, 0.14f);
+                effectsLayer.spawnGroundLight(hit.x, hit.y, 130f, 1.0f, 0.52f, 0.14f, 0.65f, 0.18f);
+            }
+        }
+
+        if (isPlayer) {
+            if (effectsLayer != null) {
+                effectsLayer.triggerDamageScreenPulse(0.85f);
+            }
+            if (cameraSystem != null) {
+                cameraSystem.triggerShake(PLAYER_SHAKE_DURATION, PLAYER_SHAKE_INTENSITY);
+            }
         }
     }
 
     private float computeImpactAngleRad(HitEventComponent hit) {
+        if (hit.source != null) {
+            VelocityComponent vel = Mappers.velocity.get(hit.source);
+            if (vel != null && (vel.x * vel.x + vel.y * vel.y) > 1f) {
+                return MathUtils.atan2(vel.y, vel.x);
+            }
+        }
+
         TransformComponent targetTransform = Mappers.transform.get(hit.target);
         if (targetTransform == null) return 0f;
 

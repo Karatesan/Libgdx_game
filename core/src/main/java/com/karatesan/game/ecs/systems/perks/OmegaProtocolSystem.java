@@ -36,8 +36,8 @@ public class OmegaProtocolSystem extends EntitySystem implements PausableSystem 
     private static final float REACTOR_TICK_INTERVAL = 0.25f;
     private static final float REACTOR_NOVA_STUN_IMMUNITY = 1.5f;
 
-    private static final Color LANCE_BEAM_COLOR = new Color(1f, 0.85f, 0.28f, 1f);
-    private static final Color REACTOR_NOVA_COLOR = new Color(1f, 0.42f, 0.12f, 0.95f);
+    private static final Color LANCE_BEAM_COLOR = new Color(0.92f, 0.81f, 0.56f, 1f);
+    private static final Color REACTOR_NOVA_COLOR = new Color(0.88f, 0.54f, 0.46f, 0.92f);
 
     private final EntityFactory factory;
     private final GameContext context;

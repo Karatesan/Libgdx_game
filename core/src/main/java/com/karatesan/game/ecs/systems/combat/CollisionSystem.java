@@ -10,6 +10,7 @@ import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.*;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
+import com.karatesan.game.ecs.components.combat.projectile.EnemyProjectileComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ExplosionComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileHitHistoryComponent;
 import com.karatesan.game.ecs.components.physics.HitboxComponent;
@@ -32,6 +33,8 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
         HealthComponent.class).exclude(PendingRemovalComponent.class).get();
     private final Family explosionFamily = Family.all(ExplosionComponent.class, TransformComponent.class,
         HitboxComponent.class, DamagePayloadComponent.class).exclude(PendingRemovalComponent.class).get();
+    private final Family enemyProjectileFamily = Family.all(EnemyProjectileComponent.class, TransformComponent.class,
+        HitboxComponent.class).exclude(PendingRemovalComponent.class).get();
 
     private final GameContext context;
     private final EntityFactory factory;
@@ -43,6 +46,7 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
     private ImmutableArray<Entity> bullets;
     private ImmutableArray<Entity> enemies;
     private ImmutableArray<Entity> explosions;
+    private ImmutableArray<Entity> enemyProjectiles;
 
 
     public CollisionSystem(GameContext context, EntityFactory factory, EnemySpatialGrid grid) {
@@ -57,6 +61,7 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
         bullets = engine.getEntitiesFor(bulletFamily);
         enemies = engine.getEntitiesFor(enemyFamily);
         explosions = engine.getEntitiesFor(explosionFamily);
+        enemyProjectiles = engine.getEntitiesFor(enemyProjectileFamily);
     }
 
     @Override
@@ -64,6 +69,7 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
         grid.rebuild(enemies);
         checkBulldoze(deltaTime);
         checkPlayerEnemyCollisions();
+        checkEnemyProjectileCollisions();
         checkBulletEnemyCollisions();
         checkExplosionEnemyCollisions();
     }
@@ -243,6 +249,42 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
             }
 
             explosionComponent.damageApplied = true;
+        }
+    }
+
+    private void checkEnemyProjectileCollisions() {
+        if (enemyProjectiles == null || enemyProjectiles.size() == 0) return;
+
+        Entity player = context.getPlayer();
+        boolean playerValid = player != null && Mappers.transform.has(player) && Mappers.hitbox.has(player);
+        boolean playerImmune = playerValid && Mappers.invincibility.has(player);
+        TransformComponent pPos = playerValid ? Mappers.transform.get(player) : null;
+        HitboxComponent pBox = playerValid ? Mappers.hitbox.get(player) : null;
+
+        for (int i = 0, n = enemyProjectiles.size(); i < n; i++) {
+            Entity proj = enemyProjectiles.get(i);
+            EnemyProjectileComponent ep = Mappers.enemyProjectile.get(proj);
+            TransformComponent pt = Mappers.transform.get(proj);
+            HitboxComponent pb = Mappers.hitbox.get(proj);
+
+            float dx = pt.x - pt.prevX;
+            float dy = pt.y - pt.prevY;
+            float traveled = (float) Math.sqrt(dx * dx + dy * dy);
+            ep.remainingRange -= traveled;
+            if (ep.remainingRange <= 0f) {
+                proj.add(getEngine().createComponent(PendingRemovalComponent.class));
+                continue;
+            }
+
+            if (playerValid && sweptCircleIntersectT(pt.prevX, pt.prevY, pt.x, pt.y,
+                pPos.x, pPos.y, pBox.radius + pb.radius) >= 0f) {
+                proj.add(getEngine().createComponent(PendingRemovalComponent.class));
+                if (!playerImmune && ep.damage > 0f) {
+                    factory.createHitEvent(player, proj, ep.sourceEnemy, HitSourceType.ENEMY_PROJECTILE,
+                        ep.damage, pPos.x, pPos.y, 0);
+                    playerImmune = true; // consume player hit cleanly for this frame
+                }
+            }
         }
     }
 

@@ -58,12 +58,16 @@ public final class StatusEffectHelper {
     }
 
     public static void applyKnockback(EnemyComponent enemy, float dirX, float dirY, float impulseSpeed) {
-        if (enemy == null || impulseSpeed <= 0f) return;
+        if (enemy == null || impulseSpeed <= 0f || enemy.isChargerDashing()) return;
         float lenSq = dirX * dirX + dirY * dirY;
         if (lenSq <= 1e-6f) return;
 
         float invLen = 1f / (float) Math.sqrt(lenSq);
-        float scale = (enemy.type == EnemyType.TANK) ? TANK_KNOCKBACK_SCALE : 1f;
+        float scale = switch (enemy.type) {
+            case TANK -> TANK_KNOCKBACK_SCALE;
+            case CHARGER -> 0.55f;
+            default -> 1f;
+        };
         float impulse = impulseSpeed * scale;
 
         float nx = enemy.knockbackVelX + dirX * invLen * impulse;

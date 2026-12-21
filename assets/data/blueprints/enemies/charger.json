@@ -1,0 +1,19 @@
+{
+  "maxHp": 60,
+  "moveSpeed": 85,
+  "hitboxRadius": 22,
+  "visualSize": 44,
+  "contactDamage": 18,
+  "xpDrop": 16,
+  "color": "A6633CFF",
+  "maxScreenRatio": 0.10,
+  "knockbackScale": 0.55,
+  "chargeTriggerMin": 120,
+  "chargeTriggerMax": 320,
+  "chargeWindup": 0.65,
+  "chargeSpeed": 460,
+  "chargeDuration": 0.55,
+  "chargeDamage": 28,
+  "chargeRecovery": 0.90,
+  "chargeCooldown": 2.5
+}

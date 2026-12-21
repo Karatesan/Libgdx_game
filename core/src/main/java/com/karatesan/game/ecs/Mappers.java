@@ -142,6 +142,10 @@ public final class Mappers {
         ProximityMineComponent.class);
     public static final ComponentMapper<AnomalyZoneComponent> anomalyZone = ComponentMapper.getFor(
         AnomalyZoneComponent.class);
+    public static final ComponentMapper<EnemyProjectileComponent> enemyProjectile = ComponentMapper.getFor(
+        EnemyProjectileComponent.class);
+    public static final ComponentMapper<DelayedBoilerBlastComponent> delayedBoilerBlast = ComponentMapper.getFor(
+        DelayedBoilerBlastComponent.class);
 
     // ── Enemy ───────────────────────────────────────────
     public static final ComponentMapper<EnemyComponent> enemy = ComponentMapper.getFor(EnemyComponent.class);

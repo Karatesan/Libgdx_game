@@ -1,0 +1,15 @@
+{
+  "maxHp": 20,
+  "moveSpeed": 135,
+  "hitboxRadius": 17,
+  "visualSize": 34,
+  "contactDamage": 10,
+  "xpDrop": 8,
+  "color": "FF8C24FF",
+  "maxScreenRatio": 0.12,
+  "fuseTriggerRadius": 60,
+  "fuseDuration": 0.65,
+  "blastRadius": 95,
+  "blastPlayerDamage": 26,
+  "blastEnemyHpMult": 1.8
+}

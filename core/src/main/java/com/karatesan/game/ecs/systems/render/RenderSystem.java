@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -21,9 +22,12 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.CharArray;
 import com.badlogic.gdx.utils.Sort;
+import com.badlogic.gdx.utils.viewport.Viewport;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.combat.DelayedBoilerBlastComponent;
 import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
+import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.components.core.LifeTimeComponent;
 import com.karatesan.game.ecs.components.perks.OmegaProtocolComponent;
 import com.karatesan.game.ecs.components.perks.SiegeProtocolComponent;
@@ -36,6 +40,7 @@ import com.karatesan.game.ecs.components.render.VfxType;
 import com.karatesan.game.ecs.components.render.VisualComponent;
 import com.karatesan.game.ecs.components.render.VisualId;
 import com.karatesan.game.ecs.components.render.WeaponVisualType;
+import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
 import com.karatesan.game.ecs.factory.EnemyType;
@@ -71,6 +76,9 @@ public class RenderSystem extends EntitySystem {
     private static final Color STD_FALLBACK = new Color(0.82f, 0.67f, 0.63f, 1f);
     private static final Color SWARM_FALLBACK = new Color(0.88f, 0.47f, 0.48f, 1f);
     private static final Color TANK_FALLBACK = new Color(0.46f, 0.54f, 0.72f, 1f);
+    private static final Color BOILER_FALLBACK = new Color(0.65f, 0.39f, 0.24f, 1f);   // tarnished copper #A6633C
+    private static final Color GUNNER_FALLBACK = new Color(0.32f, 0.15f, 0.17f, 1f);   // muted burgundy #4A2328
+    private static final Color CHARGER_FALLBACK = new Color(0.18f, 0.20f, 0.24f, 1f);  // dark cast iron #282C33
 
     private static final Color BULLET_BASIC_HALO = new Color(1.0f, 0.86f, 0.55f, 0.38f);
     private static final Color BULLET_BASIC_CORE = new Color(1.0f, 0.96f, 0.84f, 1f);
@@ -89,8 +97,11 @@ public class RenderSystem extends EntitySystem {
     private final OrthographicCamera camera;
     private final SpriteBank spriteBank;
     private final WorldEffectsLayer effectsLayer;
+    private final PostProcessPipeline postProcess = new PostProcessPipeline();
+    private Viewport viewport;
 
     private ImmutableArray<Entity> renderables;
+    private ImmutableArray<Entity> delayedBoilerBlasts;
 
     // Reusable zero-GC render buckets
     private final Array<Entity> groundEntities = new Array<>(false, 64);
@@ -109,8 +120,19 @@ public class RenderSystem extends EntitySystem {
     private final Vector2 tmpRecoil = new Vector2();
     private final Vector3 tmpMuzzle = new Vector3();
     private final float[] floorAltVertices = new float[20];
+    private final float[] chargerLaneVerts = new float[8];
     private Entity cachedPlayerEntity = null;
     private float lastDeltaTime = 0f;
+
+    // Cached per-frame elevated player muzzle coordinates for barrel archetype overlays
+    private boolean hasElevatedMuzzle = false;
+    private float elevMuzzleX = 0f;
+    private float elevMuzzleY = 0f;
+    private float elevMuzzleAimDeg = 0f;
+    private WeaponVisualType elevMuzzleType = WeaponVisualType.BASIC;
+    private float elevMuzzleHeat = 0f;
+    private float elevMuzzleStateTime = 0f;
+    private boolean elevMuzzleSiegeDeployed = false;
 
     private final Comparator<Entity> yDescComparator = (e1, e2) -> {
         float y1 = Mappers.transform.get(e1).y;
@@ -130,10 +152,25 @@ public class RenderSystem extends EntitySystem {
         this.effectsLayer = effectsLayer;
     }
 
+    public void setViewport(Viewport viewport) {
+        this.viewport = viewport;
+    }
+
+    public void resize(int screenW, int screenH) {
+        postProcess.resize(screenW, screenH);
+    }
+
+    public void dispose() {
+        postProcess.dispose();
+    }
+
     @Override
     public void addedToEngine(Engine engine) {
         super.addedToEngine(engine);
         renderables = engine.getEntitiesFor(RENDERABLE_FAMILY);
+        delayedBoilerBlasts = engine.getEntitiesFor(
+            Family.all(DelayedBoilerBlastComponent.class, TransformComponent.class)
+                .exclude(PendingRemovalComponent.class).get());
     }
 
     @Override
@@ -144,6 +181,7 @@ public class RenderSystem extends EntitySystem {
         }
 
         bucketEntities(deltaTime);
+        resolvePlayerMuzzleForElevatedPlane();
 
         float viewWidth = camera.viewportWidth * camera.zoom;
         float viewHeight = camera.viewportHeight * camera.zoom;
@@ -151,16 +189,25 @@ public class RenderSystem extends EntitySystem {
         IsoProjection.computeGroundMatrix(camera.combined, groundMatrix);
         IsoProjection.computeElevatedGroundMatrix(camera.combined, IsoProjection.WEAPON_HOVER_Z, elevatedMatrix);
 
-        // ── PASS 1a: GROUND PLANE (Y-foreshortened) + CONTACT & SIEGE SHADOWS ──
+        int fbW = viewport != null ? viewport.getScreenWidth() : Gdx.graphics.getBackBufferWidth();
+        int fbH = viewport != null ? viewport.getScreenHeight() : Gdx.graphics.getBackBufferHeight();
+        postProcess.ensureSize(fbW, fbH);
+        boolean usePostProcess = postProcess.isReady();
+
+        if (usePostProcess) {
+            postProcess.beginScene();
+        }
+
+        // ── PASS 1a: GROUND PLANE (Y-foreshortened) + DECALS, CASINGS & SHADOWS ─
         batch.setProjectionMatrix(groundMatrix);
         batch.begin();
         drawInfiniteFloor(viewWidth, viewHeight);
         drawGroundScatter(viewWidth, viewHeight);
         if (effectsLayer != null) {
             effectsLayer.renderFloorDecals(batch, spriteBank);
+            effectsLayer.renderSettledCasings(shapeDrawer);
         }
-        renderGroundEntities();
-        renderGroundVfx();
+        renderGroundEntitiesBase();
         shadowRenderer.renderGroundContactAndCustomShadows(uprightEntities);
         batch.setColor(Color.WHITE);
         batch.end();
@@ -172,10 +219,18 @@ public class RenderSystem extends EntitySystem {
         batch.setColor(Color.WHITE);
         batch.end();
 
-        // ── PASS 1c: GLOWING GROUND STATUS & PERK OVERLAYS (above shadows) ────
+        // ── PASS 1c: GROUND STATUS OVERLAYS + ADDITIVE LIGHTS & GROUND VFX ────
         batch.setProjectionMatrix(groundMatrix);
         batch.begin();
         renderGroundStatusOverlays();
+        renderEnemyTelegraphs(false);
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+        if (effectsLayer != null) {
+            effectsLayer.renderGroundLights(batch, spriteBank, false);
+        }
+        renderGroundExplosions();
+        renderGroundVfx();
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         batch.setColor(Color.WHITE);
         batch.end();
 
@@ -189,21 +244,113 @@ public class RenderSystem extends EntitySystem {
         batch.setColor(Color.WHITE);
         batch.end();
 
-        // ── PASS 3: ELEVATED COMBAT PLANE (Y-foreshortened @ weapon height) ──
+        // ── PASS 3: ELEVATED COMBAT PLANE (projectiles, drones, barrel VFX, flashes) ──
         batch.setProjectionMatrix(elevatedMatrix);
         batch.begin();
         for (int i = 0, n = elevatedEntities.size; i < n; i++) {
-            renderElevatedEntity(elevatedEntities.get(i));
+            Entity e = elevatedEntities.get(i);
+            if (!Mappers.vfx.has(e)) {
+                renderElevatedProjectile(e, false);
+            }
         }
+        renderPlayerOmegaElevated(false);
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+        if (hasElevatedMuzzle) {
+            vfxRenderer.renderWeaponArchetypeOverlay(elevMuzzleX, elevMuzzleY, elevMuzzleAimDeg,
+                elevMuzzleType, elevMuzzleHeat, elevMuzzleStateTime, elevMuzzleSiegeDeployed, false);
+        }
+        for (int i = 0, n = elevatedEntities.size; i < n; i++) {
+            Entity e = elevatedEntities.get(i);
+            if (Mappers.vfx.has(e)) {
+                renderElevatedVfx(e);
+            }
+        }
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         batch.setColor(Color.WHITE);
         batch.end();
 
-        // ── PASS 4: AIRBORNE GORE, SMOKE, FLOATING TEXT & VIGNETTE ───────────
+        // ── PASS 4: AIRBORNE BLOOD, CASINGS, SMOKE & ADDITIVE SPARKS ─────────
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
         if (effectsLayer != null) {
             effectsLayer.renderAirborneParticles(batch, shapeDrawer, spriteBank);
+            effectsLayer.renderAirborneCasings(shapeDrawer);
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+            effectsLayer.renderSparks(shapeDrawer, false);
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         }
+        if (!usePostProcess) {
+            renderAllFloatingTexts();
+            drawVignette(viewWidth, viewHeight);
+            batch.setColor(Color.WHITE);
+            batch.end();
+            return;
+        }
+        batch.setColor(Color.WHITE);
+        batch.end();
+
+        postProcess.endScene();
+
+        // ── EMISSIVE PASS (half-res selective bloom buffer, additive only) ───
+        postProcess.beginEmissive();
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+
+        batch.setProjectionMatrix(groundMatrix);
+        batch.begin();
+        if (effectsLayer != null) {
+            effectsLayer.renderGroundLights(batch, spriteBank, true);
+        }
+        renderGroundEmissives();
+        renderEnemyTelegraphs(true);
+        renderGroundVfx();
+        batch.setColor(Color.WHITE);
+        batch.end();
+
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+        renderXpCrystalEmissives();
+        if (effectsLayer != null) {
+            effectsLayer.renderSparks(shapeDrawer, true);
+        }
+        batch.setColor(Color.WHITE);
+        batch.end();
+
+        batch.setProjectionMatrix(elevatedMatrix);
+        batch.begin();
+        renderPlayerOmegaElevated(true);
+        if (hasElevatedMuzzle) {
+            vfxRenderer.renderWeaponArchetypeOverlay(elevMuzzleX, elevMuzzleY, elevMuzzleAimDeg,
+                elevMuzzleType, elevMuzzleHeat, elevMuzzleStateTime, elevMuzzleSiegeDeployed, true);
+        }
+        for (int i = 0, n = elevatedEntities.size; i < n; i++) {
+            Entity e = elevatedEntities.get(i);
+            if (Mappers.vfx.has(e)) {
+                renderElevatedVfx(e);
+            } else {
+                renderElevatedProjectile(e, true);
+            }
+        }
+        batch.setColor(Color.WHITE);
+        batch.end();
+
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        postProcess.endEmissive();
+
+        // ── BLUR & COMPOSITE TO BACKBUFFER ───────────────────────────────────
+        float chroma = effectsLayer != null ? effectsLayer.getChromaStrength() : 0f;
+        float damageFlash = effectsLayer != null ? effectsLayer.getDamageFlash() : 0f;
+        float lowHpPulse = computeLowHpPulse();
+        postProcess.renderBlurAndComposite(batch, viewport, 0.95f, chroma, damageFlash, lowHpPulse);
+
+        // ── SHARP WORLD FLOATING TEXT (post-composite, unbloomed) ────────────
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+        renderAllFloatingTexts();
+        batch.setColor(Color.WHITE);
+        batch.end();
+    }
+
+    private void renderAllFloatingTexts() {
         for (int i = 0, n = floatingTexts.size; i < n; i++) {
             Entity entity = floatingTexts.get(i);
             FloatingTextComponent text = Mappers.floatingText.get(entity);
@@ -212,9 +359,61 @@ public class RenderSystem extends EntitySystem {
                 renderFloatingText(text, transform);
             }
         }
-        drawVignette(viewWidth, viewHeight);
-        batch.setColor(Color.WHITE);
-        batch.end();
+    }
+
+    private float computeLowHpPulse() {
+        if (cachedPlayerEntity == null) return 0f;
+        HealthComponent hp = Mappers.health.get(cachedPlayerEntity);
+        if (hp == null || hp.maxHp <= 0f) return 0f;
+        float ratio = hp.currentHp / hp.maxHp;
+        if (ratio >= 0.30f) return 0f;
+        VisualComponent pv = Mappers.visual.get(cachedPlayerEntity);
+        float t = pv != null ? pv.stateTime : 0f;
+        float severity = 1f - MathUtils.clamp(ratio / 0.30f, 0f, 1f);
+        return severity * (0.55f + 0.45f * MathUtils.sin(t * 6.5f));
+    }
+
+    private void resolvePlayerMuzzleForElevatedPlane() {
+        hasElevatedMuzzle = false;
+        if (cachedPlayerEntity == null) return;
+        TransformComponent pt = Mappers.transform.get(cachedPlayerEntity);
+        VisualComponent pv = Mappers.visual.get(cachedPlayerEntity);
+        ProjectileTemplateComponent template = Mappers.template.get(cachedPlayerEntity);
+        if (pt == null || pv == null) return;
+
+        SiegeProtocolComponent siege = Mappers.siegeProtocol.get(cachedPlayerEntity);
+        boolean siegeDeployed = (siege != null && siege.deployed);
+        WeaponVisualType baseType = (template != null && template.weaponVisual != null)
+            ? template.weaponVisual : WeaponVisualType.BASIC;
+        WeaponVisualType effectiveType = siegeDeployed ? WeaponVisualType.SIEGE : baseType;
+        WeaponStateComponent ws = Mappers.weaponState.get(cachedPlayerEntity);
+
+        elevMuzzleAimDeg = pt.rotation;
+        elevMuzzleType = effectiveType;
+        elevMuzzleHeat = ws != null ? ws.barrelHeat : 0f;
+        elevMuzzleStateTime = pv.stateTime;
+        elevMuzzleSiegeDeployed = siegeDeployed;
+
+        String regionKey = spriteBank != null
+            ? PlayerPoseResolver.resolveActiveRegionKey(cachedPlayerEntity, pv, spriteBank)
+            : null;
+        if (regionKey != null) {
+            PlayerPoseResolver.resolveDrawOffset(cachedPlayerEntity, pt, tmpRecoil);
+            if (spriteBank.computeMuzzlePos3D(regionKey, pt.rotation, pt.x, pt.y,
+                    tmpRecoil.x, tmpRecoil.y, tmpMuzzle)) {
+                elevMuzzleX = tmpMuzzle.x;
+                elevMuzzleY = tmpMuzzle.y
+                    + (tmpMuzzle.z - IsoProjection.WEAPON_HOVER_Z) / IsoProjection.Y_SCALE;
+                hasElevatedMuzzle = true;
+                return;
+            }
+        }
+
+        float muzzleDist = IsoProjection.weaponMuzzleDistance(effectiveType, siegeDeployed);
+        float aimRad = pt.rotation * MathUtils.degreesToRadians;
+        elevMuzzleX = pt.x + MathUtils.cos(aimRad) * muzzleDist;
+        elevMuzzleY = pt.y + MathUtils.sin(aimRad) * muzzleDist;
+        hasElevatedMuzzle = true;
     }
 
     private void bucketEntities(float deltaTime) {
@@ -260,6 +459,9 @@ public class RenderSystem extends EntitySystem {
                             float cyclesPerSec = switch (type) {
                                 case SWARMER -> 2.15f;
                                 case TANK -> 0.95f;
+                                case BOILER -> 1.65f;
+                                case GUNNER -> 1.15f;
+                                case CHARGER -> (enemy != null && enemy.isChargerDashing()) ? 2.6f : 1.05f;
                                 default -> 1.35f;
                             };
                             visual.runCyclePhase = (visual.runCyclePhase
@@ -429,8 +631,8 @@ public class RenderSystem extends EntitySystem {
         return h ^ (h >>> 16);
     }
 
-    private void renderGroundEntities() {
-        // Draw trails and anomaly zones before mines/explosions
+    private void renderGroundEntitiesBase() {
+        // Draw trails and anomaly zones before mines (explosions draw additively in Pass 1c)
         for (int pass = 0; pass < 2; pass++) {
             for (int i = 0, n = groundEntities.size; i < n; i++) {
                 Entity entity = groundEntities.get(i);
@@ -441,7 +643,7 @@ public class RenderSystem extends EntitySystem {
 
                 switch (visual.id) {
                     case BULLET_TRAIL -> vfxRenderer.renderBulletTrail(
-                        Mappers.trailSegment.get(entity), Mappers.lifeTime.get(entity));
+                        Mappers.trailSegment.get(entity), Mappers.lifeTime.get(entity), false);
                     case ANOMALY_ZONE -> vfxRenderer.renderAnomalyZone(
                         transform, Mappers.anomalyZone.get(entity), Mappers.lifeTime.get(entity), visual.stateTime);
                     case PROXIMITY_MINE -> {
@@ -449,11 +651,80 @@ public class RenderSystem extends EntitySystem {
                         vfxRenderer.renderProximityMine(
                             transform, Mappers.proximityMine.get(entity), visual.stateTime);
                     }
-                    case EXPLOSION -> renderExplosion(entity, transform, visual);
                     default -> {}
                 }
             }
         }
+    }
+
+    private void renderGroundExplosions() {
+        for (int i = 0, n = groundEntities.size; i < n; i++) {
+            Entity entity = groundEntities.get(i);
+            VisualComponent visual = Mappers.visual.get(entity);
+            if (visual.id == VisualId.EXPLOSION) {
+                renderExplosion(entity, Mappers.transform.get(entity), visual);
+            }
+        }
+    }
+
+    private void renderGroundEmissives() {
+        for (int i = 0, n = groundEntities.size; i < n; i++) {
+            Entity entity = groundEntities.get(i);
+            VisualComponent visual = Mappers.visual.get(entity);
+            TransformComponent transform = Mappers.transform.get(entity);
+            switch (visual.id) {
+                case BULLET_TRAIL -> vfxRenderer.renderBulletTrail(
+                    Mappers.trailSegment.get(entity), Mappers.lifeTime.get(entity), true);
+                case EXPLOSION -> renderExplosion(entity, transform, visual);
+                case PROXIMITY_MINE -> {
+                    float pulse = 0.5f + 0.5f * MathUtils.sin(visual.stateTime * 10f);
+                    workColor.set(1f, 0.35f, 0.18f, 0.35f + 0.35f * pulse);
+                    shapeDrawer.setColor(workColor);
+                    shapeDrawer.filledCircle(transform.x, transform.y, Math.max(4f, transform.size * 0.28f));
+                }
+                default -> {}
+            }
+        }
+        if (cachedPlayerEntity != null) {
+            OmegaProtocolComponent omega = Mappers.omegaProtocol.get(cachedPlayerEntity);
+            if (omega != null) {
+                TransformComponent pt = Mappers.transform.get(cachedPlayerEntity);
+                VisualComponent pv = Mappers.visual.get(cachedPlayerEntity);
+                if (pt != null && pv != null) {
+                    vfxRenderer.renderOmegaGroundEffect(pt, omega, pv.stateTime,
+                        pt.size * IsoProjection.PLAYER_VISUAL_RING_SCALE, true);
+                }
+            }
+        }
+    }
+
+    private void renderPlayerOmegaElevated(boolean emissivePass) {
+        if (cachedPlayerEntity == null) return;
+        OmegaProtocolComponent omega = Mappers.omegaProtocol.get(cachedPlayerEntity);
+        if (omega == null) return;
+        TransformComponent pt = Mappers.transform.get(cachedPlayerEntity);
+        VisualComponent pv = Mappers.visual.get(cachedPlayerEntity);
+        if (pt != null && pv != null) {
+            vfxRenderer.renderOmegaElevatedEffect(pt, omega, pv.stateTime, emissivePass);
+        }
+    }
+
+    private void renderXpCrystalEmissives() {
+        Texture soft = spriteBank.softCircle;
+        for (int i = 0, n = uprightEntities.size; i < n; i++) {
+            Entity entity = uprightEntities.get(i);
+            VisualComponent visual = Mappers.visual.get(entity);
+            if (visual.id != VisualId.XP_CRYSTAL) continue;
+            TransformComponent transform = Mappers.transform.get(entity);
+            float dispY = IsoProjection.worldToDisplayY(transform.y);
+            float bob = MathUtils.sin(visual.stateTime * 4.2f + transform.x * 0.05f) * 2.5f;
+            float r = Math.max(4.5f, transform.size * 0.62f);
+            float glowSize = r * 3.6f;
+            workColor.set(visual.tint != null ? visual.tint : XP_FALLBACK_COLOR);
+            batch.setColor(workColor.r, workColor.g, workColor.b, 0.42f);
+            batch.draw(soft, transform.x - glowSize * 0.5f, dispY + 6f + bob - glowSize * 0.5f, glowSize, glowSize);
+        }
+        batch.setColor(Color.WHITE);
     }
 
     private void renderExplosion(Entity entity, TransformComponent transform, VisualComponent visual) {
@@ -532,8 +803,102 @@ public class RenderSystem extends EntitySystem {
                 }
                 OmegaProtocolComponent omega = Mappers.omegaProtocol.get(entity);
                 if (omega != null) {
-                    vfxRenderer.renderOmegaPlayerEffect(transform, omega, visual.stateTime, ringSize);
+                    vfxRenderer.renderOmegaGroundEffect(transform, omega, visual.stateTime, ringSize, false);
                 }
+            }
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    private void renderEnemyTelegraphs(boolean emissive) {
+        // 1. Queued domino-chain Boiler blast rings
+        if (delayedBoilerBlasts != null) {
+            for (int i = 0, n = delayedBoilerBlasts.size(); i < n; i++) {
+                Entity blastEnt = delayedBoilerBlasts.get(i);
+                DelayedBoilerBlastComponent db = Mappers.delayedBoilerBlast.get(blastEnt);
+                TransformComponent bt = Mappers.transform.get(blastEnt);
+                if (db == null || bt == null) continue;
+                float p = db.maxDelay > 0f ? MathUtils.clamp(1f - db.delayTimer / db.maxDelay, 0f, 1f) : 1f;
+                float r = db.blastRadius;
+                shapeDrawer.setColor(1f, 0.36f, 0.12f, emissive ? 0.45f : 0.22f + 0.25f * p);
+                shapeDrawer.filledCircle(bt.x, bt.y, r * (0.4f + 0.6f * p));
+                shapeDrawer.setColor(1f, 0.62f, 0.22f, emissive ? 0.85f : 0.95f);
+                shapeDrawer.circle(bt.x, bt.y, r, 3.0f);
+            }
+        }
+
+        // 2. Active enemy windup / dash / recovery ground telegraphs
+        for (int i = 0, n = uprightEntities.size; i < n; i++) {
+            Entity entity = uprightEntities.get(i);
+            VisualComponent visual = Mappers.visual.get(entity);
+            if (visual == null || visual.id != VisualId.ENEMY) continue;
+            EnemyComponent enemy = Mappers.enemy.get(entity);
+            if (enemy == null) continue;
+            TransformComponent t = Mappers.transform.get(entity);
+            if (t == null) continue;
+
+            if (enemy.type == EnemyType.BOILER && enemy.isTelegraphing()) {
+                float p = enemy.getTelegraphProgress();
+                float r = 95f;
+                if (!emissive) {
+                    shapeDrawer.setColor(1f, 0.35f, 0.10f, 0.12f + 0.22f * p);
+                    shapeDrawer.filledCircle(t.x, t.y, r);
+                }
+                shapeDrawer.setColor(1f, 0.67f, 0.16f, emissive ? 0.28f + 0.35f * p : 0.28f);
+                shapeDrawer.filledCircle(t.x, t.y, r * Math.max(0.08f, p));
+                shapeDrawer.setColor(1f, 0.35f, 0.12f, emissive ? 0.75f : 0.92f);
+                shapeDrawer.circle(t.x, t.y, r, 2.6f);
+            } else if (enemy.type == EnemyType.CHARGER
+                && (enemy.isTelegraphing() || enemy.isChargerDashing())) {
+                float p = enemy.isTelegraphing() ? enemy.getTelegraphProgress() : 1f;
+                float fade = enemy.isChargerDashing() ? (1f - enemy.getTelegraphProgress() * 0.7f) : 1f;
+                float len = 253f;
+                float halfW = 22f;
+                float dx = enemy.aimDirX;
+                float dy = enemy.aimDirY;
+                float px = -dy;
+                float py = dx;
+                float ex = t.x + dx * len;
+                float ey = t.y + dy * len;
+                if (!emissive) {
+                    chargerLaneVerts[0] = t.x + px * halfW;
+                    chargerLaneVerts[1] = t.y + py * halfW;
+                    chargerLaneVerts[2] = ex + px * halfW;
+                    chargerLaneVerts[3] = ey + py * halfW;
+                    chargerLaneVerts[4] = ex - px * halfW;
+                    chargerLaneVerts[5] = ey - py * halfW;
+                    chargerLaneVerts[6] = t.x - px * halfW;
+                    chargerLaneVerts[7] = t.y - py * halfW;
+                    shapeDrawer.setColor(1f, 0.26f, 0.10f, (0.14f + 0.20f * p) * fade);
+                    shapeDrawer.filledPolygon(chargerLaneVerts);
+                }
+                shapeDrawer.setColor(1f, 0.44f, 0.14f, (emissive ? 0.65f : 0.90f) * fade);
+                shapeDrawer.line(t.x + px * halfW, t.y + py * halfW, ex + px * halfW, ey + py * halfW, 2.2f);
+                shapeDrawer.line(t.x - px * halfW, t.y - py * halfW, ex - px * halfW, ey - py * halfW, 2.2f);
+                shapeDrawer.line(ex + px * halfW, ey + py * halfW, ex - px * halfW, ey - py * halfW, 2.2f);
+                // 3 forward chevron ticks animated along the lane
+                float animShift = (visual.stateTime * 2.2f) % 1f;
+                shapeDrawer.setColor(1f, 0.78f, 0.34f, (emissive ? 0.7f : 0.85f) * fade);
+                for (int c = 0; c < 3; c++) {
+                    float along = ((c + animShift) / 3f) * len;
+                    float cx = t.x + dx * along;
+                    float cy = t.y + dy * along;
+                    float bx = cx - dx * 12f;
+                    float by = cy - dy * 12f;
+                    shapeDrawer.line(bx + px * 13f, by + py * 13f, cx, cy, 2.2f);
+                    shapeDrawer.line(bx - px * 13f, by - py * 13f, cx, cy, 2.2f);
+                }
+            } else if (enemy.type == EnemyType.GUNNER && enemy.isTelegraphing()) {
+                float p = enemy.getTelegraphProgress();
+                shapeDrawer.setColor(1f, 0.40f, 0.12f, emissive ? 0.45f + 0.35f * p : 0.65f);
+                shapeDrawer.circle(t.x, t.y, 16f + 6f * p, 2.0f);
+                float stub = 55f * (0.4f + 0.6f * p);
+                shapeDrawer.setColor(1f, 0.62f, 0.22f, emissive ? 0.55f : 0.48f + 0.3f * p);
+                shapeDrawer.line(t.x, t.y, t.x + enemy.aimDirX * stub, t.y + enemy.aimDirY * stub, 2.0f);
+            } else if (enemy.type == EnemyType.CHARGER && enemy.isRecovering() && !emissive) {
+                float pulse = 0.5f + 0.5f * MathUtils.sin(visual.stateTime * 14f);
+                shapeDrawer.setColor(0.84f, 0.86f, 0.88f, 0.25f + 0.28f * pulse);
+                shapeDrawer.circle(t.x, t.y, 24f + 6f * pulse, 2.4f);
             }
         }
         batch.setColor(Color.WHITE);
@@ -594,6 +959,9 @@ public class RenderSystem extends EntitySystem {
             statusTint.set(switch (type) {
                 case SWARMER -> SWARM_FALLBACK;
                 case TANK -> TANK_FALLBACK;
+                case BOILER -> BOILER_FALLBACK;
+                case GUNNER -> GUNNER_FALLBACK;
+                case CHARGER -> CHARGER_FALLBACK;
                 default -> STD_FALLBACK;
             });
         }
@@ -610,18 +978,31 @@ public class RenderSystem extends EntitySystem {
             }
         }
 
+        boolean useHitFlashShader = hasSprite && visual.hitFlashTimer > 0f && visual.hitFlashDuration > 0f
+            && spriteBank.hitFlashShader != null;
+        float flashAlpha = 0f;
         if (visual.hitFlashTimer > 0f && visual.hitFlashDuration > 0f) {
-            float flashAlpha = MathUtils.clamp(visual.hitFlashTimer / visual.hitFlashDuration, 0f, 1f);
-            statusTint.lerp(1f, 0.86f, 0.82f, 1f, flashAlpha * 0.85f);
+            flashAlpha = MathUtils.clamp(visual.hitFlashTimer / visual.hitFlashDuration, 0f, 1f);
+            if (!useHitFlashShader) {
+                statusTint.lerp(1f, 1f, 1f, 1f, flashAlpha * 0.90f);
+            }
         }
 
         if (hasSprite) {
+            if (useHitFlashShader) {
+                batch.setShader(spriteBank.hitFlashShader);
+                spriteBank.hitFlashShader.setUniformf("u_flash", flashAlpha * 0.90f);
+            }
             drawAnchoredSprite(renderPose.region, renderPose.drawX, renderPose.drawY + renderPose.hopY,
                 renderPose.targetSize, 0.5f, renderPose.anchorNormY,
                 renderPose.scaleX, renderPose.scaleY, 0f, statusTint);
+            if (useHitFlashShader) {
+                batch.setShader(null);
+            }
         } else {
             drawFallbackCharacter(renderPose.drawX, renderPose.drawY + renderPose.hopY,
-                transform.size, transform.rotation, renderPose.scaleX, renderPose.scaleY, 0f, statusTint, false, type);
+                transform.size, transform.rotation, renderPose.scaleX, renderPose.scaleY, 0f, statusTint, false, type,
+                enemy, visual.stateTime);
         }
     }
 
@@ -710,7 +1091,7 @@ public class RenderSystem extends EntitySystem {
                 drawFallbackWeapon(wx, wDispY, aimDeg, WeaponVisualType.SIEGE);
             }
             drawFallbackCharacter(drawX, drawY, transform.size, transform.rotation,
-                scaleX, scaleY, 0f, statusTint, true, null);
+                scaleX, scaleY, 0f, statusTint, true, null, null, visual.stateTime);
             if (!weaponBehind) {
                 drawFallbackWeapon(wx, wDispY, aimDeg, WeaponVisualType.SIEGE);
             }
@@ -746,7 +1127,8 @@ public class RenderSystem extends EntitySystem {
                 renderPose.scaleX, renderPose.scaleY, 0f, statusTint);
         } else {
             drawFallbackCharacter(renderPose.drawX, renderPose.drawY + renderPose.hopY,
-                transform.size, transform.rotation, renderPose.scaleX, renderPose.scaleY, 0f, statusTint, true, null);
+                transform.size, transform.rotation, renderPose.scaleX, renderPose.scaleY, 0f, statusTint, true, null,
+                null, visual.stateTime);
         }
 
         if (drawSeparateWeapon && !weaponBehind) {
@@ -826,7 +1208,21 @@ public class RenderSystem extends EntitySystem {
 
     private void drawFallbackCharacter(float x, float feetY, float size, float facingDeg,
                                        float scaleX, float scaleY, float waddleDeg,
-                                       Color bodyColor, boolean isPlayer, EnemyType enemyType) {
+                                       Color bodyColor, boolean isPlayer, EnemyType enemyType,
+                                       EnemyComponent enemy, float stateTime) {
+        if (!isPlayer && enemyType == EnemyType.BOILER) {
+            drawFallbackBoiler(x, feetY, size, scaleX, scaleY, bodyColor, enemy, stateTime);
+            return;
+        }
+        if (!isPlayer && enemyType == EnemyType.GUNNER) {
+            drawFallbackGunner(x, feetY, size, facingDeg, scaleX, scaleY, bodyColor, enemy);
+            return;
+        }
+        if (!isPlayer && enemyType == EnemyType.CHARGER) {
+            drawFallbackCharger(x, feetY, size, facingDeg, scaleX, scaleY, bodyColor, enemy, stateTime);
+            return;
+        }
+
         float radius = size * 0.46f * scaleX;
         float bodyHeight = (isPlayer ? size * 1.18f
             : (enemyType == EnemyType.TANK ? size * 1.05f : size * 0.98f)) * scaleY;
@@ -884,6 +1280,136 @@ public class RenderSystem extends EntitySystem {
                 shapeDrawer.filledCircle(eyeX + cos * 0.6f, eyeY + 0.5f, Math.max(1f, radius * 0.08f));
             }
         }
+    }
+
+    private void drawFallbackBoiler(float x, float feetY, float size, float scaleX, float scaleY,
+                                    Color bodyColor, EnemyComponent enemy, float stateTime) {
+        boolean fusing = enemy != null && enemy.isTelegraphing();
+        float p = fusing ? enemy.getTelegraphProgress() : 0f;
+        float swell = fusing ? 1f + 0.16f * p * (0.65f + 0.35f * MathUtils.sin(stateTime * 28f)) : 1f;
+        float rx = size * 0.52f * scaleX * swell;
+        float h = size * 0.90f * scaleY * swell;
+        float cy = feetY + h * 0.48f;
+
+        // Outline
+        shapeDrawer.setColor(0.10f, 0.11f, 0.14f, 0.90f);
+        shapeDrawer.filledEllipse(x, cy, rx + 2f, h * 0.52f + 2f, 0f);
+        // Tarnished copper barrel body
+        shapeDrawer.setColor(bodyColor);
+        shapeDrawer.filledEllipse(x, cy, rx, h * 0.50f, 0f);
+        // Cast-iron rivet bands
+        shapeDrawer.setColor(0.16f, 0.18f, 0.21f, 1f);
+        shapeDrawer.filledRectangle(x - rx * 0.92f, feetY + h * 0.24f, rx * 1.84f, 3.6f);
+        shapeDrawer.filledRectangle(x - rx * 0.92f, feetY + h * 0.68f, rx * 1.84f, 3.6f);
+        // Glowing molten-amber belly furnace grate
+        float glow = fusing ? (0.8f + 0.2f * MathUtils.sin(stateTime * 34f)) : (0.55f + 0.15f * MathUtils.sin(stateTime * 6f));
+        shapeDrawer.setColor(1f, 0.32f + 0.42f * glow, 0.08f, 1f);
+        shapeDrawer.filledEllipse(x, feetY + h * 0.46f, rx * 0.56f, h * 0.20f, 0f);
+        shapeDrawer.setColor(1f, 0.90f, 0.42f, 0.65f + 0.35f * p);
+        shapeDrawer.filledEllipse(x, feetY + h * 0.46f, rx * 0.32f, h * 0.11f, 0f);
+        // Brass top pressure dome & valve cap
+        shapeDrawer.setColor(0.83f, 0.63f, 0.26f, 1f);
+        shapeDrawer.filledEllipse(x, feetY + h * 0.94f, rx * 0.44f, h * 0.16f, 0f);
+        shapeDrawer.setColor(0.16f, 0.18f, 0.21f, 1f);
+        shapeDrawer.filledRectangle(x - rx * 0.32f, feetY + h * 1.04f, rx * 0.64f, 3f);
+    }
+
+    private void drawFallbackGunner(float x, float feetY, float size, float facingDeg,
+                                    float scaleX, float scaleY, Color bodyColor, EnemyComponent enemy) {
+        float cos = MathUtils.cosDeg(facingDeg);
+        float sin = MathUtils.sinDeg(facingDeg);
+        float rx = size * 0.36f * scaleX;
+        float h = size * 1.24f * scaleY;
+        float cy = feetY + h * 0.46f;
+        boolean charging = enemy != null && enemy.isTelegraphing();
+        float p = charging ? enemy.getTelegraphProgress() : 0f;
+
+        // Outline
+        shapeDrawer.setColor(0.10f, 0.11f, 0.14f, 0.90f);
+        shapeDrawer.filledEllipse(x, cy, rx + 2f, h * 0.46f + 2f, 0f);
+        // Tall burgundy duster coat
+        shapeDrawer.setColor(bodyColor);
+        shapeDrawer.filledEllipse(x, cy, rx, h * 0.44f, 0f);
+        // Dark cast-iron stovepipe helmet
+        float headY = feetY + h * 0.86f;
+        shapeDrawer.setColor(0.16f, 0.18f, 0.21f, 1f);
+        shapeDrawer.filledRectangle(x - rx * 0.72f, headY - 4f, rx * 1.44f, h * 0.26f);
+        shapeDrawer.filledEllipse(x, headY - 4f, rx * 0.95f, 3.8f, 0f);
+        // Copper trim band
+        shapeDrawer.setColor(0.65f, 0.39f, 0.24f, 1f);
+        shapeDrawer.filledRectangle(x - rx * 0.72f, headY + 1f, rx * 1.44f, 2.8f);
+        // Glowing molten-orange cyclops visor
+        float eyeX = x + cos * rx * 0.46f;
+        float eyeY = headY + 2f + sin * 2f;
+        shapeDrawer.setColor(1f, 0.38f, 0.12f, 1f);
+        shapeDrawer.filledCircle(eyeX, eyeY, Math.max(2.6f, rx * 0.26f));
+        // Extended iron/copper Cinder-Carbine barrel
+        float gunStartX = x + cos * rx * 0.35f;
+        float gunStartY = feetY + h * 0.56f + sin * 3f;
+        float gunEndX = x + cos * (size * 0.78f);
+        float gunEndY = feetY + h * 0.56f + sin * (size * 0.52f);
+        shapeDrawer.setColor(0.17f, 0.19f, 0.23f, 1f);
+        shapeDrawer.line(gunStartX, gunStartY, gunEndX, gunEndY, 5.0f);
+        shapeDrawer.setColor(0.65f, 0.39f, 0.24f, 1f);
+        shapeDrawer.line(gunStartX + cos * 6f, gunStartY + sin * 4f, gunEndX - cos * 4f, gunEndY - sin * 3f, 2.6f);
+        if (charging) {
+            shapeDrawer.setColor(1f, 0.48f, 0.12f, 0.6f + 0.4f * p);
+            shapeDrawer.filledCircle(gunEndX, gunEndY, 3.5f + 5.5f * p);
+            shapeDrawer.setColor(1f, 0.92f, 0.55f, 0.95f);
+            shapeDrawer.filledCircle(gunEndX, gunEndY, 1.8f + 2.8f * p);
+        }
+    }
+
+    private void drawFallbackCharger(float x, float feetY, float size, float facingDeg,
+                                     float scaleX, float scaleY, Color bodyColor,
+                                     EnemyComponent enemy, float stateTime) {
+        float cos = MathUtils.cosDeg(facingDeg);
+        float sin = MathUtils.sinDeg(facingDeg);
+        float perpX = -sin;
+        float perpY = cos;
+        float rx = size * 0.54f * scaleX;
+        float h = size * 0.92f * scaleY;
+        float cy = feetY + h * 0.46f;
+        boolean dashing = enemy != null && enemy.isChargerDashing();
+        boolean venting = enemy != null && enemy.isRecovering();
+
+        // Twin back smokestacks
+        float stackBaseX = x - cos * rx * 0.42f;
+        float stackBaseY = feetY + h * 0.72f;
+        shapeDrawer.setColor(0.14f, 0.16f, 0.19f, 1f);
+        shapeDrawer.filledCircle(stackBaseX + perpX * 8f, stackBaseY + 6f, 4.5f);
+        shapeDrawer.filledCircle(stackBaseX - perpX * 8f, stackBaseY + 6f, 4.5f);
+        if (venting) {
+            float puff = (stateTime * 2.5f) % 1f;
+            shapeDrawer.setColor(0.86f, 0.88f, 0.90f, 0.65f * (1f - puff));
+            shapeDrawer.filledCircle(stackBaseX + perpX * 8f, stackBaseY + 12f + puff * 18f, 5f + puff * 6f);
+            shapeDrawer.filledCircle(stackBaseX - perpX * 8f, stackBaseY + 12f + puff * 18f, 5f + puff * 6f);
+        }
+
+        // Outline
+        shapeDrawer.setColor(0.08f, 0.09f, 0.12f, 0.92f);
+        shapeDrawer.filledEllipse(x, cy, rx + 2.2f, h * 0.48f + 2.2f, 0f);
+        // Broad hunched cast-iron hull
+        shapeDrawer.setColor(bodyColor);
+        shapeDrawer.filledEllipse(x, cy, rx, h * 0.46f, 0f);
+        // Sloped tarnished-copper plow chest plate
+        shapeDrawer.setColor(0.65f, 0.39f, 0.24f, 1f);
+        shapeDrawer.filledEllipse(x + cos * rx * 0.24f, feetY + h * 0.50f, rx * 0.72f, h * 0.28f, 0f);
+        // Twin forward curved copper ram horns
+        float hornBaseX = x + cos * rx * 0.36f;
+        float hornBaseY = feetY + h * 0.56f;
+        float tipOffset = dashing ? 18f : 13f;
+        shapeDrawer.setColor(0.76f, 0.46f, 0.26f, 1f);
+        shapeDrawer.line(hornBaseX + perpX * 11f, hornBaseY + perpY * 6f,
+            hornBaseX + cos * tipOffset + perpX * 7f, hornBaseY + sin * tipOffset * 0.6f + perpY * 4f, 4.6f);
+        shapeDrawer.line(hornBaseX - perpX * 11f, hornBaseY - perpY * 6f,
+            hornBaseX + cos * tipOffset - perpX * 7f, hornBaseY + sin * tipOffset * 0.6f - perpY * 4f, 4.6f);
+        // Molten visor slit
+        float visorX = x + cos * rx * 0.54f;
+        float visorY = feetY + h * 0.64f + sin * 3f;
+        shapeDrawer.setColor(dashing ? 1f : 1f, dashing ? 0.65f : 0.30f, dashing ? 0.16f : 0.08f, 1f);
+        shapeDrawer.line(visorX + perpX * 6f, visorY + perpY * 2f,
+            visorX - perpX * 6f, visorY - perpY * 2f, 3.0f);
     }
 
     private void drawFallbackWeapon(float x, float y, float aimDeg, WeaponVisualType type) {
@@ -950,48 +1476,49 @@ public class RenderSystem extends EntitySystem {
         }
     }
 
-    private void renderElevatedEntity(Entity entity) {
+    private void renderElevatedVfx(Entity entity) {
         TransformComponent transform = Mappers.transform.get(entity);
         VfxComponent vfx = Mappers.vfx.get(entity);
-        if (vfx != null) {
-            LifeTimeComponent life = Mappers.lifeTime.get(entity);
-            float progress = (life != null && life.maxTime > 0f)
-                ? MathUtils.clamp(1f - life.timer / life.maxTime, 0f, 1f)
-                : 0f;
-            TransformComponent drawTransform = transform;
-            if (vfx.type == VfxType.MUZZLE_FLASH && vfx.followPlayerMuzzle
-                    && cachedPlayerEntity != null && spriteBank != null) {
-                TransformComponent pt = Mappers.transform.get(cachedPlayerEntity);
-                VisualComponent pv = Mappers.visual.get(cachedPlayerEntity);
-                String regionKey = (pt != null && pv != null)
-                    ? PlayerPoseResolver.resolveActiveRegionKey(cachedPlayerEntity, pv, spriteBank)
-                    : null;
-                if (regionKey != null) {
-                    PlayerPoseResolver.resolveDrawOffset(cachedPlayerEntity, pt, tmpRecoil);
-                    if (spriteBank.computeMuzzlePos3D(regionKey, pt.rotation, pt.x, pt.y,
-                            tmpRecoil.x, tmpRecoil.y, tmpMuzzle)) {
-                        renderScratchTransform.x = tmpMuzzle.x;
-                        renderScratchTransform.y = tmpMuzzle.y
-                            + (tmpMuzzle.z - IsoProjection.WEAPON_HOVER_Z) / IsoProjection.Y_SCALE;
-                        renderScratchTransform.z = transform.z;
-                        renderScratchTransform.size = transform.size;
-                        renderScratchTransform.rotation = pt.rotation;
-                        drawTransform = renderScratchTransform;
-                    }
+        if (vfx == null) return;
+        LifeTimeComponent life = Mappers.lifeTime.get(entity);
+        float progress = (life != null && life.maxTime > 0f)
+            ? MathUtils.clamp(1f - life.timer / life.maxTime, 0f, 1f)
+            : 0f;
+        TransformComponent drawTransform = transform;
+        if (vfx.type == VfxType.MUZZLE_FLASH && vfx.followPlayerMuzzle
+                && cachedPlayerEntity != null && spriteBank != null) {
+            TransformComponent pt = Mappers.transform.get(cachedPlayerEntity);
+            VisualComponent pv = Mappers.visual.get(cachedPlayerEntity);
+            String regionKey = (pt != null && pv != null)
+                ? PlayerPoseResolver.resolveActiveRegionKey(cachedPlayerEntity, pv, spriteBank)
+                : null;
+            if (regionKey != null) {
+                PlayerPoseResolver.resolveDrawOffset(cachedPlayerEntity, pt, tmpRecoil);
+                if (spriteBank.computeMuzzlePos3D(regionKey, pt.rotation, pt.x, pt.y,
+                        tmpRecoil.x, tmpRecoil.y, tmpMuzzle)) {
+                    renderScratchTransform.x = tmpMuzzle.x;
+                    renderScratchTransform.y = tmpMuzzle.y
+                        + (tmpMuzzle.z - IsoProjection.WEAPON_HOVER_Z) / IsoProjection.Y_SCALE;
+                    renderScratchTransform.z = transform.z;
+                    renderScratchTransform.size = transform.size;
+                    renderScratchTransform.rotation = pt.rotation;
+                    drawTransform = renderScratchTransform;
                 }
-            } else if (Math.abs(vfx.visualZ - IsoProjection.WEAPON_HOVER_Z) > 0.01f) {
-                renderScratchTransform.x = transform.x;
-                renderScratchTransform.y = transform.y
-                    + (vfx.visualZ - IsoProjection.WEAPON_HOVER_Z) / IsoProjection.Y_SCALE;
-                renderScratchTransform.z = transform.z;
-                renderScratchTransform.size = transform.size;
-                renderScratchTransform.rotation = transform.rotation;
-                drawTransform = renderScratchTransform;
             }
-            vfxRenderer.renderVfx(drawTransform, vfx, progress);
-            return;
+        } else if (Math.abs(vfx.visualZ - IsoProjection.WEAPON_HOVER_Z) > 0.01f) {
+            renderScratchTransform.x = transform.x;
+            renderScratchTransform.y = transform.y
+                + (vfx.visualZ - IsoProjection.WEAPON_HOVER_Z) / IsoProjection.Y_SCALE;
+            renderScratchTransform.z = transform.z;
+            renderScratchTransform.size = transform.size;
+            renderScratchTransform.rotation = transform.rotation;
+            drawTransform = renderScratchTransform;
         }
+        vfxRenderer.renderVfx(drawTransform, vfx, progress);
+    }
 
+    private void renderElevatedProjectile(Entity entity, boolean emissivePass) {
+        TransformComponent transform = Mappers.transform.get(entity);
         VisualComponent visual = Mappers.visual.get(entity);
         if (visual == null) return;
 
@@ -1013,10 +1540,35 @@ public class RenderSystem extends EntitySystem {
         }
 
         switch (visual.id) {
-            case BULLET_SOUL_DART -> vfxRenderer.renderSoulDart(drawTransform);
-            case BULLET_RAILGUN -> vfxRenderer.renderRailgunSlug(drawTransform, bullet, visual.variant);
-            case BULLET_CANNON -> vfxRenderer.renderCannonShell(drawTransform, bullet, visual.variant);
-            case BULLET_BASIC -> vfxRenderer.renderBasicBullet(drawTransform, bullet, visual.tint);
+            case BULLET_SOUL_DART -> vfxRenderer.renderSoulDart(drawTransform, emissivePass);
+            case BULLET_RAILGUN -> vfxRenderer.renderRailgunSlug(drawTransform, bullet, visual.variant, emissivePass);
+            case BULLET_CANNON -> vfxRenderer.renderCannonShell(drawTransform, bullet, visual.variant, emissivePass);
+            case BULLET_SHOTGUN -> vfxRenderer.renderShotgunPellet(drawTransform, bullet, visual.tint, emissivePass);
+            case BULLET_MINIGUN -> vfxRenderer.renderMinigunTracer(drawTransform, bullet, visual.tint, emissivePass);
+            case BULLET_BASIC -> vfxRenderer.renderBasicBullet(drawTransform, bullet, visual.tint, emissivePass);
+            case ENEMY_BULLET_SLAG -> {
+                float r = Math.max(4f, drawTransform.size * 0.5f);
+                VelocityComponent vel = Mappers.velocity.get(entity);
+                float dx = vel != null ? vel.x : 1f;
+                float dy = vel != null ? vel.y : 0f;
+                float lenSq = dx * dx + dy * dy;
+                if (lenSq > 1f) {
+                    float inv = 1f / (float) Math.sqrt(lenSq);
+                    dx *= inv;
+                    dy *= inv;
+                    shapeDrawer.setColor(1f, 0.25f, 0.08f, emissivePass ? 0.45f : 0.42f);
+                    shapeDrawer.line(drawTransform.x, drawTransform.y,
+                        drawTransform.x - dx * r * 2.6f, drawTransform.y - dy * r * 2.6f, r * 1.1f);
+                }
+                shapeDrawer.setColor(1f, 0.23f, 0.12f, emissivePass ? 0.60f : 0.38f);
+                shapeDrawer.filledCircle(drawTransform.x, drawTransform.y, r * 1.75f);
+                shapeDrawer.setColor(1f, 0.35f, 0.12f, 1f);
+                shapeDrawer.filledCircle(drawTransform.x, drawTransform.y, r);
+                if (!emissivePass) {
+                    shapeDrawer.setColor(1f, 0.88f, 0.54f, 0.95f);
+                    shapeDrawer.filledCircle(drawTransform.x, drawTransform.y, r * 0.48f);
+                }
+            }
             default -> {
                 shapeDrawer.setColor(visual.tint != null ? visual.tint : Color.WHITE);
                 shapeDrawer.filledCircle(drawTransform.x, drawTransform.y, drawTransform.size * 0.5f);

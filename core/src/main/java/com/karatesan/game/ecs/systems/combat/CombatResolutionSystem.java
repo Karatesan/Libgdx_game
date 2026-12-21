@@ -164,6 +164,7 @@ public class CombatResolutionSystem extends IteratingSystem {
                 death.sourceType = hit.sourceType;
                 death.x = hit.x;
                 death.y = hit.y;
+                death.procDepth = hit.procDepth;
                 hit.target.add(death);
             }
         } else {

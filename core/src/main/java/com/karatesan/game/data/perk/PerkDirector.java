@@ -56,6 +56,7 @@ public class PerkDirector {
     private final ObjectSet<String> taken = new ObjectSet<>();
 
     // Debug-only filter: leave empty for normal play, or add perk IDs to test only those perks.
+    private final String[] archetype_weapons = {"wall_of_lead", "gatling_core", "railgun_tech", "siege_protocol"};
     private final ObjectSet<String> debugFilter = ObjectSet.with("railgun_tech");
 
     public PerkDirector(PerkRegistry registry, BlueprintRegistry blueprints, GameConfig config) {

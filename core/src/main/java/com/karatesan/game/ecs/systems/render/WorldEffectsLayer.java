@@ -16,8 +16,13 @@ public class WorldEffectsLayer {
     private static final int MAX_DECALS = 260;
     private static final int MAX_DROPLETS = 320;
     private static final int MAX_SMOKE = 420;
+    private static final int MAX_SPARKS = 260;
+    private static final int MAX_LIGHTS = 48;
+    private static final int MAX_CASINGS = 160;
     private static final int MAX_DROPLETS_PER_FRAME = 48;
-    private static final float GRAVITY = -460f;
+    private static final float GRAVITY = -840f;
+    private static final float CASING_GRAVITY = -680f;
+    private static final float CASING_FADE_DURATION = 0.6f;
     private static final float DECAL_FADE_DURATION = 4.0f;
 
     // Stylized Death's Door berry-crimson blood palette
@@ -72,8 +77,72 @@ public class WorldEffectsLayer {
     private final boolean[] smokeHeavy = new boolean[MAX_SMOKE];
     private int smokeCursor = 0;
 
+    // Glowing muzzle & impact sparks ring buffer
+    private final float[] sparkX = new float[MAX_SPARKS];
+    private final float[] sparkY = new float[MAX_SPARKS];
+    private final float[] sparkZ = new float[MAX_SPARKS];
+    private final float[] sparkVx = new float[MAX_SPARKS];
+    private final float[] sparkVy = new float[MAX_SPARKS];
+    private final float[] sparkVz = new float[MAX_SPARKS];
+    private final float[] sparkLen = new float[MAX_SPARKS];
+    private final float[] sparkWidth = new float[MAX_SPARKS];
+    private final float[] sparkAge = new float[MAX_SPARKS];
+    private final float[] sparkMaxAge = new float[MAX_SPARKS];
+    private final float[] sparkR = new float[MAX_SPARKS];
+    private final float[] sparkG = new float[MAX_SPARKS];
+    private final float[] sparkB = new float[MAX_SPARKS];
+    private final boolean[] sparkStar = new boolean[MAX_SPARKS];
+    private int sparkCursor = 0;
+
+    // Dynamic ground light spills ring buffer
+    private final float[] lightX = new float[MAX_LIGHTS];
+    private final float[] lightY = new float[MAX_LIGHTS];
+    private final float[] lightRadius = new float[MAX_LIGHTS];
+    private final float[] lightAge = new float[MAX_LIGHTS];
+    private final float[] lightMaxAge = new float[MAX_LIGHTS];
+    private final float[] lightR = new float[MAX_LIGHTS];
+    private final float[] lightG = new float[MAX_LIGHTS];
+    private final float[] lightB = new float[MAX_LIGHTS];
+    private final float[] lightA = new float[MAX_LIGHTS];
+    private int lightCursor = 0;
+
+    // 2.5D bouncing shell casings ring buffer
+    private final float[] casingX = new float[MAX_CASINGS];
+    private final float[] casingY = new float[MAX_CASINGS];
+    private final float[] casingZ = new float[MAX_CASINGS];
+    private final float[] casingVx = new float[MAX_CASINGS];
+    private final float[] casingVy = new float[MAX_CASINGS];
+    private final float[] casingVz = new float[MAX_CASINGS];
+    private final float[] casingAngle = new float[MAX_CASINGS];
+    private final float[] casingSpin = new float[MAX_CASINGS];
+    private final float[] casingLen = new float[MAX_CASINGS];
+    private final float[] casingW = new float[MAX_CASINGS];
+    private final float[] casingAge = new float[MAX_CASINGS];
+    private final float[] casingMaxAge = new float[MAX_CASINGS];
+    private final float[] casingR = new float[MAX_CASINGS];
+    private final float[] casingG = new float[MAX_CASINGS];
+    private final float[] casingB = new float[MAX_CASINGS];
+    private final boolean[] casingSettled = new boolean[MAX_CASINGS];
+    private int casingCursor = 0;
+
+    // Reactive screen-edge post-FX state
+    private float damageFlash = 0f;
+    private float chromaIntensity = 0f;
+    private float chromaTimer = 0f;
+    private float chromaDuration = 0f;
+
+    private final Color tmpC1 = new Color();
+    private final Color tmpC2 = new Color();
+
     public void update(float dt) {
         dropletsSpawnedThisFrame = 0;
+
+        if (damageFlash > 0f) {
+            damageFlash = Math.max(0f, damageFlash - dt * 3.4f);
+        }
+        if (chromaTimer > 0f) {
+            chromaTimer = Math.max(0f, chromaTimer - dt);
+        }
 
         for (int i = 0; i < MAX_DECALS; i++) {
             if (decalMaxAge[i] > 0f) {
@@ -110,6 +179,95 @@ public class WorldEffectsLayer {
             smokeVx[i] *= drag;
             smokeVy[i] *= drag;
         }
+
+        for (int i = 0; i < MAX_SPARKS; i++) {
+            if (sparkMaxAge[i] <= 0f) continue;
+            sparkAge[i] += dt;
+            if (sparkAge[i] >= sparkMaxAge[i]) {
+                sparkMaxAge[i] = 0f;
+                continue;
+            }
+            if (!sparkStar[i]) {
+                sparkX[i] += sparkVx[i] * dt;
+                sparkY[i] += sparkVy[i] * dt;
+                sparkZ[i] += sparkVz[i] * dt;
+                sparkVz[i] += -380f * dt;
+                float drag = Math.max(0f, 1f - 5.2f * dt);
+                sparkVx[i] *= drag;
+                sparkVy[i] *= drag;
+                if (sparkZ[i] < 0f) {
+                    sparkZ[i] = 0f;
+                    sparkVz[i] = -sparkVz[i] * 0.25f;
+                }
+            }
+        }
+
+        for (int i = 0; i < MAX_LIGHTS; i++) {
+            if (lightMaxAge[i] <= 0f) continue;
+            lightAge[i] += dt;
+            if (lightAge[i] >= lightMaxAge[i]) {
+                lightMaxAge[i] = 0f;
+            }
+        }
+
+        for (int i = 0; i < MAX_CASINGS; i++) {
+            if (casingMaxAge[i] <= 0f) continue;
+            casingAge[i] += dt;
+            if (casingAge[i] >= casingMaxAge[i]) {
+                casingMaxAge[i] = 0f;
+                continue;
+            }
+            if (!casingSettled[i]) {
+                casingX[i] += casingVx[i] * dt;
+                casingY[i] += casingVy[i] * dt;
+                casingVz[i] += CASING_GRAVITY * dt;
+                casingZ[i] += casingVz[i] * dt;
+                casingAngle[i] += casingSpin[i] * dt;
+                if (casingZ[i] <= 0f) {
+                    casingZ[i] = 0f;
+                    if (Math.abs(casingVz[i]) > 35f) {
+                        casingVz[i] = -casingVz[i] * 0.42f;
+                        casingVx[i] *= 0.55f;
+                        casingVy[i] *= 0.55f;
+                        casingSpin[i] *= 0.50f;
+                    } else {
+                        casingVz[i] = 0f;
+                        casingVx[i] = 0f;
+                        casingVy[i] = 0f;
+                        casingSpin[i] = 0f;
+                        casingSettled[i] = true;
+                    }
+                }
+            }
+        }
+    }
+
+    public void triggerDamageScreenPulse(float intensity) {
+        float clamped = MathUtils.clamp(intensity, 0f, 1f);
+        if (clamped > damageFlash) {
+            damageFlash = clamped;
+        }
+        triggerChromaPulse(clamped * 0.85f, 0.22f);
+    }
+
+    public void triggerChromaPulse(float intensity, float duration) {
+        if (intensity <= 0f || duration <= 0f) return;
+        float currentStrength = getChromaStrength();
+        if (intensity >= currentStrength) {
+            chromaIntensity = MathUtils.clamp(intensity, 0f, 1f);
+            chromaDuration = duration;
+            chromaTimer = duration;
+        }
+    }
+
+    public float getDamageFlash() {
+        return damageFlash;
+    }
+
+    public float getChromaStrength() {
+        if (chromaTimer <= 0f || chromaDuration <= 0f) return 0f;
+        float t = MathUtils.clamp(chromaTimer / chromaDuration, 0f, 1f);
+        return chromaIntensity * t * t;
     }
 
     public void spawnBloodSplatter(float x, float y, float scale, boolean heavy) {
@@ -135,11 +293,11 @@ public class WorldEffectsLayer {
     public void spawnHitBloodSpray(float x, float y, float startZ, float impactAngleRad, int count, boolean crit) {
         int spawned = 0;
         while (spawned < count && dropletsSpawnedThisFrame < MAX_DROPLETS_PER_FRAME) {
-            float spread = crit ? 0.95f : 0.72f;
+            float spread = crit ? 0.68f : 0.52f;
             float angle = impactAngleRad + MathUtils.random(-spread, spread);
-            float speed = crit ? MathUtils.random(95f, 210f) : MathUtils.random(60f, 155f);
-            float vz = crit ? MathUtils.random(95f, 185f) : MathUtils.random(65f, 140f);
-            float size = crit ? MathUtils.random(3.2f, 5.4f) : MathUtils.random(2.4f, 4.2f);
+            float speed = crit ? MathUtils.random(130f, 265f) : MathUtils.random(95f, 210f);
+            float vz = crit ? MathUtils.random(24f, 62f) : MathUtils.random(16f, 46f);
+            float size = crit ? MathUtils.random(1.5f, 2.9f) : MathUtils.random(1.1f, 2.3f);
             addDroplet(x, y, startZ, MathUtils.cos(angle) * speed, MathUtils.sin(angle) * speed, vz, size, crit);
             spawned++;
         }
@@ -158,9 +316,9 @@ public class WorldEffectsLayer {
         int spawned = 0;
         while (spawned < dropletCount && dropletsSpawnedThisFrame < MAX_DROPLETS_PER_FRAME) {
             float angle = MathUtils.random(MathUtils.PI2);
-            float speed = MathUtils.random(55f, 175f) * (0.75f + 0.25f * sizeRatio);
-            float vz = MathUtils.random(95f, 220f);
-            float size = MathUtils.random(2.8f, 5.6f) * (0.85f + 0.2f * sizeRatio);
+            float speed = MathUtils.random(85f, 225f) * (0.75f + 0.25f * sizeRatio);
+            float vz = MathUtils.random(50f, 135f);
+            float size = MathUtils.random(1.6f, 3.4f) * (0.85f + 0.2f * sizeRatio);
             addDroplet(x, y, entitySize * 0.35f,
                 MathUtils.cos(angle) * speed, MathUtils.sin(angle) * speed, vz, size, false);
             spawned++;
@@ -336,6 +494,167 @@ public class WorldEffectsLayer {
         }
     }
 
+    public void spawnHeatWisp(float x, float y, float z) {
+        int idx = smokeCursor;
+        smokeCursor = (smokeCursor + 1) % MAX_SMOKE;
+        smokeX[idx] = x + MathUtils.random(-2.5f, 2.5f);
+        smokeY[idx] = y + MathUtils.random(-2.5f, 2.5f);
+        smokeZ[idx] = z;
+        smokeVx[idx] = MathUtils.random(-12f, 12f);
+        smokeVy[idx] = MathUtils.random(-10f, 10f);
+        smokeVz[idx] = MathUtils.random(24f, 44f);
+        smokeSize[idx] = MathUtils.random(3.5f, 5.5f);
+        smokeEndSize[idx] = MathUtils.random(11f, 17f);
+        smokeAge[idx] = 0f;
+        smokeMaxAge[idx] = MathUtils.random(0.28f, 0.44f);
+        smokeR[idx] = 0.90f;
+        smokeG[idx] = 0.85f;
+        smokeB[idx] = 0.80f;
+        smokeA[idx] = 0.30f;
+        smokeHeavy[idx] = false;
+    }
+
+    public void spawnMuzzleSparks(float x, float y, float z, float aimDeg, WeaponVisualType type) {
+        int count = switch (type) {
+            case SHOTGUN -> 6;
+            case SIEGE -> 7;
+            case RAILGUN -> 5;
+            case MINIGUN -> 2;
+            default -> 3;
+        };
+        float spreadRad = switch (type) {
+            case SHOTGUN -> 0.65f;
+            case SIEGE -> 0.72f;
+            case RAILGUN -> 0.48f;
+            default -> 0.42f;
+        };
+        float baseRad = aimDeg * MathUtils.degreesToRadians;
+        for (int i = 0; i < count; i++) {
+            float angle = baseRad + MathUtils.random(-spreadRad, spreadRad);
+            float speed = MathUtils.random(190f, 420f);
+            float vz = MathUtils.random(-15f, 45f);
+            float maxAge = MathUtils.random(0.07f, 0.16f);
+            float r, g, b;
+            if (type == WeaponVisualType.RAILGUN) {
+                r = 0.45f; g = 0.95f; b = 1.0f;
+            } else if (type == WeaponVisualType.SIEGE) {
+                r = 1.0f; g = MathUtils.random(0.48f, 0.78f); b = 0.18f;
+            } else {
+                r = 1.0f; g = MathUtils.random(0.70f, 0.94f); b = MathUtils.random(0.24f, 0.55f);
+            }
+            addSpark(x, y, z, MathUtils.cos(angle) * speed, MathUtils.sin(angle) * speed, vz,
+                MathUtils.random(7f, 15f), MathUtils.random(1.2f, 2.1f), maxAge, r, g, b, false);
+        }
+    }
+
+    public void spawnImpactBurst(float x, float y, float z, float impactRad,
+                                 float r, float g, float b, boolean crit) {
+        // Central crisp 4-point impact flash star
+        float starSize = crit ? MathUtils.random(16f, 22f) : MathUtils.random(9f, 13f);
+        float starLife = crit ? 0.095f : 0.068f;
+        addSpark(x, y, z, 0f, 0f, 0f, starSize, crit ? 2.6f : 1.9f, starLife, r, g, b, true);
+
+        int count = crit ? 6 : 3;
+        for (int i = 0; i < count; i++) {
+            float angle = impactRad + MathUtils.random(-1.15f, 1.15f);
+            float speed = crit ? MathUtils.random(150f, 340f) : MathUtils.random(110f, 240f);
+            float vz = MathUtils.random(15f, 80f);
+            float len = crit ? MathUtils.random(9f, 17f) : MathUtils.random(6f, 11f);
+            addSpark(x, y, z, MathUtils.cos(angle) * speed, MathUtils.sin(angle) * speed, vz,
+                len, crit ? 2.0f : 1.4f, MathUtils.random(0.08f, 0.17f), r, g, b, false);
+        }
+    }
+
+    private void addSpark(float x, float y, float z, float vx, float vy, float vz,
+                          float len, float width, float maxAge,
+                          float r, float g, float b, boolean isStar) {
+        int idx = sparkCursor;
+        sparkCursor = (sparkCursor + 1) % MAX_SPARKS;
+        sparkX[idx] = x;
+        sparkY[idx] = y;
+        sparkZ[idx] = z;
+        sparkVx[idx] = vx;
+        sparkVy[idx] = vy;
+        sparkVz[idx] = vz;
+        sparkLen[idx] = len;
+        sparkWidth[idx] = width;
+        sparkAge[idx] = 0f;
+        sparkMaxAge[idx] = maxAge;
+        sparkR[idx] = r;
+        sparkG[idx] = g;
+        sparkB[idx] = b;
+        sparkStar[idx] = isStar;
+    }
+
+    public void spawnGroundLight(float x, float y, float radius,
+                                 float r, float g, float b, float alpha, float duration) {
+        if (duration <= 0f || radius <= 0f) return;
+        int idx = lightCursor;
+        lightCursor = (lightCursor + 1) % MAX_LIGHTS;
+        lightX[idx] = x;
+        lightY[idx] = y;
+        lightRadius[idx] = radius;
+        lightAge[idx] = 0f;
+        lightMaxAge[idx] = duration;
+        lightR[idx] = r;
+        lightG[idx] = g;
+        lightB[idx] = b;
+        lightA[idx] = alpha;
+    }
+
+    public void spawnShellCasing(float x, float y, float z, float aimDeg, WeaponVisualType type) {
+        if (type == WeaponVisualType.RAILGUN) {
+            // Railgun vents sideways cyan electric sparks instead of a brass casing
+            float sideRad = (aimDeg - 90f) * MathUtils.degreesToRadians;
+            for (int i = 0; i < 3; i++) {
+                float a = sideRad + (i == 0 ? 0f : MathUtils.PI) + MathUtils.random(-0.45f, 0.45f);
+                float sp = MathUtils.random(120f, 220f);
+                addSpark(x, y, z, MathUtils.cos(a) * sp, MathUtils.sin(a) * sp, MathUtils.random(10f, 40f),
+                    MathUtils.random(6f, 11f), 1.4f, MathUtils.random(0.08f, 0.14f), 0.35f, 0.94f, 1.0f, false);
+            }
+            return;
+        }
+
+        int idx = casingCursor;
+        casingCursor = (casingCursor + 1) % MAX_CASINGS;
+
+        float ejectDeg = aimDeg - 90f + MathUtils.random(-24f, 24f);
+        float ejectRad = ejectDeg * MathUtils.degreesToRadians;
+        float speed = MathUtils.random(45f, 105f);
+
+        casingX[idx] = x;
+        casingY[idx] = y;
+        casingZ[idx] = z;
+        casingVx[idx] = MathUtils.cos(ejectRad) * speed;
+        casingVy[idx] = MathUtils.sin(ejectRad) * speed;
+        casingVz[idx] = MathUtils.random(70f, 135f);
+        casingAngle[idx] = MathUtils.random(360f);
+        casingSpin[idx] = MathUtils.random(-650f, 650f);
+        casingAge[idx] = 0f;
+        casingMaxAge[idx] = MathUtils.random(2.2f, 3.2f);
+        casingSettled[idx] = false;
+
+        if (type == WeaponVisualType.SHOTGUN) {
+            casingLen[idx] = 4.2f;
+            casingW[idx] = 2.0f;
+            casingR[idx] = 0.86f;
+            casingG[idx] = 0.22f;
+            casingB[idx] = 0.18f;
+        } else if (type == WeaponVisualType.SIEGE) {
+            casingLen[idx] = 5.4f;
+            casingW[idx] = 2.4f;
+            casingR[idx] = 0.96f;
+            casingG[idx] = 0.72f;
+            casingB[idx] = 0.28f;
+        } else {
+            casingLen[idx] = 3.2f;
+            casingW[idx] = 1.4f;
+            casingR[idx] = 0.95f;
+            casingG[idx] = 0.78f;
+            casingB[idx] = 0.34f;
+        }
+    }
+
     /** Renders flat ground decals. Call during Pass 1 with {@code groundMatrix}. */
     public void renderFloorDecals(SpriteBatch batch, SpriteBank bank) {
         for (int i = 0; i < MAX_DECALS; i++) {
@@ -402,11 +721,121 @@ public class WorldEffectsLayer {
             float screenVy = dropVy[i] * IsoProjection.Y_SCALE + dropVz[i];
             float angle = MathUtils.atan2(screenVy, dropVx[i]);
             float speed = (float) Math.sqrt(dropVx[i] * dropVx[i] + screenVy * screenVy);
-            float stretch = MathUtils.clamp(1f + speed * 0.0045f, 1f, 2.2f);
-            float r = dropSize[i] * 0.55f;
+            float stretch = MathUtils.clamp(1f + speed * 0.0022f, 1f, 1.55f);
+            float r = dropSize[i] * 0.50f;
 
-            shapeDrawer.setColor(dropR[i], dropG[i], dropB[i], 0.96f);
-            shapeDrawer.filledEllipse(dx, dy, r * stretch, r * 0.85f, angle);
+            shapeDrawer.setColor(dropR[i], dropG[i], dropB[i], 0.94f);
+            shapeDrawer.filledEllipse(dx, dy, r * stretch, r * 0.68f, angle);
+        }
+        shapeDrawer.setColor(Color.WHITE);
+    }
+
+    /** Renders additive ground light spills. Call on groundMatrix with additive blending active. */
+    public void renderGroundLights(SpriteBatch batch, SpriteBank bank, boolean emissivePass) {
+        Texture soft = bank.softCircle;
+        float mult = emissivePass ? 0.85f : 0.62f;
+        for (int i = 0; i < MAX_LIGHTS; i++) {
+            float maxAge = lightMaxAge[i];
+            if (maxAge <= 0f) continue;
+            float t = MathUtils.clamp(lightAge[i] / maxAge, 0f, 1f);
+            float inv = 1f - t;
+            float alpha = lightA[i] * inv * inv * mult;
+            if (alpha <= 0.008f) continue;
+            float d = lightRadius[i] * 2f * (0.85f + 0.25f * t);
+            float half = d * 0.5f;
+            batch.setColor(lightR[i], lightG[i], lightB[i], alpha);
+            batch.draw(soft, lightX[i] - half, lightY[i] - half, d, d);
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    /** Renders settled shell casings on the ground plane. Call during Pass 1a with groundMatrix. */
+    public void renderSettledCasings(ShapeDrawer shapeDrawer) {
+        for (int i = 0; i < MAX_CASINGS; i++) {
+            if (!casingSettled[i]) continue;
+            float maxAge = casingMaxAge[i];
+            if (maxAge <= 0f) continue;
+            float remaining = maxAge - casingAge[i];
+            float alpha = remaining < CASING_FADE_DURATION
+                ? MathUtils.clamp(remaining / CASING_FADE_DURATION, 0f, 1f) * 0.92f
+                : 0.92f;
+            if (alpha <= 0.01f) continue;
+
+            float rad = casingAngle[i] * MathUtils.degreesToRadians;
+            float cos = MathUtils.cos(rad);
+            float sin = MathUtils.sin(rad);
+            float halfL = casingLen[i] * 0.5f;
+            shapeDrawer.setColor(casingR[i] * 0.78f, casingG[i] * 0.78f, casingB[i] * 0.78f, alpha);
+            shapeDrawer.line(
+                casingX[i] - cos * halfL, casingY[i] - sin * halfL,
+                casingX[i] + cos * halfL, casingY[i] + sin * halfL,
+                casingW[i], false);
+        }
+        shapeDrawer.setColor(Color.WHITE);
+    }
+
+    /** Renders airborne spinning shell casings. Call during Pass 4 with camera.combined. */
+    public void renderAirborneCasings(ShapeDrawer shapeDrawer) {
+        for (int i = 0; i < MAX_CASINGS; i++) {
+            if (casingSettled[i]) continue;
+            if (casingMaxAge[i] <= 0f) continue;
+            float cx = casingX[i];
+            float cy = IsoProjection.worldToDisplayY(casingY[i]) + casingZ[i];
+            float rad = casingAngle[i] * MathUtils.degreesToRadians;
+            float cos = MathUtils.cos(rad);
+            float sin = MathUtils.sin(rad);
+            float halfL = casingLen[i] * 0.5f;
+            shapeDrawer.setColor(casingR[i], casingG[i], casingB[i], 0.98f);
+            shapeDrawer.line(cx - cos * halfL, cy - sin * halfL, cx + cos * halfL, cy + sin * halfL,
+                casingW[i], false);
+        }
+        shapeDrawer.setColor(Color.WHITE);
+    }
+
+    /** Renders additive glowing sparks and 4-point impact stars. Call with additive blending active. */
+    public void renderSparks(ShapeDrawer shapeDrawer, boolean emissivePass) {
+        float boost = emissivePass ? 1.0f : 0.95f;
+        for (int i = 0; i < MAX_SPARKS; i++) {
+            float maxAge = sparkMaxAge[i];
+            if (maxAge <= 0f) continue;
+            float t = MathUtils.clamp(sparkAge[i] / maxAge, 0f, 1f);
+            float inv = 1f - t;
+            float alpha = inv * inv * boost;
+            if (alpha <= 0.01f) continue;
+
+            float sx = sparkX[i];
+            float sy = IsoProjection.worldToDisplayY(sparkY[i]) + sparkZ[i];
+
+            if (sparkStar[i]) {
+                float arm = sparkLen[i] * (0.45f + 0.65f * t);
+                float w = sparkWidth[i] * (0.4f + 0.6f * inv);
+                tmpC1.set(1f, 1f, 0.96f, alpha);
+                tmpC2.set(sparkR[i], sparkG[i], sparkB[i], 0f);
+                shapeDrawer.line(sx - arm, sy, sx, sy, w, false, tmpC2, tmpC1);
+                shapeDrawer.line(sx, sy, sx + arm, sy, w, false, tmpC1, tmpC2);
+                shapeDrawer.line(sx, sy - arm, sx, sy, w, false, tmpC2, tmpC1);
+                shapeDrawer.line(sx, sy, sx, sy + arm, w, false, tmpC1, tmpC2);
+                float diag = arm * 0.55f;
+                shapeDrawer.line(sx - diag, sy - diag, sx, sy, w * 0.7f, false, tmpC2, tmpC1);
+                shapeDrawer.line(sx, sy, sx + diag, sy + diag, w * 0.7f, false, tmpC1, tmpC2);
+                shapeDrawer.line(sx - diag, sy + diag, sx, sy, w * 0.7f, false, tmpC2, tmpC1);
+                shapeDrawer.line(sx, sy, sx + diag, sy - diag, w * 0.7f, false, tmpC1, tmpC2);
+            } else {
+                float screenVy = sparkVy[i] * IsoProjection.Y_SCALE + sparkVz[i];
+                float speed = (float) Math.sqrt(sparkVx[i] * sparkVx[i] + screenVy * screenVy);
+                if (speed < 1f) continue;
+                float dirX = sparkVx[i] / speed;
+                float dirY = screenVy / speed;
+                float len = sparkLen[i] * (0.35f + 0.65f * inv);
+                tmpC1.set(sparkR[i], sparkG[i], sparkB[i], 0f);
+                tmpC2.set(
+                    MathUtils.lerp(sparkR[i], 1f, 0.45f),
+                    MathUtils.lerp(sparkG[i], 1f, 0.45f),
+                    MathUtils.lerp(sparkB[i], 1f, 0.45f),
+                    alpha);
+                shapeDrawer.line(sx - dirX * len, sy - dirY * len, sx, sy,
+                    sparkWidth[i] * (0.4f + 0.6f * inv), false, tmpC1, tmpC2);
+            }
         }
         shapeDrawer.setColor(Color.WHITE);
     }

@@ -12,6 +12,7 @@ public class DeathEventComponent implements Component, Pool.Poolable {
 
     public float x;
     public float y;
+    public int procDepth;
 
     @Override
     public void reset() {
@@ -20,5 +21,6 @@ public class DeathEventComponent implements Component, Pool.Poolable {
         sourceType = null;
         x = 0f;
         y = 0f;
+        procDepth = 0;
     }
 }

@@ -158,6 +158,7 @@ Thumbs.db
 ## Generated reports & raw 3D models:
 *.csv
 *.glb
+/raw_models/
 
 ## Special cases:
 

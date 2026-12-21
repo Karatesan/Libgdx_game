@@ -1,0 +1,18 @@
+{
+  "maxHp": 32,
+  "moveSpeed": 75,
+  "hitboxRadius": 16,
+  "visualSize": 32,
+  "contactDamage": 12,
+  "xpDrop": 10,
+  "color": "8E3B46FF",
+  "maxScreenRatio": 0.14,
+  "preferredRangeMin": 260,
+  "preferredRangeMax": 340,
+  "windupDuration": 0.55,
+  "fireCooldown": 2.8,
+  "projectileSpeed": 320,
+  "projectileDamage": 14,
+  "projectileRadius": 7,
+  "projectileRange": 520
+}

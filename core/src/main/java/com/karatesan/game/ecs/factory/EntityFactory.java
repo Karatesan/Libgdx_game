@@ -17,6 +17,7 @@ import com.karatesan.game.data.registry.BlueprintRegistry;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.ContactDamageComponent;
 import com.karatesan.game.ecs.components.combat.DamagePayloadComponent;
+import com.karatesan.game.ecs.components.combat.DelayedBoilerBlastComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.projectile.*;
@@ -179,6 +180,10 @@ public class EntityFactory {
         return player;
     }
 
+    public EnemyBlueprint getEnemyBlueprint(EnemyType type) {
+        return blueprints.getEnemy(type);
+    }
+
     public Entity createEnemy(float x, float y, EnemyType type, float currentHpScale, float currentDamageScale) {
         Entity enemy = engine.createEntity();
 
@@ -211,8 +216,17 @@ public class EntityFactory {
         enemyComp.type = type;
         enemyComp.entityId = nextEnemyId++;
         if (nextEnemyId <= 0) nextEnemyId = 1;
-        if (type != EnemyType.TANK && MathUtils.randomBoolean(0.30f)) {
+        if ((type == EnemyType.STANDARD || type == EnemyType.SWARMER) && MathUtils.randomBoolean(0.30f)) {
             enemyComp.leadFactor = MathUtils.random(0.4f, 0.8f);
+        }
+
+        enemyComp.damageScale = currentDamageScale;
+        enemyComp.baseContactDamage = eb.contactDamage * currentDamageScale;
+        enemyComp.dashContactDamage = eb.chargeDamage * currentDamageScale;
+        if (type == EnemyType.GUNNER) {
+            enemyComp.actionCooldown = MathUtils.random(0.4f, 1.4f);
+        } else if (type == EnemyType.CHARGER) {
+            enemyComp.actionCooldown = MathUtils.random(0.5f, 1.3f);
         }
 
         health.maxHp = eb.maxHp * currentHpScale;
@@ -224,7 +238,7 @@ public class EntityFactory {
         visual.id = VisualId.ENEMY;
         visual.tint = eb.parsedColor;
         xpDrop.xpValue = (int) eb.xpDrop;
-        contactDamage.damage = eb.contactDamage * currentDamageScale;
+        contactDamage.damage = enemyComp.baseContactDamage;
 
         enemy.add(transform).add(velocity).add(health).add(movement).add(hitbox).add(visual).add(enemyComp).add(
             contactDamage).add(xpDrop).add(defense);
@@ -247,6 +261,67 @@ public class EntityFactory {
         life.maxTime = lifetime;
         enemy.add(life);
         return enemy;
+    }
+
+    public Entity createEnemyProjectile(float x, float y, float dirX, float dirY, float speed, float damage,
+                                        float radius, float range, EnemyType sourceType, Entity sourceEnemy) {
+        Entity proj = engine.createEntity();
+
+        TransformComponent transform = engine.createComponent(TransformComponent.class);
+        transform.x = x;
+        transform.y = y;
+        transform.prevX = x;
+        transform.prevY = y;
+        transform.size = radius * 2f;
+        transform.rotation = MathUtils.atan2(dirY, dirX) * MathUtils.radiansToDegrees;
+
+        VelocityComponent velocity = engine.createComponent(VelocityComponent.class);
+        velocity.x = dirX * speed;
+        velocity.y = dirY * speed;
+
+        HitboxComponent hitbox = engine.createComponent(HitboxComponent.class);
+        hitbox.radius = radius;
+
+        VisualComponent visual = engine.createComponent(VisualComponent.class);
+        visual.id = VisualId.ENEMY_BULLET_SLAG;
+        visual.tint = Color.ORANGE;
+
+        EnemyProjectileComponent ep = engine.createComponent(EnemyProjectileComponent.class);
+        ep.damage = damage;
+        ep.remainingRange = range;
+        ep.sourceEnemyType = sourceType;
+        ep.sourceEnemy = sourceEnemy;
+
+        proj.add(transform).add(velocity).add(hitbox).add(visual).add(ep);
+        engine.addEntity(proj);
+        return proj;
+    }
+
+    public Entity createDelayedBoilerBlast(float x, float y, float delay, float blastRadius, float playerDamage,
+                                           float enemyDamage, int chainDepth, int excludedEnemyId,
+                                           Entity creditAttacker) {
+        Entity blast = engine.createEntity();
+
+        TransformComponent transform = engine.createComponent(TransformComponent.class);
+        transform.x = x;
+        transform.y = y;
+        transform.prevX = x;
+        transform.prevY = y;
+        transform.size = blastRadius * 2f;
+
+        DelayedBoilerBlastComponent db = engine.createComponent(DelayedBoilerBlastComponent.class);
+        db.delayTimer = Math.max(0f, delay);
+        db.maxDelay = Math.max(0f, delay);
+        db.blastRadius = blastRadius;
+        db.playerDamage = playerDamage;
+        db.enemyDamage = enemyDamage;
+        db.chainDepth = chainDepth;
+        db.excludedEnemyId = excludedEnemyId;
+        db.creditAttacker = creditAttacker;
+
+        blast.add(transform).add(db);
+        engine.addEntity(blast);
+        return blast;
     }
 
     // --- WEAPON CONFIGURATORS ---
@@ -305,6 +380,15 @@ public class EntityFactory {
                              float angle, float leadDistance, OverchargeComponent overcharge,
                              PainEngineComponent painEngine, float kineticCharge,
                              float muzzleX, float muzzleY, float muzzleZ) {
+        createBullet(owner, playerTransform, weapon, projectileTemplate, stats, angle, leadDistance,
+            overcharge, painEngine, kineticCharge, muzzleX, muzzleY, muzzleZ, 0);
+    }
+
+    public void createBullet(Entity owner, TransformComponent playerTransform, WeaponComponent weapon,
+                             ProjectileTemplateComponent projectileTemplate, OffensiveStatsComponent stats,
+                             float angle, float leadDistance, OverchargeComponent overcharge,
+                             PainEngineComponent painEngine, float kineticCharge,
+                             float muzzleX, float muzzleY, float muzzleZ, int visualSeed) {
 
         Entity bullet = engine.createEntity();
 
@@ -336,6 +420,7 @@ public class EntityFactory {
         bulletTag.spawnSweepPending = true;
         bulletTag.spawnVisualZ = muzzleZ;
         bulletTag.visualZAge = 0f;
+        bulletTag.visualSeed = visualSeed;
 
         DamagePayloadComponent payload = engine.createComponent(DamagePayloadComponent.class);
         payload.owner = owner;

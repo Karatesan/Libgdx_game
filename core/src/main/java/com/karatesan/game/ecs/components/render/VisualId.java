@@ -8,6 +8,8 @@ public enum VisualId {
     PLAYER,
     ENEMY,
     BULLET_BASIC,
+    BULLET_SHOTGUN,
+    BULLET_MINIGUN,
     BULLET_RAILGUN,
     BULLET_SOUL_DART,
     BULLET_CANNON,
@@ -15,5 +17,6 @@ public enum VisualId {
     XP_CRYSTAL,
     EXPLOSION,
     BULLET_TRAIL,
-    ANOMALY_ZONE
+    ANOMALY_ZONE,
+    ENEMY_BULLET_SLAG
 }

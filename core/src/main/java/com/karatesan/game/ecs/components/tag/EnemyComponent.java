@@ -1,10 +1,18 @@
 package com.karatesan.game.ecs.components.tag;
 
 import com.badlogic.ashley.core.Component;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Pool;
 import com.karatesan.game.ecs.factory.EnemyType;
 
 public class EnemyComponent implements Component, Pool.Poolable {
+
+    public enum EnemyBehaviorState {
+        CHASE,
+        WINDUP,
+        ACTION,
+        RECOVERY
+    }
 
     public EnemyType type = EnemyType.STANDARD;
     public int entityId;
@@ -29,6 +37,18 @@ public class EnemyComponent implements Component, Pool.Poolable {
     public float vulnerabilityTimer = 0f;
     public float quantumMarkTimer = 0f;
 
+    // Archetype behavior state machine (Boiler, Gunner, Charger)
+    public EnemyBehaviorState behaviorState = EnemyBehaviorState.CHASE;
+    public float stateTimer = 0f;
+    public float stateDuration = 0f;
+    public float actionCooldown = 0f;
+    public float aimDirX = 0f;
+    public float aimDirY = 0f;
+    public float baseContactDamage = 0f;
+    public float dashContactDamage = 0f;
+    public float damageScale = 1f;
+    public boolean detonationQueued = false;
+
     public boolean isChilled() {
         return chillTimer > 0f;
     }
@@ -47,6 +67,22 @@ public class EnemyComponent implements Component, Pool.Poolable {
 
     public boolean isQuantumMarked() {
         return quantumMarkTimer > 0f;
+    }
+
+    public boolean isChargerDashing() {
+        return type == EnemyType.CHARGER && behaviorState == EnemyBehaviorState.ACTION;
+    }
+
+    public boolean isTelegraphing() {
+        return behaviorState == EnemyBehaviorState.WINDUP;
+    }
+
+    public boolean isRecovering() {
+        return behaviorState == EnemyBehaviorState.RECOVERY;
+    }
+
+    public float getTelegraphProgress() {
+        return stateDuration > 0f ? MathUtils.clamp(stateTimer / stateDuration, 0f, 1f) : 0f;
     }
 
     @Override
@@ -73,5 +109,15 @@ public class EnemyComponent implements Component, Pool.Poolable {
         vulnerabilityBonus = 0f;
         vulnerabilityTimer = 0f;
         quantumMarkTimer = 0f;
+        behaviorState = EnemyBehaviorState.CHASE;
+        stateTimer = 0f;
+        stateDuration = 0f;
+        actionCooldown = 0f;
+        aimDirX = 0f;
+        aimDirY = 0f;
+        baseContactDamage = 0f;
+        dashContactDamage = 0f;
+        damageScale = 1f;
+        detonationQueued = false;
     }
 }

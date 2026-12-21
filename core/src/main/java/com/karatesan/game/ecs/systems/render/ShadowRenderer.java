@@ -90,7 +90,17 @@ public final class ShadowRenderer {
         switch (type) {
             case SWARMER -> { walkFreq = 14f; hopHeight = 2.0f; }
             case TANK -> { walkFreq = 6.0f; hopHeight = 1.2f; }
+            case BOILER -> { walkFreq = 11.5f; hopHeight = 1.9f; }
+            case GUNNER -> { walkFreq = 8.0f; hopHeight = 1.3f; }
+            case CHARGER -> {
+                boolean dashing = enemy != null && enemy.isChargerDashing();
+                walkFreq = dashing ? 18f : 7.5f;
+                hopHeight = dashing ? 0.6f : 1.5f;
+            }
             default -> { walkFreq = 9.5f; hopHeight = 1.6f; }
+        }
+        if (enemy != null && (enemy.isTelegraphing() || enemy.isRecovering())) {
+            hopHeight = 0f;
         }
 
         float moveFactor = PlayerPoseResolver.computeMoveFactor(entity);
@@ -261,6 +271,9 @@ public final class ShadowRenderer {
                     switch (type) {
                         case SWARMER -> { cw = 22f; ch = 16f; }
                         case TANK -> { cw = 62f; ch = 46f; }
+                        case BOILER -> { cw = 32f; ch = 24f; }
+                        case GUNNER -> { cw = 29f; ch = 22f; }
+                        case CHARGER -> { cw = 42f; ch = 31f; }
                         default -> { cw = 28f; ch = 21f; }
                     }
                     drawContactShadow(transform.x, transform.y, cw, ch, 0f);

@@ -11,6 +11,7 @@ import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
+import com.karatesan.game.ecs.factory.EnemyType;
 import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
@@ -22,6 +23,7 @@ public class EnemySeparationSystem extends EntitySystem implements PausableSyste
     private final IntArray neighborCandidates = new IntArray(32);
     private float[] sepX = new float[64];
     private float[] sepY = new float[64];
+    private boolean[] shovedByCharger = new boolean[64];
 
     public EnemySeparationSystem(GameConfig config, EnemySpatialGrid grid) {
         this.config = config;
@@ -53,6 +55,7 @@ public class EnemySeparationSystem extends EntitySystem implements PausableSyste
         for (int i = 0; i < count; i++) {
             sepX[i] = 0f;
             sepY[i] = 0f;
+            shovedByCharger[i] = false;
         }
 
         float[] posX = grid.posX;
@@ -63,6 +66,9 @@ public class EnemySeparationSystem extends EntitySystem implements PausableSyste
             float x1 = posX[i];
             float y1 = posY[i];
             float r1 = radii[i];
+            EnemyComponent ecI = Mappers.enemy.get(grid.entities[i]);
+            boolean dashI = ecI != null && ecI.isChargerDashing();
+            float dampI = (ecI != null && (ecI.isTelegraphing() || ecI.isRecovering())) ? 0.15f : 1f;
 
             grid.queryNeighborsGreater(i, neighborCandidates);
             for (int k = 0; k < neighborCandidates.size; k++) {
@@ -95,26 +101,62 @@ public class EnemySeparationSystem extends EntitySystem implements PausableSyste
 
                 // Normalized overlap in (0, 1] so push scales with separationForce (px/s)
                 float overlapRatio = (combinedRadii - distance) / combinedRadii;
+                EnemyComponent ecJ = Mappers.enemy.get(grid.entities[j]);
+                boolean dashJ = ecJ != null && ecJ.isChargerDashing();
+
+                // Asymmetric Bulldozer Plow: dashing Charger stays locked on its lane and parts smaller crowds
+                if (dashI && !dashJ) {
+                    if (ecJ != null && ecJ.type != EnemyType.TANK) {
+                        float perpX = -ecI.aimDirY;
+                        float perpY = ecI.aimDirX;
+                        float cross = ecI.aimDirX * (-dy) - ecI.aimDirY * (-dx);
+                        float side = cross >= 0f ? 1f : -1f;
+                        float shove = overlapRatio * separationForce * 2.2f;
+                        sepX[j] += perpX * side * shove;
+                        sepY[j] += perpY * side * shove;
+                        shovedByCharger[j] = true;
+                    }
+                    continue;
+                }
+                if (dashJ && !dashI) {
+                    if (ecI != null && ecI.type != EnemyType.TANK) {
+                        float perpX = -ecJ.aimDirY;
+                        float perpY = ecJ.aimDirX;
+                        float cross = ecJ.aimDirX * dy - ecJ.aimDirY * dx;
+                        float side = cross >= 0f ? 1f : -1f;
+                        float shove = overlapRatio * separationForce * 2.2f;
+                        sepX[i] += perpX * side * shove;
+                        sepY[i] += perpY * side * shove;
+                        shovedByCharger[i] = true;
+                    }
+                    continue;
+                }
+
+                float dampJ = (ecJ != null && (ecJ.isTelegraphing() || ecJ.isRecovering())) ? 0.15f : 1f;
                 float pushX = nx * overlapRatio * separationForce;
                 float pushY = ny * overlapRatio * separationForce;
 
-                sepX[i] += pushX;
-                sepY[i] += pushY;
-                sepX[j] -= pushX;
-                sepY[j] -= pushY;
+                sepX[i] += pushX * dampI;
+                sepY[i] += pushY * dampI;
+                sepX[j] -= pushX * dampJ;
+                sepY[j] -= pushY * dampJ;
             }
         }
 
         float maxSepSq = separationForce * separationForce;
+        float maxShove = separationForce * 1.8f;
+        float maxShoveSq = maxShove * maxShove;
         for (int i = 0; i < count; i++) {
             float sx = sepX[i];
             float sy = sepY[i];
             float magSq = sx * sx + sy * sy;
             if (magSq <= 0f) continue;
 
+            float cap = shovedByCharger[i] ? maxShove : separationForce;
+            float capSq = shovedByCharger[i] ? maxShoveSq : maxSepSq;
             // Cap accumulated separation velocity so dense clusters don't explode outward
-            if (magSq > maxSepSq) {
-                float scale = separationForce / (float) Math.sqrt(magSq);
+            if (magSq > capSq) {
+                float scale = cap / (float) Math.sqrt(magSq);
                 sx *= scale;
                 sy *= scale;
             }
@@ -130,5 +172,6 @@ public class EnemySeparationSystem extends EntitySystem implements PausableSyste
         int newCapacity = Math.max(count, sepX.length * 2);
         sepX = new float[newCapacity];
         sepY = new float[newCapacity];
+        shovedByCharger = new boolean[newCapacity];
     }
 }

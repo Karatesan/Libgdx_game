@@ -7,16 +7,20 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.combat.DelayedBoilerBlastComponent;
+import com.karatesan.game.ecs.components.combat.projectile.EnemyProjectileComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
 import com.karatesan.game.ecs.components.economy.PullableComponent;
 import com.karatesan.game.ecs.components.economy.XpComponent;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
+import com.karatesan.game.ecs.components.physics.HitboxComponent;
 import com.karatesan.game.ecs.components.physics.InputComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponComponent;
+import com.karatesan.game.ecs.factory.EnemyType;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 /**
@@ -59,6 +63,8 @@ public class BotInputSystem extends EntitySystem implements PausableSystem {
 
     private ImmutableArray<Entity> enemies;
     private ImmutableArray<Entity> xpOrbs;
+    private ImmutableArray<Entity> enemyProjectiles;
+    private ImmutableArray<Entity> delayedBlasts;
 
     public BotInputSystem(GameContext context) {
         this(context, DEFAULT_ENEMY_REPULSION_RADIUS, DEFAULT_ENEMY_REPULSION_WEIGHT,
@@ -84,6 +90,14 @@ public class BotInputSystem extends EntitySystem implements PausableSystem {
                 .get());
         xpOrbs = engine.getEntitiesFor(
             Family.all(XpComponent.class, TransformComponent.class)
+                .exclude(PendingRemovalComponent.class)
+                .get());
+        enemyProjectiles = engine.getEntitiesFor(
+            Family.all(EnemyProjectileComponent.class, TransformComponent.class, VelocityComponent.class)
+                .exclude(PendingRemovalComponent.class)
+                .get());
+        delayedBlasts = engine.getEntitiesFor(
+            Family.all(DelayedBoilerBlastComponent.class, TransformComponent.class)
                 .exclude(PendingRemovalComponent.class)
                 .get());
     }
@@ -210,11 +224,97 @@ public class BotInputSystem extends EntitySystem implements PausableSystem {
                         threatMult = switch (ec.type) {
                             case SWARMER -> 1.25f;
                             case TANK -> 0.8f;
+                            case BOILER -> 1.35f;
+                            case GUNNER -> 0.90f;
+                            case CHARGER -> 1.15f;
                             case STANDARD -> 1.0f;
                         };
                     }
                     repelX += (dx * invDist) * weight * threatMult;
                     repelY += (dy * invDist) * weight * threatMult;
+                }
+            }
+
+            // Extra tactical threat avoidance for Boilers fusing and Chargers telegraphing/dashing
+            EnemyComponent ecThreat = Mappers.enemy.get(enemy);
+            if (ecThreat != null) {
+                if (ecThreat.type == EnemyType.BOILER && ecThreat.isTelegraphing()) {
+                    float safeR = 130f;
+                    if (distSq < safeR * safeR) {
+                        float dist = (float) Math.sqrt(Math.max(distSq, MIN_DIST_SQ));
+                        float f = (1f - dist / safeR) * 3.8f;
+                        repelX += (dx / dist) * f;
+                        repelY += (dy / dist) * f;
+                    }
+                } else if (ecThreat.type == EnemyType.CHARGER
+                    && (ecThreat.isTelegraphing() || ecThreat.isChargerDashing())) {
+                    float toPx = px - et.x;
+                    float toPy = py - et.y;
+                    float along = toPx * ecThreat.aimDirX + toPy * ecThreat.aimDirY;
+                    if (along > -20f && along < 265f) {
+                        float perpX = -ecThreat.aimDirY;
+                        float perpY = ecThreat.aimDirX;
+                        float lat = toPx * perpX + toPy * perpY;
+                        float absLat = Math.abs(lat);
+                        if (absLat < 58f) {
+                            float side = lat >= 0f ? 1f : -1f;
+                            float f = (1f - absLat / 58f) * 4.5f;
+                            repelX += perpX * side * f;
+                            repelY += perpY * side * f;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Dodge incoming Gunner slag orbs
+        if (enemyProjectiles != null && enemyProjectiles.size() > 0) {
+            HitboxComponent pBox = Mappers.hitbox.get(player);
+            float pRad = pBox != null ? pBox.radius : 12f;
+            for (int i = 0, n = enemyProjectiles.size(); i < n; i++) {
+                Entity proj = enemyProjectiles.get(i);
+                TransformComponent pt = Mappers.transform.get(proj);
+                VelocityComponent pv = Mappers.velocity.get(proj);
+                HitboxComponent pb = Mappers.hitbox.get(proj);
+                float spdSq = pv.x * pv.x + pv.y * pv.y;
+                if (spdSq < 1f) continue;
+                float spd = (float) Math.sqrt(spdSq);
+                float vx = pv.x / spd;
+                float vy = pv.y / spd;
+                float toPx = px - pt.x;
+                float toPy = py - pt.y;
+                float along = toPx * vx + toPy * vy;
+                float lookAhead = spd * 0.65f;
+                if (along < -10f || along > lookAhead) continue;
+                float perpX = -vy;
+                float perpY = vx;
+                float lat = toPx * perpX + toPy * perpY;
+                float dangerW = pRad + (pb != null ? pb.radius : 7f) + 28f;
+                float absLat = Math.abs(lat);
+                if (absLat < dangerW) {
+                    float side = lat >= 0f ? 1f : -1f;
+                    float f = (1f - absLat / dangerW) * 4.2f;
+                    repelX += perpX * side * f;
+                    repelY += perpY * side * f;
+                }
+            }
+        }
+
+        // Flee pending domino-chain Boiler blast rings
+        if (delayedBlasts != null && delayedBlasts.size() > 0) {
+            for (int i = 0, n = delayedBlasts.size(); i < n; i++) {
+                Entity b = delayedBlasts.get(i);
+                DelayedBoilerBlastComponent db = Mappers.delayedBoilerBlast.get(b);
+                TransformComponent bt = Mappers.transform.get(b);
+                float safeR = db.blastRadius + 35f;
+                float dx = px - bt.x;
+                float dy = py - bt.y;
+                float dSq = dx * dx + dy * dy;
+                if (dSq < safeR * safeR) {
+                    float d = (float) Math.sqrt(Math.max(dSq, MIN_DIST_SQ));
+                    float f = (1f - d / safeR) * 4.2f;
+                    repelX += (dx / d) * f;
+                    repelY += (dy / d) * f;
                 }
             }
         }

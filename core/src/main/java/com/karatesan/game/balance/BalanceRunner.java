@@ -31,6 +31,7 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 import com.karatesan.game.ecs.systems.combat.AnomalyZoneSystem;
+import com.karatesan.game.ecs.systems.combat.BoilerDetonationSystem;
 import com.karatesan.game.ecs.systems.combat.BulletRangeSystem;
 import com.karatesan.game.ecs.systems.combat.CheatDeathSystem;
 import com.karatesan.game.ecs.systems.combat.CollisionSystem;
@@ -525,12 +526,13 @@ public class BalanceRunner {
         engine.addSystem(new DeathBlossomSystem(entityFactory, context));
         engine.addSystem(new InvincibilitySystem());
 
-        engine.addSystem(new EnemySystem(context));
+        engine.addSystem(new EnemySystem(context, entityFactory));
         engine.addSystem(new EnemySeparationSystem(config, enemyGrid));
         engine.addSystem(new HomingSystem(enemyGrid));
         engine.addSystem(new MovementSystem());
         engine.addSystem(new WaveSpawnerSystem(entityFactory, context, config));
 
+        engine.addSystem(new BoilerDetonationSystem(context, entityFactory, enemyGrid, null, null));
         engine.addSystem(new CollisionSystem(context, entityFactory, enemyGrid));
         engine.addSystem(new TrailZoneSystem(entityFactory, enemyGrid, context));
         engine.addSystem(new SiegeProtocolSystem(entityFactory, context, enemyGrid));
@@ -753,6 +755,9 @@ public class BalanceRunner {
             new CsvCol("kills_standard", m -> Integer.toString(m.stats.killsStandard)),
             new CsvCol("kills_swarmer", m -> Integer.toString(m.stats.killsSwarmer)),
             new CsvCol("kills_tank", m -> Integer.toString(m.stats.killsTank)),
+            new CsvCol("kills_boiler", m -> Integer.toString(m.stats.killsBoiler)),
+            new CsvCol("kills_gunner", m -> Integer.toString(m.stats.killsGunner)),
+            new CsvCol("kills_charger", m -> Integer.toString(m.stats.killsCharger)),
             new CsvCol("kills_stampede", m -> Integer.toString(m.stats.killsStampede)),
 
             new CsvCol("overcharge_procs", m -> Integer.toString(m.stats.overchargeProcs)),

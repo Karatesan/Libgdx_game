@@ -48,9 +48,15 @@ public class SpriteBank implements Disposable {
     private Array<TextureAtlas.AtlasRegion> enemyStandardFrames;
     private Array<TextureAtlas.AtlasRegion> enemySwarmerFrames;
     private Array<TextureAtlas.AtlasRegion> enemyTankFrames;
+    private Array<TextureAtlas.AtlasRegion> enemyBoilerFrames;
+    private Array<TextureAtlas.AtlasRegion> enemyGunnerFrames;
+    private Array<TextureAtlas.AtlasRegion> enemyChargerFrames;
     private final Array<Array<TextureAtlas.AtlasRegion>> enemyStandardMoveFrames = new Array<>();
     private final Array<Array<TextureAtlas.AtlasRegion>> enemySwarmerMoveFrames = new Array<>();
     private final Array<Array<TextureAtlas.AtlasRegion>> enemyTankMoveFrames = new Array<>();
+    private final Array<Array<TextureAtlas.AtlasRegion>> enemyBoilerMoveFrames = new Array<>();
+    private final Array<Array<TextureAtlas.AtlasRegion>> enemyGunnerMoveFrames = new Array<>();
+    private final Array<Array<TextureAtlas.AtlasRegion>> enemyChargerMoveFrames = new Array<>();
 
     private Array<TextureAtlas.AtlasRegion> weaponBasicFrames;
     private Array<TextureAtlas.AtlasRegion> weaponShotgunFrames;
@@ -67,6 +73,7 @@ public class SpriteBank implements Disposable {
     public final Texture softContactShadow;
     public final Texture shadowCapsule;
     public final ShaderProgram silhouetteShadowShader;
+    public final ShaderProgram hitFlashShader;
     public final Texture[] splatterTextures;
     public final Texture floorTexture;
     public final Texture floorMacroWashTexture;
@@ -84,6 +91,7 @@ public class SpriteBank implements Disposable {
         this.softContactShadow = buildSoftContactShadowTexture(64);
         this.shadowCapsule = buildShadowCapsuleTexture(64, 32);
         this.silhouetteShadowShader = buildSilhouetteShadowShader();
+        this.hitFlashShader = buildHitFlashShader();
         this.splatterTextures = new Texture[4];
         for (int i = 0; i < splatterTextures.length; i++) {
             splatterTextures[i] = buildSplatterTexture(64, 1337L + i * 7919L);
@@ -133,9 +141,15 @@ public class SpriteBank implements Disposable {
         enemyStandardFrames = atlas.findRegions("enemy_standard");
         enemySwarmerFrames = atlas.findRegions("enemy_swarmer");
         enemyTankFrames = atlas.findRegions("enemy_tank");
+        enemyBoilerFrames = atlas.findRegions("enemy_boiler");
+        enemyGunnerFrames = atlas.findRegions("enemy_gunner");
+        enemyChargerFrames = atlas.findRegions("enemy_charger");
         loadAnimFrames(enemyStandardMoveFrames, "enemy_standard");
         loadAnimFrames(enemySwarmerMoveFrames, "enemy_swarmer");
         loadAnimFrames(enemyTankMoveFrames, "enemy_tank");
+        loadAnimFrames(enemyBoilerMoveFrames, "enemy_boiler");
+        loadAnimFrames(enemyGunnerMoveFrames, "enemy_gunner");
+        loadAnimFrames(enemyChargerMoveFrames, "enemy_charger");
 
         weaponBasicFrames = atlas.findRegions("weapon_basic");
         weaponShotgunFrames = atlas.findRegions("weapon_shotgun");
@@ -318,6 +332,9 @@ public class SpriteBank implements Disposable {
         return switch (type) {
             case SWARMER -> enemySwarmerMoveFrames;
             case TANK -> enemyTankMoveFrames;
+            case BOILER -> enemyBoilerMoveFrames;
+            case GUNNER -> enemyGunnerMoveFrames;
+            case CHARGER -> enemyChargerMoveFrames;
             default -> enemyStandardMoveFrames;
         };
     }
@@ -327,6 +344,9 @@ public class SpriteBank implements Disposable {
         return switch (type) {
             case SWARMER -> enemySwarmerFrames;
             case TANK -> enemyTankFrames;
+            case BOILER -> enemyBoilerFrames;
+            case GUNNER -> enemyGunnerFrames;
+            case CHARGER -> enemyChargerFrames;
             default -> enemyStandardFrames;
         };
     }
@@ -485,6 +505,45 @@ public class SpriteBank implements Disposable {
         ShaderProgram shader = new ShaderProgram(vert, frag);
         if (!shader.isCompiled()) {
             Gdx.app.error("SpriteBank", "Silhouette shadow shader failed: " + shader.getLog());
+            shader.dispose();
+            return null;
+        }
+        return shader;
+    }
+
+    private ShaderProgram buildHitFlashShader() {
+        String vert =
+            "attribute vec4 " + ShaderProgram.POSITION_ATTRIBUTE + ";\n"
+            + "attribute vec4 " + ShaderProgram.COLOR_ATTRIBUTE + ";\n"
+            + "attribute vec2 " + ShaderProgram.TEXCOORD_ATTRIBUTE + "0;\n"
+            + "uniform mat4 u_projTrans;\n"
+            + "varying vec4 v_color;\n"
+            + "varying vec2 v_texCoords;\n"
+            + "void main() {\n"
+            + "    v_color = " + ShaderProgram.COLOR_ATTRIBUTE + ";\n"
+            + "    v_color.a = v_color.a * (255.0 / 254.0);\n"
+            + "    v_texCoords = " + ShaderProgram.TEXCOORD_ATTRIBUTE + "0;\n"
+            + "    gl_Position = u_projTrans * " + ShaderProgram.POSITION_ATTRIBUTE + ";\n"
+            + "}\n";
+        String frag =
+            "#ifdef GL_ES\n"
+            + "#define LOWP lowp\n"
+            + "precision mediump float;\n"
+            + "#else\n"
+            + "#define LOWP\n"
+            + "#endif\n"
+            + "varying LOWP vec4 v_color;\n"
+            + "varying vec2 v_texCoords;\n"
+            + "uniform sampler2D u_texture;\n"
+            + "uniform float u_flash;\n"
+            + "void main() {\n"
+            + "    vec4 tex = texture2D(u_texture, v_texCoords);\n"
+            + "    vec3 rgb = mix(tex.rgb * v_color.rgb, vec3(1.0, 0.98, 0.95), clamp(u_flash, 0.0, 1.0));\n"
+            + "    gl_FragColor = vec4(rgb, tex.a * v_color.a);\n"
+            + "}\n";
+        ShaderProgram shader = new ShaderProgram(vert, frag);
+        if (!shader.isCompiled()) {
+            Gdx.app.error("SpriteBank", "Hit flash shader failed: " + shader.getLog());
             shader.dispose();
             return null;
         }
@@ -905,6 +964,9 @@ public class SpriteBank implements Disposable {
         shadowCapsule.dispose();
         if (silhouetteShadowShader != null) {
             silhouetteShadowShader.dispose();
+        }
+        if (hitFlashShader != null) {
+            hitFlashShader.dispose();
         }
         for (Texture t : splatterTextures) {
             if (t != null) t.dispose();

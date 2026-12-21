@@ -243,16 +243,6 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 
         int railgunVisual = (int) t("RAILGUN_VISUAL");
         int siegeCannonVisual = (int) t("SIEGE_CANNON_VISUAL");
-        if (railgunVisual > 0) {
-            tmpl.projectileVisual = VisualId.BULLET_RAILGUN;
-            tmpl.projectileVisualTier = railgunVisual;
-        } else if (siegeCannonVisual > 0) {
-            tmpl.projectileVisual = VisualId.BULLET_CANNON;
-            tmpl.projectileVisualTier = siegeCannonVisual;
-        } else {
-            tmpl.projectileVisual = VisualId.BULLET_BASIC;
-            tmpl.projectileVisualTier = 0;
-        }
 
         if (railgunVisual > 0 || (inv != null && inv.getLevel("railgun_tech") > 0)) {
             tmpl.weaponVisual = WeaponVisualType.RAILGUN;
@@ -264,6 +254,29 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
             tmpl.weaponVisual = WeaponVisualType.SHOTGUN;
         } else {
             tmpl.weaponVisual = WeaponVisualType.BASIC;
+        }
+
+        switch (tmpl.weaponVisual) {
+            case RAILGUN -> {
+                tmpl.projectileVisual = VisualId.BULLET_RAILGUN;
+                tmpl.projectileVisualTier = Math.max(1, railgunVisual);
+            }
+            case SIEGE -> {
+                tmpl.projectileVisual = VisualId.BULLET_CANNON;
+                tmpl.projectileVisualTier = Math.max(1, siegeCannonVisual);
+            }
+            case MINIGUN -> {
+                tmpl.projectileVisual = VisualId.BULLET_MINIGUN;
+                tmpl.projectileVisualTier = 0;
+            }
+            case SHOTGUN -> {
+                tmpl.projectileVisual = VisualId.BULLET_SHOTGUN;
+                tmpl.projectileVisualTier = 0;
+            }
+            default -> {
+                tmpl.projectileVisual = VisualId.BULLET_BASIC;
+                tmpl.projectileVisualTier = 0;
+            }
         }
 
         // ── 10. Handle maxHp (permanent gains heal, losses clamp) ─

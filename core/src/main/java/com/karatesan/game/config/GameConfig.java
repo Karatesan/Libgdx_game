@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Json;
+import com.badlogic.gdx.utils.ObjectMap;
 
 public class GameConfig {
 
@@ -88,21 +89,21 @@ public class GameConfig {
 
     public static GameConfig defaults() {
         GameConfig c = new GameConfig();
-        c.waves.add(new WaveEntry(1.80f, 1, 4, 100, 0, 0, 0.85f, 1.00f));
-        c.waves.add(new WaveEntry(1.50f, 2, 8, 80, 20, 0, 0.90f, 1.00f));
-        c.waves.add(new WaveEntry(1.30f, 2, 14, 70, 25, 5, 1.00f, 1.00f));
-        c.waves.add(new WaveEntry(1.38f, 3, 18, 67, 26, 7, 1.04f, 1.05f));
-        c.waves.add(new WaveEntry(1.22f, 4, 26, 61, 30, 9, 1.10f, 1.10f));
-        c.waves.add(new WaveEntry(1.02f, 5, 36, 56, 34, 10, 1.20f, 1.18f));
-        c.waves.add(new WaveEntry(0.86f, 6, 46, 53, 36, 11, 1.32f, 1.28f));
-        c.waves.add(new WaveEntry(0.72f, 7, 60, 50, 38, 12, 1.45f, 1.40f));
-        c.waves.add(new WaveEntry(0.65f, 8, 75, 50, 36, 14, 1.55f, 1.50f));
-        c.waves.add(new WaveEntry(0.58f, 10, 90, 48, 38, 14, 1.70f, 1.60f));
-        c.waves.add(new WaveEntry(0.52f, 11, 110, 48, 38, 14, 1.85f, 1.68f));
-        c.waves.add(new WaveEntry(0.46f, 13, 130, 46, 39, 15, 2.05f, 1.76f));
-        c.waves.add(new WaveEntry(0.42f, 14, 150, 46, 39, 15, 2.25f, 1.84f));
-        c.waves.add(new WaveEntry(0.38f, 16, 175, 45, 40, 15, 2.50f, 1.92f));
-        c.waves.add(new WaveEntry(0.35f, 18, 200, 45, 40, 15, 2.80f, 2.00f));
+        c.waves.add(new WaveEntry(1.80f, 1, 4, 0.85f, 1.00f, 100, 0, 0, 0, 0, 0));
+        c.waves.add(new WaveEntry(1.50f, 2, 8, 0.90f, 1.00f, 80, 20, 0, 0, 0, 0));
+        c.waves.add(new WaveEntry(1.30f, 2, 14, 1.00f, 1.00f, 70, 25, 5, 0, 0, 0));
+        c.waves.add(new WaveEntry(1.38f, 3, 18, 1.04f, 1.05f, 58, 24, 6, 12, 0, 0));
+        c.waves.add(new WaveEntry(1.22f, 4, 26, 1.10f, 1.10f, 52, 26, 8, 14, 0, 0));
+        c.waves.add(new WaveEntry(1.02f, 5, 36, 1.20f, 1.18f, 44, 26, 8, 12, 10, 0));
+        c.waves.add(new WaveEntry(0.86f, 6, 46, 1.32f, 1.28f, 40, 28, 9, 11, 12, 0));
+        c.waves.add(new WaveEntry(0.72f, 7, 60, 1.45f, 1.40f, 34, 28, 9, 10, 11, 8));
+        c.waves.add(new WaveEntry(0.65f, 8, 75, 1.55f, 1.50f, 32, 28, 10, 10, 11, 9));
+        c.waves.add(new WaveEntry(0.58f, 10, 90, 1.70f, 1.60f, 30, 28, 10, 11, 11, 10));
+        c.waves.add(new WaveEntry(0.52f, 11, 110, 1.85f, 1.68f, 28, 29, 10, 11, 12, 10));
+        c.waves.add(new WaveEntry(0.46f, 13, 130, 2.05f, 1.76f, 26, 30, 11, 11, 12, 10));
+        c.waves.add(new WaveEntry(0.42f, 14, 150, 2.25f, 1.84f, 25, 30, 11, 11, 12, 11));
+        c.waves.add(new WaveEntry(0.38f, 16, 175, 2.50f, 1.92f, 24, 31, 11, 11, 12, 11));
+        c.waves.add(new WaveEntry(0.35f, 18, 200, 2.80f, 2.00f, 23, 31, 12, 11, 12, 11));
         return c;
     }
 
@@ -111,6 +112,7 @@ public class GameConfig {
         public float spawnInterval;
         public int spawnCount;
         public int minEnemies = 10;
+        public ObjectMap<String, Integer> weights = new ObjectMap<>();
         public int standardPct;
         public int swarmerPct;
         public int tankPct;
@@ -126,14 +128,26 @@ public class GameConfig {
 
         public WaveEntry(float spawnInterval, int spawnCount, int minEnemies, int standardPct, int swarmerPct,
                          int tankPct, float hpScale, float damageScale) {
+            this(spawnInterval, spawnCount, minEnemies, hpScale, damageScale,
+                standardPct, swarmerPct, tankPct, 0, 0, 0);
+        }
+
+        public WaveEntry(float spawnInterval, int spawnCount, int minEnemies, float hpScale, float damageScale,
+                         int standardW, int swarmerW, int tankW, int boilerW, int gunnerW, int chargerW) {
             this.spawnInterval = spawnInterval;
             this.spawnCount = spawnCount;
             this.minEnemies = minEnemies;
-            this.standardPct = standardPct;
-            this.swarmerPct = swarmerPct;
-            this.tankPct = tankPct;
+            this.standardPct = standardW;
+            this.swarmerPct = swarmerW;
+            this.tankPct = tankW;
             this.hpScale = hpScale;
             this.damageScale = damageScale;
+            if (standardW > 0) this.weights.put("STANDARD", standardW);
+            if (swarmerW > 0) this.weights.put("SWARMER", swarmerW);
+            if (tankW > 0) this.weights.put("TANK", tankW);
+            if (boilerW > 0) this.weights.put("BOILER", boilerW);
+            if (gunnerW > 0) this.weights.put("GUNNER", gunnerW);
+            if (chargerW > 0) this.weights.put("CHARGER", chargerW);
         }
     }
 }

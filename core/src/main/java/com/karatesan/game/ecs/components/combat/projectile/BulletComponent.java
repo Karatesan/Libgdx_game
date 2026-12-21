@@ -16,6 +16,7 @@ public class BulletComponent implements Component, Poolable {
     public boolean spawnSweepPending = false;
     public float spawnVisualZ = IsoProjection.WEAPON_HOVER_Z;
     public float visualZAge = 0f;
+    public int visualSeed = 0;
 
     @Override
     public void reset() {
@@ -30,5 +31,6 @@ public class BulletComponent implements Component, Poolable {
         spawnSweepPending = false;
         spawnVisualZ = IsoProjection.WEAPON_HOVER_Z;
         visualZAge = 0f;
+        visualSeed = 0;
     }
 }

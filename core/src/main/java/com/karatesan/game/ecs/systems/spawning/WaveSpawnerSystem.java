@@ -4,8 +4,10 @@ import com.badlogic.ashley.core.*;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.ObjectMap;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
+import com.karatesan.game.data.blueprints.EnemyBlueprint;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
@@ -40,9 +42,9 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
     private float currentSpawnInterval;
     private int currentSpawnCount;
     private int currentMinEnemies;
-    private int currentStandardPct;
-    private int currentSwarmerPct;
-    private int currentTankPct;
+    private final EnemyType[] enemyTypes = EnemyType.values();
+    private final int[] currentWeights = new int[EnemyType.values().length];
+    private int currentTotalWeight;
     private float currentHpScale;
     private float currentDamageScale;
 
@@ -130,11 +132,36 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
         currentSpawnInterval = entry.spawnInterval;
         currentSpawnCount = entry.spawnCount;
         currentMinEnemies = entry.minEnemies;
-        currentStandardPct = entry.standardPct;
-        currentSwarmerPct = entry.swarmerPct;
-        currentTankPct = entry.tankPct;
         currentHpScale = entry.hpScale;
         currentDamageScale = entry.damageScale;
+
+        currentTotalWeight = 0;
+        for (int i = 0; i < currentWeights.length; i++) {
+            currentWeights[i] = 0;
+        }
+        if (entry.weights != null && entry.weights.size > 0) {
+            for (ObjectMap.Entry<String, Integer> kv : entry.weights.entries()) {
+                if (kv.key == null || kv.value == null || kv.value <= 0) continue;
+                try {
+                    EnemyType t = EnemyType.valueOf(kv.key.toUpperCase());
+                    currentWeights[t.ordinal()] += kv.value;
+                    currentTotalWeight += kv.value;
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+        }
+        if (currentTotalWeight <= 0) {
+            currentWeights[EnemyType.STANDARD.ordinal()] = Math.max(0, entry.standardPct);
+            currentWeights[EnemyType.SWARMER.ordinal()] = Math.max(0, entry.swarmerPct);
+            currentWeights[EnemyType.TANK.ordinal()] = Math.max(0, entry.tankPct);
+            currentTotalWeight = currentWeights[EnemyType.STANDARD.ordinal()]
+                + currentWeights[EnemyType.SWARMER.ordinal()]
+                + currentWeights[EnemyType.TANK.ordinal()];
+            if (currentTotalWeight <= 0) {
+                currentWeights[EnemyType.STANDARD.ordinal()] = 100;
+                currentTotalWeight = 100;
+            }
+        }
 
         int extraWaves = Math.max(0, wave - config.waves.size);
         if (extraWaves > 0) {
@@ -162,7 +189,7 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
 
     private void spawnAmbientSquad(TransformComponent pTransform, VelocityComponent pVel, int availableSlots) {
         EnemyType type = rollEnemyType();
-        if (type == EnemyType.TANK && !canSpawnTank()) {
+        if (!canSpawnType(type)) {
             type = EnemyType.STANDARD;
         }
 
@@ -182,6 +209,30 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
 
         if (type == EnemyType.TANK) {
             spawnTankPhalanx(pTransform, pVel, currentSpawnCount, availableSlots);
+            return;
+        }
+
+        if (type == EnemyType.BOILER) {
+            int count = Math.min(availableSlots, MathUtils.clamp(currentSpawnCount / 2, 2, 6));
+            spawnClusters(pTransform, EnemyType.BOILER, count,
+                getForwardOrRandomAngle(pVel, 50f), MathUtils.random(0f, 360f),
+                1, config.clusterRadius * 0.85f);
+            return;
+        }
+
+        if (type == EnemyType.GUNNER) {
+            int count = Math.min(availableSlots, MathUtils.clamp(currentSpawnCount / 3, 2, 5));
+            spawnArc(pTransform, EnemyType.GUNNER, count, getForwardOrRandomAngle(pVel, 40f), 22f);
+            return;
+        }
+
+        if (type == EnemyType.CHARGER) {
+            int count = Math.min(availableSlots, MathUtils.clamp(currentSpawnCount / 4, 1, 3));
+            spawnPincerFormation(pTransform, pVel, EnemyType.CHARGER, count);
+            int escorts = Math.min(availableSlots - count, Math.max(2, count * 2));
+            if (escorts > 0) {
+                spawnScatter(pTransform, EnemyType.STANDARD, escorts);
+            }
             return;
         }
 
@@ -234,19 +285,79 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
             return;
         }
 
-        int mode = pick % 4;
+        if (wave <= 5) {
+            int mode = pick % 5;
+            if (mode == 0) {
+                spawnSwarmerStampede(pTransform, pVel, availableSlots);
+            } else if (mode == 1 && canSpawnType(EnemyType.BOILER)) {
+                spawnBoilerClusterRush(pTransform, pVel, availableSlots);
+            } else if (mode == 2) {
+                spawnRing(pTransform, EnemyType.STANDARD, ringBurstCount);
+            } else if (mode == 3 && canSpawnType(EnemyType.TANK)) {
+                spawnTankPhalanx(pTransform, pVel, Math.max(currentSpawnCount, 8), availableSlots);
+            } else {
+                spawnPincerFormation(pTransform, pVel, EnemyType.STANDARD,
+                    Math.min(availableSlots, Math.max(currentSpawnCount * 2, 12)));
+            }
+            return;
+        }
+
+        if (wave <= 7) {
+            int mode = pick % 6;
+            if (mode == 0) {
+                spawnSwarmerStampede(pTransform, pVel, availableSlots);
+            } else if (mode == 1 && canSpawnType(EnemyType.BOILER)) {
+                spawnBoilerClusterRush(pTransform, pVel, availableSlots);
+            } else if (mode == 2 && canSpawnType(EnemyType.GUNNER)) {
+                spawnGunnerFiringLine(pTransform, pVel, availableSlots);
+            } else if (mode == 3) {
+                spawnRing(pTransform, EnemyType.STANDARD, ringBurstCount);
+            } else if (mode == 4 && canSpawnType(EnemyType.TANK)) {
+                spawnTankPhalanx(pTransform, pVel, Math.max(currentSpawnCount, 8), availableSlots);
+            } else {
+                spawnPincerFormation(pTransform, pVel, EnemyType.STANDARD,
+                    Math.min(availableSlots, Math.max(currentSpawnCount * 2, 12)));
+            }
+            return;
+        }
+
+        int mode = pick % 7;
         if (mode == 0) {
             spawnSwarmerStampede(pTransform, pVel, availableSlots);
-        } else if (mode == 1) {
+        } else if (mode == 1 && canSpawnType(EnemyType.BOILER)) {
+            spawnBoilerClusterRush(pTransform, pVel, availableSlots);
+        } else if (mode == 2 && canSpawnType(EnemyType.GUNNER)) {
+            spawnGunnerFiringLine(pTransform, pVel, availableSlots);
+        } else if (mode == 3 && canSpawnType(EnemyType.CHARGER)) {
+            spawnChargerBlitz(pTransform, pVel, availableSlots);
+        } else if (mode == 4) {
             spawnRing(pTransform, EnemyType.STANDARD, ringBurstCount);
-        } else if (mode == 2) {
-            spawnPincerFormation(pTransform, pVel, EnemyType.STANDARD,
-                Math.min(availableSlots, Math.max(currentSpawnCount * 2, 12)));
-        } else if (canSpawnTank()) {
+        } else if (mode == 5 && canSpawnType(EnemyType.TANK)) {
             spawnTankPhalanx(pTransform, pVel, Math.max(currentSpawnCount, 8), availableSlots);
         } else {
             spawnRing(pTransform, EnemyType.STANDARD, ringBurstCount);
         }
+    }
+
+    private void spawnBoilerClusterRush(TransformComponent pTransform, VelocityComponent pVel, int availableSlots) {
+        int boilers = Math.min(availableSlots, MathUtils.clamp(4 + lastProcessedWave / 3, 4, 8));
+        float angle = getForwardOrRandomAngle(pVel, 45f);
+        spawnClusters(pTransform, EnemyType.BOILER, boilers, angle, angle, 1, config.clusterRadius * 0.75f);
+        int escorts = Math.min(availableSlots - boilers, MathUtils.clamp(4 + lastProcessedWave / 5, 4, 6));
+        if (escorts > 0) {
+            spawnClusters(pTransform, EnemyType.STANDARD, escorts, angle, angle, 1, config.clusterRadius * 1.4f);
+        }
+    }
+
+    private void spawnGunnerFiringLine(TransformComponent pTransform, VelocityComponent pVel, int availableSlots) {
+        int gunners = Math.min(availableSlots, MathUtils.clamp(4 + lastProcessedWave / 4, 4, 7));
+        float angle = getForwardOrRandomAngle(pVel, 40f);
+        spawnArc(pTransform, EnemyType.GUNNER, gunners, angle, 18f);
+    }
+
+    private void spawnChargerBlitz(TransformComponent pTransform, VelocityComponent pVel, int availableSlots) {
+        int chargers = Math.min(availableSlots, MathUtils.clamp(2 + lastProcessedWave / 5, 2, 4));
+        spawnPincerFormation(pTransform, pVel, EnemyType.CHARGER, chargers);
     }
 
     // ── Formations & Relocation ─────────────────────────────────────
@@ -421,27 +532,33 @@ public class WaveSpawnerSystem extends EntitySystem implements PausableSystem {
         return pVel != null && (pVel.x * pVel.x + pVel.y * pVel.y) > 100f;
     }
 
-    private boolean canSpawnTank() {
+    private boolean canSpawnType(EnemyType type) {
+        EnemyBlueprint bp = entityFactory.getEnemyBlueprint(type);
+        float maxRatio = bp != null ? bp.maxScreenRatio : 0f;
+        if (maxRatio <= 0f && type == EnemyType.TANK) {
+            maxRatio = config.maxTankRatio;
+        }
         int total = currentEnemies.size();
-        if (total < 10) return true;
-        int tanks = 0;
+        if (maxRatio <= 0f || total < 10) return true;
+        int count = 0;
         for (int i = 0; i < total; i++) {
-            if (Mappers.enemy.get(currentEnemies.get(i)).type == EnemyType.TANK) {
-                tanks++;
+            if (Mappers.enemy.get(currentEnemies.get(i)).type == type) {
+                count++;
             }
         }
-        return (float) tanks / total < config.maxTankRatio;
+        return (float) count / total < maxRatio;
     }
 
     private EnemyType rollEnemyType() {
-        int roll = MathUtils.random(1, 100);
-
-        if (roll <= currentStandardPct) {
-            return EnemyType.STANDARD;
+        if (currentTotalWeight <= 0) return EnemyType.STANDARD;
+        int roll = MathUtils.random(1, currentTotalWeight);
+        int accum = 0;
+        for (int i = 0; i < currentWeights.length; i++) {
+            accum += currentWeights[i];
+            if (roll <= accum) {
+                return enemyTypes[i];
+            }
         }
-        if (roll <= currentStandardPct + currentSwarmerPct) {
-            return EnemyType.SWARMER;
-        }
-        return EnemyType.TANK;
+        return EnemyType.STANDARD;
     }
 }

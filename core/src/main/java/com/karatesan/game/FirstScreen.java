@@ -139,7 +139,7 @@ public class FirstScreen implements Screen {
         engine.addSystem(new InvincibilitySystem());
         engine.addSystem(new ProfileBoundarySystem("Input"));
 
-        engine.addSystem(new EnemySystem(context));
+        engine.addSystem(new EnemySystem(context, entityFactory));
         engine.addSystem(new ProfileBoundarySystem("EnemyAI"));
 
         engine.addSystem(new EnemySeparationSystem(config, enemyGrid));
@@ -153,6 +153,7 @@ public class FirstScreen implements Screen {
         }
         WeaponSystem weaponSystem = new WeaponSystem(entityFactory, context, worldEffectsLayer);
         weaponSystem.setSpriteBank(spriteBank);
+        weaponSystem.setCameraSystem(engine.getSystem(CameraSystem.class));
         engine.addSystem(weaponSystem);
         engine.addSystem(new DeathBlossomSystem(entityFactory, context));
         engine.addSystem(new ProfileBoundarySystem("Move+Cam+Wpn"));
@@ -160,6 +161,8 @@ public class FirstScreen implements Screen {
         engine.addSystem(new WaveSpawnerSystem(entityFactory, context, config));
         engine.addSystem(new ProfileBoundarySystem("Spawner"));
 
+        engine.addSystem(new BoilerDetonationSystem(context, entityFactory, enemyGrid,
+            engine.getSystem(CameraSystem.class), worldEffectsLayer));
         engine.addSystem(new CollisionSystem(context, entityFactory, enemyGrid));
         engine.addSystem(new TrailZoneSystem(entityFactory, enemyGrid, context));
         engine.addSystem(new SiegeProtocolSystem(entityFactory, context, enemyGrid));
@@ -205,6 +208,7 @@ public class FirstScreen implements Screen {
 
         renderSystem = new RenderSystem(game.spriteBatch, game.shapeDrawer, game.uiFont, camera,
             spriteBank, worldEffectsLayer);
+        renderSystem.setViewport(viewport);
         engine.addSystem(renderSystem);
         engine.addSystem(new ProfileBoundarySystem("Render"));
 
@@ -242,6 +246,9 @@ public class FirstScreen implements Screen {
         if (width <= 0 || height <= 0) return;
         viewport.update(width, height, true);
         uiViewport.update(width, height, true);
+        if (renderSystem != null) {
+            renderSystem.resize(viewport.getScreenWidth(), viewport.getScreenHeight());
+        }
     }
 
     @Override
@@ -255,6 +262,10 @@ public class FirstScreen implements Screen {
 
     @Override
     public void dispose() {
+        if (renderSystem != null) {
+            renderSystem.dispose();
+            renderSystem = null;
+        }
         engine.removeAllSystems();
         engine.removeAllEntities();
         if (spriteBank != null) {
