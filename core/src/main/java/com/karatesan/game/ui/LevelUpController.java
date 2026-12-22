@@ -25,9 +25,13 @@ public class LevelUpController {
             stage.act(deltaTime);
             stage.draw();
         } else if (perkUIBuilt) {
-            stage.clear();
+            uiBuilder.clearState();
             perkUIBuilt = false;
         }
         return true;
+    }
+
+    public void dispose() {
+        uiBuilder.dispose();
     }
 }

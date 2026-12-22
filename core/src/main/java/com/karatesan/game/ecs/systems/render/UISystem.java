@@ -35,7 +35,8 @@ public class UISystem extends EntitySystem {
     private final GameContext context;
     private final GameConfig config;
 
-    public UISystem(SpriteBatch batch, BitmapFont font, ShapeDrawer shapeDrawer, Viewport viewport, Stage stage,
+    public UISystem(SpriteBatch batch, BitmapFont font, BitmapFont cardTitleFont, BitmapFont cardBodyFont,
+                    BitmapFont cardSmallFont, ShapeDrawer shapeDrawer, Viewport viewport, Stage stage,
                     PerkDirector perkDirector, GameContext context, GameConfig config) {
         PerkSelectionListener perkSelectionCallback = new PerkSelectionListener() {
             @Override
@@ -50,11 +51,17 @@ public class UISystem extends EntitySystem {
         };
         this.hudRenderer = new HudRenderer(batch, font, shapeDrawer);
         this.levelUpController = new LevelUpController(
-            new LevelUpUIBuilder(font, shapeDrawer, stage, perkDirector, perkSelectionCallback, config), stage);
+            new LevelUpUIBuilder(cardTitleFont, cardBodyFont, cardSmallFont, shapeDrawer, stage, perkDirector,
+                perkSelectionCallback, config),
+            stage);
         this.batch = batch;
         this.viewport = viewport;
         this.context = context;
         this.config = config;
+    }
+
+    public void dispose() {
+        levelUpController.dispose();
     }
 
     @Override

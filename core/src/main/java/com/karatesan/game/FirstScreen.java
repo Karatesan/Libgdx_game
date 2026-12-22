@@ -209,11 +209,12 @@ public class FirstScreen implements Screen {
         renderSystem = new RenderSystem(game.spriteBatch, game.shapeDrawer, game.uiFont, camera,
             spriteBank, worldEffectsLayer);
         renderSystem.setViewport(viewport);
+        renderSystem.setContext(context);
         engine.addSystem(renderSystem);
         engine.addSystem(new ProfileBoundarySystem("Render"));
 
-        uiSystem = new UISystem(game.spriteBatch, game.uiFont, game.shapeDrawer, uiViewport, uiStage, perkDirector,
-            context, config);
+        uiSystem = new UISystem(game.spriteBatch, game.uiFont, game.cardTitleFont, game.cardBodyFont,
+            game.cardSmallFont, game.shapeDrawer, uiViewport, uiStage, perkDirector, context, config);
         engine.addSystem(uiSystem);
         engine.addSystem(new ProfileBoundarySystem("UI"));
 
@@ -265,6 +266,10 @@ public class FirstScreen implements Screen {
         if (renderSystem != null) {
             renderSystem.dispose();
             renderSystem = null;
+        }
+        if (uiSystem != null) {
+            uiSystem.dispose();
+            uiSystem = null;
         }
         engine.removeAllSystems();
         engine.removeAllEntities();

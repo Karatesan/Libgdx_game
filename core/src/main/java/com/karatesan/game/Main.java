@@ -21,6 +21,9 @@ public class Main extends Game {
     ShapeDrawer shapeDrawer;
 
     public BitmapFont uiFont;
+    public BitmapFont cardTitleFont;
+    public BitmapFont cardBodyFont;
+    public BitmapFont cardSmallFont;
     public Texture floorTexture;
 
     @Override
@@ -55,8 +58,35 @@ public class Main extends Game {
 
         this.uiFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
 
-        // NEW: Tell the font to draw itself at 33% scale to fit our 800x600 world!
-        //this.uiFont.getData().setScale(0.33f);
+        // Card fonts rendered at 1:1 native scale for crisp legibility
+        FreeTypeFontGenerator.FreeTypeFontParameter titleParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        titleParam.size = 20;
+        titleParam.color = Color.WHITE;
+        titleParam.borderWidth = 0f;
+        titleParam.shadowOffsetX = 1;
+        titleParam.shadowOffsetY = 1;
+        titleParam.shadowColor = new Color(0f, 0f, 0f, 0.75f);
+        this.cardTitleFont = generator.generateFont(titleParam);
+        this.cardTitleFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+
+        FreeTypeFontGenerator.FreeTypeFontParameter bodyParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        bodyParam.size = 14;
+        bodyParam.color = Color.WHITE;
+        bodyParam.borderWidth = 0f;
+        bodyParam.shadowOffsetX = 1;
+        bodyParam.shadowOffsetY = 1;
+        bodyParam.shadowColor = new Color(0f, 0f, 0f, 0.55f);
+        this.cardBodyFont = generator.generateFont(bodyParam);
+        this.cardBodyFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        this.cardBodyFont.getData().markupEnabled = true;
+
+        FreeTypeFontGenerator.FreeTypeFontParameter smallParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        smallParam.size = 12;
+        smallParam.color = Color.WHITE;
+        smallParam.borderWidth = 0f;
+        this.cardSmallFont = generator.generateFont(smallParam);
+        this.cardSmallFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        this.cardSmallFont.getData().markupEnabled = true;
 
         generator.dispose();
 
@@ -70,6 +100,9 @@ public class Main extends Game {
         spriteBatch.dispose();
         textureRegion.getTexture().dispose();
         uiFont.dispose();
+        cardTitleFont.dispose();
+        cardBodyFont.dispose();
+        cardSmallFont.dispose();
         floorTexture.dispose();
     }
 }

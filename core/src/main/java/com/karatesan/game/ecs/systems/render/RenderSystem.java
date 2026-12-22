@@ -24,7 +24,10 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.CharArray;
 import com.badlogic.gdx.utils.Sort;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.core.SessionComponent;
+import com.karatesan.game.ecs.utility.State;
 import com.karatesan.game.ecs.components.combat.DelayedBoilerBlastComponent;
 import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
@@ -102,6 +105,7 @@ public class RenderSystem extends EntitySystem {
     private final WorldEffectsLayer effectsLayer;
     private final PostProcessPipeline postProcess = new PostProcessPipeline();
     private Viewport viewport;
+    private GameContext context;
 
     private ImmutableArray<Entity> renderables;
     private ImmutableArray<Entity> delayedBoilerBlasts;
@@ -163,6 +167,10 @@ public class RenderSystem extends EntitySystem {
         this.viewport = viewport;
     }
 
+    public void setContext(GameContext context) {
+        this.context = context;
+    }
+
     public void resize(int screenW, int screenH) {
         postProcess.resize(screenW, screenH);
     }
@@ -182,15 +190,20 @@ public class RenderSystem extends EntitySystem {
 
     @Override
     public void update(float deltaTime) {
-        this.lastDeltaTime = deltaTime;
+        Entity sessionEntity = context != null ? context.getSession() : null;
+        SessionComponent session = sessionEntity != null ? Mappers.session.get(sessionEntity) : null;
+        boolean worldActive = (session == null || session.currentState == State.PLAYING);
+        float simDelta = worldActive ? deltaTime : 0f;
+
+        this.lastDeltaTime = simDelta;
         if (Gdx.input != null && Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
             debugHitboxes = !debugHitboxes;
         }
-        if (effectsLayer != null) {
-            effectsLayer.update(deltaTime);
+        if (effectsLayer != null && simDelta > 0f) {
+            effectsLayer.update(simDelta);
         }
 
-        bucketEntities(deltaTime);
+        bucketEntities(simDelta);
         resolvePlayerMuzzleForElevatedPlane();
 
         float viewWidth = camera.viewportWidth * camera.zoom;
