@@ -5,7 +5,7 @@
   "fireCooldown": 0.45,
   "projectileCount": 1,
   "spreadAngle": 0,
-  "inaccuracy": 5,
+  "inaccuracy": 0,
   "projectileSpeed": 1050,
   "range": 450
 }

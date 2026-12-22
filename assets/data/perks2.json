@@ -144,10 +144,17 @@
     "description": "Turns any weapon into a devastating close-range shotgun.",
     "rarity": "RARE",
     "maxLevel": 3,
+    "requiresAny": [
+      "choke_tube",
+      "bloodthirst",
+      "heavy_ordnance",
+      "adrenaline_rush"
+    ],
+    "requiresMinLevels": 3,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+1 Projectile. +10° Spread. -20 Range. 15% slower Fire Rate. -8% Damage.",
+        "levelUpDescription": "+1 Projectile. +10° Spread. -20 Range. +35 Knockback. 6-shell magazine (auto-reloads 1 shell / 0.26s when not firing).",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -166,19 +173,14 @@
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.15
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.08
+            "target": "knockbackForce",
+            "value": 35.0
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+3 Projectiles. +18° Spread. -40 Range. 30% slower Fire Rate. -15% Damage. (+2/+8°/-20/+15%/-7%)",
+        "levelUpDescription": "+3 Projectiles. +18° Spread. -40 Range. +8% Damage. +60 Knockback. 5% slower Fire Rate. 6-shell magazine (0.23s/shell). (+2/+8°/-20/+8%/+25/+5%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -197,19 +199,24 @@
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.15
+            "target": "damageMultiplier",
+            "value": 0.08
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.07
+            "target": "knockbackForce",
+            "value": 25.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireCooldownPenalty",
+            "value": 0.05
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "+5 Projectiles. +26° Spread. -60 Range. 45% slower Fire Rate. -22% Damage. (+2/+8°/-20/+15%/-7%)",
+        "levelUpDescription": "+5 Projectiles. +26° Spread. -60 Range. +16% Damage. +85 Knockback. 10% slower Fire Rate. 6-shell magazine (0.20s/shell). (+2/+8°/-20/+8%/+25/+5%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -228,13 +235,18 @@
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.15
+            "target": "damageMultiplier",
+            "value": 0.08
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.07
+            "target": "knockbackForce",
+            "value": 25.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireCooldownPenalty",
+            "value": 0.05
           }
         ]
       }
@@ -1335,6 +1347,13 @@
     "description": "Grow into a relentless bulldozer that shoves and crushes enemies in your path.",
     "rarity": "LEGENDARY",
     "maxLevel": 3,
+    "requiresAny": [
+      "thick_skin",
+      "iron_plates",
+      "pain_engine",
+      "second_wind"
+    ],
+    "requiresMinLevels": 3,
     "levels": [
       {
         "level": 1,
@@ -2143,12 +2162,19 @@
     "id": "railgun_tech",
     "name": "Railgun Tech",
     "description": "One barrel. One round. One line of absolute destruction.",
-    "rarity": "LEGENDARY",
+    "rarity": "RARE",
     "maxLevel": 3,
+    "requiresAny": [
+      "depleted_uranium",
+      "extended_barrel",
+      "surgical_precision",
+      "assassins_mark"
+    ],
+    "requiresMinLevels": 3,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Weapon fires 1 projectile only. +55% Damage. +2 Pierce (85% dmg retention). +350 Speed. +120 Range. +15% slower Fire Rate.",
+        "levelUpDescription": "1 projectile. Hold to charge (-20% move speed), release to fire (full charge: 1.6x Dmg, +15% Crit; early release: snap-shot). +40% Damage. +2 Pierce. +350 Speed. +120 Range.",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2158,7 +2184,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.55
+            "value": 0.40
           },
           {
             "type": "TRAIT_ADDITION",
@@ -2176,11 +2202,6 @@
             "value": 120.0
           },
           {
-            "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.15
-          },
-          {
             "type": "TRAIT_ADDITION",
             "target": "RAILGUN_VISUAL",
             "value": 1
@@ -2189,7 +2210,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "1 projectile. +100% Damage. +4 Pierce. +550 Speed. +200 Range. +15% Crit Chance. +25% slower Fire Rate. (+45%/+2/+200/+80/+15%/+10%)",
+        "levelUpDescription": "1 projectile. Hold to charge (full charge: 1.85x Dmg, +15% Crit). +75% Damage. +4 Pierce. +550 Speed. +200 Range. +15% Crit Chance. (+35%/+2/+200/+80/+15%)",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2199,7 +2220,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.45
+            "value": 0.35
           },
           {
             "type": "TRAIT_ADDITION",
@@ -2222,11 +2243,6 @@
             "value": 0.15
           },
           {
-            "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.1
-          },
-          {
             "type": "TRAIT_ADDITION",
             "target": "RAILGUN_VISUAL",
             "value": 1
@@ -2235,7 +2251,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "1 projectile. +150% Damage. +10 Pierce (85% dmg retention). +800 Speed. +300 Range. +15% Crit. +60% Crit Mult. +25% slower Fire Rate.",
+        "levelUpDescription": "1 projectile. Hold to charge (full charge: 2.1x Dmg, +15% Crit). +115% Damage. +10 Pierce. +800 Speed. +300 Range. +15% Crit. +60% Crit Mult. (+40%/+6/+250/+100/+60%)",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2245,7 +2261,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.5
+            "value": 0.40
           },
           {
             "type": "TRAIT_ADDITION",
@@ -2515,10 +2531,17 @@
     "description": "Fires a wide salvo of slow, curving micro-missiles that hunt down targets.",
     "rarity": "RARE",
     "maxLevel": 3,
+    "requiresAny": [
+      "homing_instinct",
+      "explosive_rounds",
+      "supply_runner",
+      "bouncing_chaos"
+    ],
+    "requiresMinLevels": 3,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+1 Projectile. +20° Spread. Homing (180 range). -120 Speed. +100 Range. 15% slower Fire Rate. -15% Damage.",
+        "levelUpDescription": "+1 Projectile. +20° Spread. Homing (220 range). -90 Speed. +100 Range. 10% slower Fire Rate. Missiles arm after 120px (unarmed hits deal 30% dud dmg, no homing).",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -2538,12 +2561,12 @@
           {
             "type": "STAT_MODIFIER",
             "target": "homingRange",
-            "value": 180
+            "value": 220
           },
           {
             "type": "STAT_MODIFIER",
             "target": "projectileSpeed",
-            "value": -120.0
+            "value": -90.0
           },
           {
             "type": "STAT_MODIFIER",
@@ -2553,18 +2576,13 @@
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.15
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.15
+            "value": 0.10
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+2 Projectiles. +35° Spread. Stronger Homing (260 range). -180 Speed. +180 Range. 25% slower Fire Rate. -20% Damage.",
+        "levelUpDescription": "+2 Projectiles. +35° Spread. Stronger Homing (300 range). -130 Speed. +180 Range. 18% slower Fire Rate. +10% Armed Damage. Arms after 120px. (+1/+15°/+80/-40/+80/+8%/+10%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -2589,7 +2607,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "projectileSpeed",
-            "value": -60.0
+            "value": -40.0
           },
           {
             "type": "STAT_MODIFIER",
@@ -2599,18 +2617,18 @@
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.1
+            "value": 0.08
           },
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": -0.05
+            "value": 0.10
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "+3 Projectiles. +50° Spread. Aggressive Homing (340 range). -240 Speed. +260 Range. 35% slower Fire Rate. -25% Damage.",
+        "levelUpDescription": "+3 Projectiles. +50° Spread. Aggressive Homing (380 range). -170 Speed. +260 Range. 25% slower Fire Rate. +20% Armed Damage. Arms after 120px. (+1/+15°/+80/-40/+80/+7%/+10%)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -2635,7 +2653,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "projectileSpeed",
-            "value": -60.0
+            "value": -40.0
           },
           {
             "type": "STAT_MODIFIER",
@@ -2645,12 +2663,12 @@
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.1
+            "value": 0.07
           },
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": -0.05
+            "value": 0.10
           }
         ]
       }
@@ -2665,44 +2683,20 @@
     "description": "Converts your weapon into a high-RPM rotary cannon built for rapid procs.",
     "rarity": "RARE",
     "maxLevel": 3,
+    "requiresAny": [
+      "bullet_hose",
+      "overcharge",
+      "static_overload",
+      "lucky_strikes"
+    ],
+    "requiresMinLevels": 3,
     "tags": [
       "WEAPON_ARCHETYPE"
     ],
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "1 projectile only. +80% Fire Rate. -3 Min / -5 Max Damage. +3° Inaccuracy.",
-        "effects": [
-          {
-            "type": "STAT_OVERRIDE",
-            "target": "projectileCount",
-            "value": 1
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "fireRateBonus",
-            "value": 0.8
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "minDamage",
-            "value": -3.0
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "maxDamage",
-            "value": -5.0
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "inaccuracy",
-            "value": 3.0
-          }
-        ]
-      },
-      {
-        "level": 2,
-        "levelUpDescription": "1 projectile. +160% Fire Rate. -4.5 Min / -7.5 Max Damage. +5° Inaccuracy. (+80%/-1.5/-2.5/+2°)",
+        "levelUpDescription": "1 projectile. +80% Fire Rate. -1.5 Min / -2.5 Max Damage. +3° Inaccuracy. Builds heat: 65-99% Redline grants +25% Attack Speed; 100% Overheats (forced vent).",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2727,13 +2721,44 @@
           {
             "type": "STAT_MODIFIER",
             "target": "inaccuracy",
+            "value": 3.0
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "levelUpDescription": "1 projectile. +160% Fire Rate. -2.0 Min / -3.5 Max Damage. +5° Inaccuracy. Redline grants +35% Attack Speed. (+80%/-0.5/-1.0/+2°)",
+        "effects": [
+          {
+            "type": "STAT_OVERRIDE",
+            "target": "projectileCount",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireRateBonus",
+            "value": 0.8
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "minDamage",
+            "value": -0.5
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "maxDamage",
+            "value": -1.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "inaccuracy",
             "value": 2.0
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "1 projectile. +260% Fire Rate. -5.5 Min / -9.5 Max Damage. +7° Inaccuracy. (+100%/-1/-2/+2°)",
+        "levelUpDescription": "1 projectile. +260% Fire Rate. -2.5 Min / -4.5 Max Damage. +7° Inaccuracy. Redline grants +45% Attack Speed. (+100%/-0.5/-1.0/+2°)",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2748,12 +2773,12 @@
           {
             "type": "STAT_MODIFIER",
             "target": "minDamage",
-            "value": -1.0
+            "value": -0.5
           },
           {
             "type": "STAT_MODIFIER",
             "target": "maxDamage",
-            "value": -2.0
+            "value": -1.0
           },
           {
             "type": "STAT_MODIFIER",
@@ -3034,6 +3059,13 @@
     "description": "Stopping deploys a repulsor pulse, plants proximity mines, and locks your weapon into a heavy siege cannon.",
     "rarity": "RARE",
     "maxLevel": 3,
+    "requiresAny": [
+      "thick_skin",
+      "iron_plates",
+      "pain_engine",
+      "shrapnel_carapace"
+    ],
+    "requiresMinLevels": 3,
     "tags": [
       "WEAPON_ARCHETYPE"
     ],

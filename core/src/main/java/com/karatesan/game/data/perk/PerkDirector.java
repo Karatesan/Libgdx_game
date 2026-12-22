@@ -57,7 +57,7 @@ public class PerkDirector {
 
     // Debug-only filter: leave empty for normal play, or add perk IDs to test only those perks.
     private final String[] archetype_weapons = {"wall_of_lead", "gatling_core", "railgun_tech", "siege_protocol"};
-    private final ObjectSet<String> debugFilter = ObjectSet.with("railgun_tech");
+    private final ObjectSet<String> debugFilter = ObjectSet.with();
 
     public PerkDirector(PerkRegistry registry, BlueprintRegistry blueprints, GameConfig config) {
         if (config.waves.size <= 0) {
@@ -180,11 +180,19 @@ public class PerkDirector {
         if (inv.isBanished(def.id)) return false;
         if (lvl == 0) {
             if (inv.acquiredPerks.size >= config.maxPerkSlots) return false;
-            if (def.requiresAny.size > 0 && !ownsAny(inv, def.requiresAny)) return false;
+            if (def.requiresAny.size > 0 && totalLevels(inv, def.requiresAny) < def.requiresMinLevels) return false;
             if (ownsAny(inv, def.incompatibleWith)) return false;
             if (def.tags.contains(WEAPON_ARCHETYPE_TAG, false) && ownsTag(inv, WEAPON_ARCHETYPE_TAG)) return false;
         }
         return true;
+    }
+
+    private int totalLevels(PerkInventoryComponent inv, Array<String> ids) {
+        int sum = 0;
+        for (int i = 0; i < ids.size; i++) {
+            sum += inv.getLevel(ids.get(i));
+        }
+        return sum;
     }
 
     private boolean ownsAny(PerkInventoryComponent inv, Array<String> ids) {

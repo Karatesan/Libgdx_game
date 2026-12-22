@@ -50,17 +50,30 @@ public final class PerkDataValidator {
                 errors.add("Perk '" + def.id + "' references itself in incompatibleWith.");
             }
 
+            int maxPossibleReqLevels = 0;
             for (int r = 0; r < def.requiresAny.size; r++) {
                 String reqId = def.requiresAny.get(r);
                 try {
-                    if (registry.get(reqId) == null) {
+                    PerkDefinition reqDef = registry.get(reqId);
+                    if (reqDef == null) {
                         errors.add("Perk '" + def.id + "' requires unknown perk '" + reqId + "'.");
+                    } else {
+                        maxPossibleReqLevels += reqDef.maxLevel;
                     }
                 } catch (RuntimeException ex) {
                     errors.add("Perk '" + def.id + "' requires unknown perk '" + reqId + "'.");
                 }
                 if (def.incompatibleWith.contains(reqId, false)) {
                     errors.add("Perk '" + def.id + "' lists '" + reqId + "' in both requiresAny and incompatibleWith.");
+                }
+            }
+            if (def.requiresMinLevels > 1) {
+                if (def.requiresAny.size == 0) {
+                    errors.add("Perk '" + def.id + "' has requiresMinLevels=" + def.requiresMinLevels
+                        + " but requiresAny is empty.");
+                } else if (maxPossibleReqLevels < def.requiresMinLevels) {
+                    errors.add("Perk '" + def.id + "' has requiresMinLevels=" + def.requiresMinLevels
+                        + " but requiresAny perks sum to maxLevel=" + maxPossibleReqLevels + ".");
                 }
             }
 

@@ -3,6 +3,9 @@
   "moveSpeed": 230,
   "hitboxRadius": 8,
   "visualSize": 16,
+  "bodyHitRadius": 15,
+  "bodyMinZ": -4,
+  "bodyMaxZ": 36,
   "contactDamage": 8,
   "xpDrop": 2,
   "color": "FF0000FF"

@@ -8,6 +8,9 @@ public class InputComponent implements Component, Poolable {
     public float moveY = 0f;
     public float aimX = 0f;
     public float aimY = 0f;
+    public float mouseDispX = 0f;
+    public float mouseDispY = 0f;
+    public boolean hasMouseDisp = false;
     public boolean shooting = false;
 
     @Override
@@ -16,6 +19,9 @@ public class InputComponent implements Component, Poolable {
         moveY = 0f;
         aimX = 0f;
         aimY = 0f;
+        mouseDispX = 0f;
+        mouseDispY = 0f;
+        hasMouseDisp = false;
         shooting = false;
     }
 }

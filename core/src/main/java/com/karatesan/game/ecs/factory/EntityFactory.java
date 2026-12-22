@@ -234,6 +234,14 @@ public class EntityFactory {
         float speedScale = 1f + MathUtils.random(-config.enemySpeedVariance, config.enemySpeedVariance);
         movement.maxSpeed = eb.moveSpeed * speedScale;
         hitbox.radius = eb.hitboxRadius;
+        hitbox.bodyRadius = eb.bodyHitRadius > 0f ? eb.bodyHitRadius : eb.hitboxRadius;
+        if (eb.bodyMaxZ > eb.bodyMinZ) {
+            hitbox.bodyMinZ = eb.bodyMinZ;
+            hitbox.bodyMaxZ = eb.bodyMaxZ;
+        } else {
+            hitbox.bodyMinZ = 0f;
+            hitbox.bodyMaxZ = eb.visualSize * 1.15f;
+        }
         transform.size = eb.visualSize;
         visual.id = VisualId.ENEMY;
         visual.tint = eb.parsedColor;
@@ -369,7 +377,7 @@ public class EntityFactory {
             float aimRad = playerTransform.rotation * MathUtils.degreesToRadians;
             muzzleX = playerTransform.x + MathUtils.cos(aimRad) * muzzleDist;
             muzzleY = playerTransform.y + MathUtils.sin(aimRad) * muzzleDist;
-            muzzleZ = IsoProjection.WEAPON_HOVER_Z;
+            muzzleZ = IsoProjection.activeHoverZ(siegeDeployed);
         }
         createBullet(owner, playerTransform, weapon, projectileTemplate, stats, angle, leadDistance,
             overcharge, painEngine, kineticCharge, muzzleX, muzzleY, muzzleZ);
@@ -389,11 +397,21 @@ public class EntityFactory {
                              float angle, float leadDistance, OverchargeComponent overcharge,
                              PainEngineComponent painEngine, float kineticCharge,
                              float muzzleX, float muzzleY, float muzzleZ, int visualSeed) {
+        createBullet(owner, playerTransform, weapon, projectileTemplate, stats, angle, leadDistance,
+            overcharge, painEngine, kineticCharge, muzzleX, muzzleY, muzzleZ, visualSeed, 1f, -1, 0f);
+    }
+
+    public void createBullet(Entity owner, TransformComponent playerTransform, WeaponComponent weapon,
+                             ProjectileTemplateComponent projectileTemplate, OffensiveStatsComponent stats,
+                             float angle, float leadDistance, OverchargeComponent overcharge,
+                             PainEngineComponent painEngine, float kineticCharge,
+                             float muzzleX, float muzzleY, float muzzleZ, int visualSeed,
+                             float shotDamageMult, int pierceOverride, float bonusCritChance) {
 
         Entity bullet = engine.createEntity();
 
         float rolledDamage = MathUtils.random(weapon.minDamage, weapon.maxDamage);
-        float baseDamage = rolledDamage * stats.damageMultiplier;
+        float baseDamage = rolledDamage * stats.damageMultiplier * shotDamageMult;
 
         float angleRad = angle * MathUtils.degreesToRadians;
 
@@ -421,12 +439,16 @@ public class EntityFactory {
         bulletTag.spawnVisualZ = muzzleZ;
         bulletTag.visualZAge = 0f;
         bulletTag.visualSeed = visualSeed;
+        bulletTag.armingDistance = projectileTemplate.armingDistance;
+        bulletTag.unarmedDamageMultiplier = projectileTemplate.unarmedDamageMultiplier;
+        bulletTag.armed = projectileTemplate.armingDistance <= 0f || leadDistance >= projectileTemplate.armingDistance;
+        bulletTag.armFlashTimer = 0f;
 
         DamagePayloadComponent payload = engine.createComponent(DamagePayloadComponent.class);
         payload.owner = owner;
         payload.baseDamage = baseDamage;
         payload.currentDamage = baseDamage;
-        payload.critChance = stats.critChance;
+        payload.critChance = Math.min(1f, stats.critChance + bonusCritChance);
         payload.critMultiplier = stats.critMultiplier;
         payload.procDepth = 0;
 
@@ -438,7 +460,7 @@ public class EntityFactory {
         visual.tint = Color.WHITE;
         visual.variant = Math.max(1, projectileTemplate.projectileVisualTier);
 
-        int pierceCount = projectileTemplate.pierceCount;
+        int pierceCount = pierceOverride >= 0 ? pierceOverride : projectileTemplate.pierceCount;
         int ricochetCount = projectileTemplate.ricochetCount;
         float ricochetChance = projectileTemplate.ricochetChance;
         float explosionChance = projectileTemplate.explosionChance;

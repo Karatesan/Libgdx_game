@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.perks.SiegeProtocolComponent;
 import com.karatesan.game.ecs.components.physics.InputComponent;
 import com.karatesan.game.ecs.systems.render.IsoProjection;
 import com.karatesan.game.ecs.utility.PausableSystem;
@@ -36,7 +37,13 @@ public class PlayerAimSystem extends EntitySystem implements PausableSystem {
 
         mousePos.set(Gdx.input.getX(), Gdx.input.getY(), 0f);
         viewport.unproject(mousePos);
+        SiegeProtocolComponent siege = Mappers.siegeProtocol.get(playerEntity);
+        boolean siegeDeployed = (siege != null && siege.deployed);
+        float hoverZ = IsoProjection.activeHoverZ(siegeDeployed);
+        input.mouseDispX = mousePos.x;
+        input.mouseDispY = mousePos.y;
+        input.hasMouseDisp = true;
         input.aimX = mousePos.x;
-        input.aimY = IsoProjection.displayToWorldY(mousePos.y - IsoProjection.WEAPON_HOVER_Z);
+        input.aimY = IsoProjection.displayToWorldY(mousePos.y - hoverZ);
     }
 }

@@ -115,11 +115,17 @@ public final class ProjectileImpactSystem extends EntitySystem {
             hit.rawDamage = payload.currentDamage;
             hit.finalDamage = payload.currentDamage;
 
+            var bulletComp = Mappers.bullet.get(bullet);
+            if (bulletComp != null && !bulletComp.armed) {
+                hit.rawDamage *= bulletComp.unarmedDamageMultiplier;
+                hit.finalDamage *= bulletComp.unarmedDamageMultiplier;
+            }
+
             if (enemy != null && enemy.entityId != 0) {
                 DefenseStatsComponent def = Mappers.defense.get(hit.target);
                 boolean canMiss = Mappers.invincibility.has(hit.target) || (def != null && def.dodgeChance > 0f);
                 if (!canMiss) {
-                    float guaranteedDmg = payload.currentDamage;
+                    float guaranteedDmg = hit.rawDamage;
                     if (def != null && def.armor > 0f && config.armorConstant > 0f) {
                         guaranteedDmg *= config.armorConstant / (config.armorConstant + def.armor);
                     }
@@ -128,7 +134,6 @@ public final class ProjectileImpactSystem extends EntitySystem {
                 }
             }
 
-            var bulletComp = Mappers.bullet.get(bullet);
             if (bulletComp != null) {
                 hit.fromRicochet = bulletComp.isRicochet;
                 hit.fromPierce = bulletComp.isPierce;

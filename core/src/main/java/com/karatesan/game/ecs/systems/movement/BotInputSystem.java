@@ -20,6 +20,7 @@ import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponComponent;
+import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
 import com.karatesan.game.ecs.factory.EnemyType;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
@@ -65,6 +66,9 @@ public class BotInputSystem extends EntitySystem implements PausableSystem {
     private ImmutableArray<Entity> xpOrbs;
     private ImmutableArray<Entity> enemyProjectiles;
     private ImmutableArray<Entity> delayedBlasts;
+
+    private boolean botCoolingGatling = false;
+    private boolean botReloadingShotgun = false;
 
     public BotInputSystem(GameContext context) {
         this(context, DEFAULT_ENEMY_REPULSION_RADIUS, DEFAULT_ENEMY_REPULSION_WEIGHT,
@@ -123,6 +127,9 @@ public class BotInputSystem extends EntitySystem implements PausableSystem {
                 ? Math.max(0.55f, 1f - (weapon.spreadAngle - 15f) / 80f)
                 : 1f;
             dynRepulsionRadius = Math.min(enemyRepulsionRadius, Math.max(200f, rangeCap * spreadFactor));
+        }
+        if (tmpl != null && tmpl.armingDistance > 0f) {
+            dynRepulsionRadius = Math.max(dynRepulsionRadius, tmpl.armingDistance + 30f);
         }
         float dynRepulsionRadiusSq = dynRepulsionRadius * dynRepulsionRadius;
         float dynXpDangerRadius = Math.max(120f, Math.min(xpDangerRadius, dynRepulsionRadius * 0.55f));
@@ -485,6 +492,42 @@ public class BotInputSystem extends EntitySystem implements PausableSystem {
                 input.shooting = aimDistSq <= effectiveRangeSq;
             } else {
                 input.shooting = true;
+            }
+
+            WeaponStateComponent ws = Mappers.weaponState.get(player);
+            if (ws != null && weapon != null) {
+                if (weapon.chargeEnabled && input.shooting) {
+                    boolean emergency = nearestEnemyDistSq <= EMERGENCY_DIST_SQ;
+                    float targetCharge = emergency ? 0.35f : 1.0f;
+                    if (ws.isCharging && ws.chargeProgress >= targetCharge) {
+                        input.shooting = false;
+                    }
+                }
+                if (weapon.heatEnabled) {
+                    if (ws.overheated || ws.barrelHeat >= 0.93f) {
+                        botCoolingGatling = true;
+                    } else if (botCoolingGatling && !ws.overheated && ws.barrelHeat <= 0.70f) {
+                        botCoolingGatling = false;
+                    }
+                    if (botCoolingGatling) {
+                        input.shooting = false;
+                    }
+                } else {
+                    botCoolingGatling = false;
+                }
+                if (weapon.maxAmmo > 0) {
+                    int minReady = nearestEnemyDistSq <= EMERGENCY_DIST_SQ ? 1 : 3;
+                    if (ws.ammoInitialized && ws.currentAmmo == 0) {
+                        botReloadingShotgun = true;
+                    } else if (botReloadingShotgun && ws.currentAmmo >= minReady) {
+                        botReloadingShotgun = false;
+                    }
+                    if (botReloadingShotgun) {
+                        input.shooting = false;
+                    }
+                } else {
+                    botReloadingShotgun = false;
+                }
             }
         } else {
             input.shooting = false;

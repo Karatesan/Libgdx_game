@@ -163,6 +163,7 @@ public class PerkRegistry {
         def.rarity = Rarity.valueOf(node.getString("rarity"));
         def.maxLevel = node.getInt("maxLevel");
         def.requiresAny = readStringArray(node, "requiresAny");
+        def.requiresMinLevels = Math.max(1, node.getInt("requiresMinLevels", 1));
         def.incompatibleWith = readStringArray(node, "incompatibleWith");
         def.tags = readStringArray(node, "tags");
 

@@ -1,5 +1,6 @@
 package com.karatesan.game.ecs.systems.render;
 
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
 import com.karatesan.game.ecs.components.render.WeaponVisualType;
 
@@ -16,8 +17,11 @@ public final class IsoProjection {
     /** Camera zoom bringing characters ~33% closer while staying inside offscreen spawn margins. */
     public static final float CAMERA_ZOOM = 0.75f;
 
-    /** Height above the player's ground contact where the held weapon sits and fires. */
-    public static final float WEAPON_HOVER_Z = 17.5f;
+    /** Height above the player's ground contact where the standing/running held weapon sits and fires. */
+    public static final float WEAPON_HOVER_Z = 36.0f;
+
+    /** Height above the player's ground contact where the deployed Siege weapon barrel sits and fires. */
+    public static final float SIEGE_WEAPON_HOVER_Z = 22.2f;
 
     /** Fallback world-space orbit radius of the held weapon around the player center. */
     public static final float WEAPON_ORBIT_RADIUS = 11f;
@@ -53,6 +57,29 @@ public final class IsoProjection {
             case RAILGUN -> 29.5f;
             default -> 20.0f;
         };
+    }
+
+    public static float activeHoverZ(boolean siegeDeployed) {
+        return siegeDeployed ? SIEGE_WEAPON_HOVER_Z : WEAPON_HOVER_Z;
+    }
+
+    /**
+     * Converts a display-space muzzle -> target ray into the exact constant-muzzleZ world-space
+     * firing angle so projectiles and sightlines pass straight through the cursor with zero parallax.
+     */
+    public static float resolveConvergedAimDeg(float playerRotDeg,
+                                               float muzzleX, float muzzleY, float muzzleZ,
+                                               float targetDispX, float targetDispY) {
+        float muzzleDispY = worldToDisplayY(muzzleY) + muzzleZ;
+        float rayWorldX = targetDispX - muzzleX;
+        float rayWorldY = displayToWorldY(targetDispY - muzzleDispY);
+        float aimDirX = MathUtils.cosDeg(playerRotDeg);
+        float aimDirY = MathUtils.sinDeg(playerRotDeg);
+        float forwardDist = rayWorldX * aimDirX + rayWorldY * aimDirY;
+        if (forwardDist > 20f) {
+            return MathUtils.atan2(rayWorldY, rayWorldX) * MathUtils.radiansToDegrees;
+        }
+        return playerRotDeg;
     }
 
     public static float worldToDisplayY(float worldY) {

@@ -21,6 +21,7 @@ import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.logic.combat.StatusEffectHelper;
 import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
+import com.karatesan.game.ecs.systems.render.IsoProjection;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class CollisionSystem extends EntitySystem implements PausableSystem {
@@ -137,15 +138,19 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
             TransformComponent bPos = Mappers.transform.get(bullet);
             HitboxComponent bBox = Mappers.hitbox.get(bullet);
             ProjectileHitHistoryComponent history = Mappers.hitHistory.get(bullet);
+            BulletComponent bComp = Mappers.bullet.get(bullet);
+            float visualZ = bComp != null ? bComp.spawnVisualZ : IsoProjection.WEAPON_HOVER_Z;
 
             sweptHitEnemies.clear();
             sweptHitTs.clear();
 
+            float y0Disp = IsoProjection.worldToDisplayY(bPos.prevY) + visualZ;
+            float y1Disp = IsoProjection.worldToDisplayY(bPos.y) + visualZ;
             float minX = Math.min(bPos.prevX, bPos.x);
             float maxX = Math.max(bPos.prevX, bPos.x);
-            float minY = Math.min(bPos.prevY, bPos.y);
-            float maxY = Math.max(bPos.prevY, bPos.y);
-            grid.queryAabb(minX, minY, maxX, maxY, bBox.radius, queryCandidates);
+            float minDispY = Math.min(y0Disp, y1Disp);
+            float maxDispY = Math.max(y0Disp, y1Disp);
+            grid.queryDisplayAabb(minX, minDispY, maxX, maxDispY, bBox.radius, queryCandidates);
 
             for (int j = 0; j < queryCandidates.size; ++j) {
                 int idx = queryCandidates.get(j);
@@ -153,9 +158,19 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
                     continue;
                 }
 
-                float t = sweptCircleIntersectT(
-                    bPos.prevX, bPos.prevY, bPos.x, bPos.y,
-                    grid.posX[idx], grid.posY[idx], bBox.radius + grid.radius[idx]);
+                float ex = grid.posX[idx];
+                float eyDisp = IsoProjection.worldToDisplayY(grid.posY[idx]);
+                float bR = grid.bodyRadius[idx];
+                float bMinZ = grid.bodyMinZ[idx];
+                float bMaxZ = grid.bodyMaxZ[idx];
+                float halfSpan = (bMaxZ - bMinZ) * 0.5f;
+                float capInset = Math.min(bR, halfSpan);
+                float capBotY = eyDisp + bMinZ + capInset;
+                float capTopY = eyDisp + bMaxZ - capInset;
+
+                float t = sweptVerticalCapsuleIntersectT(
+                    bPos.prevX, y0Disp, bPos.x, y1Disp,
+                    ex, capBotY, capTopY, bR + bBox.radius);
                 if (t >= 0f) {
                     sweptHitEnemies.add(grid.entities[idx]);
                     sweptHitTs.add(t);
@@ -193,6 +208,71 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
             sweptHitTs.set(j + 1, keyT);
             sweptHitEnemies.set(j + 1, keyEnemy);
         }
+    }
+
+    private float sweptVerticalCapsuleIntersectT(float x0, float y0, float x1, float y1,
+                                                   float cx, float capBotY, float capTopY, float r) {
+        float bestT = Float.POSITIVE_INFINITY;
+        float tBot = sweptCircleIntersectT(x0, y0, x1, y1, cx, capBotY, r);
+        if (tBot >= 0f && tBot < bestT) {
+            bestT = tBot;
+        }
+        if (capTopY > capBotY + 1e-4f) {
+            float tTop = sweptCircleIntersectT(x0, y0, x1, y1, cx, capTopY, r);
+            if (tTop >= 0f && tTop < bestT) {
+                bestT = tTop;
+            }
+            float tBox = sweptAabbIntersectT(x0, y0, x1, y1, cx - r, capBotY, cx + r, capTopY);
+            if (tBox >= 0f && tBox < bestT) {
+                bestT = tBox;
+            }
+        }
+        return bestT <= 1f ? bestT : -1f;
+    }
+
+    private float sweptAabbIntersectT(float x0, float y0, float x1, float y1,
+                                      float minX, float minY, float maxX, float maxY) {
+        if (x0 >= minX && x0 <= maxX && y0 >= minY && y0 <= maxY) {
+            return 0f;
+        }
+        float dx = x1 - x0;
+        float dy = y1 - y0;
+        float tMin = 0f;
+        float tMax = 1f;
+
+        if (Math.abs(dx) < 1e-6f) {
+            if (x0 < minX || x0 > maxX) return -1f;
+        } else {
+            float invDx = 1f / dx;
+            float t1 = (minX - x0) * invDx;
+            float t2 = (maxX - x0) * invDx;
+            if (t1 > t2) {
+                float tmp = t1;
+                t1 = t2;
+                t2 = tmp;
+            }
+            tMin = Math.max(tMin, t1);
+            tMax = Math.min(tMax, t2);
+            if (tMin > tMax) return -1f;
+        }
+
+        if (Math.abs(dy) < 1e-6f) {
+            if (y0 < minY || y0 > maxY) return -1f;
+        } else {
+            float invDy = 1f / dy;
+            float t1 = (minY - y0) * invDy;
+            float t2 = (maxY - y0) * invDy;
+            if (t1 > t2) {
+                float tmp = t1;
+                t1 = t2;
+                t2 = tmp;
+            }
+            tMin = Math.max(tMin, t1);
+            tMax = Math.min(tMax, t2);
+            if (tMin > tMax) return -1f;
+        }
+
+        return (tMin >= 0f && tMin <= 1f && tMax >= 0f) ? tMin : -1f;
     }
 
     private float sweptCircleIntersectT(float x0, float y0, float x1, float y1, float cx, float cy, float r) {

@@ -10,6 +10,8 @@ import com.karatesan.game.ecs.components.physics.InputComponent;
 import com.karatesan.game.ecs.components.physics.MovementComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
+import com.karatesan.game.ecs.components.weapon.WeaponComponent;
+import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class MovementSystem extends IteratingSystem implements PausableSystem {
@@ -36,6 +38,12 @@ public class MovementSystem extends IteratingSystem implements PausableSystem {
                 }
                 velocity.x = dx * movement.maxSpeed;
                 velocity.y = dy * movement.maxSpeed;
+                WeaponStateComponent ws = Mappers.weaponState.get(entity);
+                WeaponComponent wpn = Mappers.weapon.get(entity);
+                if (ws != null && ws.isCharging && wpn != null && wpn.chargeEnabled) {
+                    velocity.x *= wpn.chargeMoveSpeedMultiplier;
+                    velocity.y *= wpn.chargeMoveSpeedMultiplier;
+                }
             }
         }
 

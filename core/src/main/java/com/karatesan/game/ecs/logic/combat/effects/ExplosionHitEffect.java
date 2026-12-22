@@ -25,6 +25,11 @@ public class ExplosionHitEffect implements ProjectileHitEffect {
             return;
         }
 
+        var bulletComp = Mappers.bullet.get(context.bullet);
+        if (bulletComp != null && !bulletComp.armed) {
+            return;
+        }
+
         ExplosionStampComponent explosionStampComponent = Mappers.explosionStamp.get(context.bullet);
 
         if (explosionStampComponent != null && MathUtils.random() < explosionStampComponent.explosionChance) {

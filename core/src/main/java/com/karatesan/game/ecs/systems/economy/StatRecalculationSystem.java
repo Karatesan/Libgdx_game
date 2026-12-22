@@ -194,6 +194,40 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         wpn.projectileSpeed = Math.max(0f, wb.projectileSpeed + d("projectileSpeed"));
         wpn.range = Math.max(50f, wb.range + d("range"));
 
+        wpn.maxAmmo = 0;
+        wpn.shellReloadInterval = 0f;
+        wpn.chargeEnabled = false;
+        wpn.chargeDuration = 0f;
+        wpn.fullChargeDamageMultiplier = 1f;
+        wpn.chargeMoveSpeedMultiplier = 1f;
+        wpn.heatEnabled = false;
+        wpn.heatPerShot = 0f;
+        wpn.redlineThreshold = 0.65f;
+        wpn.redlineFireRateBonus = 0f;
+
+        if (inv != null) {
+            int shotgunLvl = inv.getLevel("wall_of_lead");
+            if (shotgunLvl > 0) {
+                wpn.maxAmmo = 6;
+                float baseReload = shotgunLvl == 1 ? 0.26f : (shotgunLvl == 2 ? 0.23f : 0.20f);
+                wpn.shellReloadInterval = baseReload / Math.max(0.5f, 1f + 0.5f * d("fireRateBonus"));
+            }
+            int railLvl = inv.getLevel("railgun_tech");
+            if (railLvl > 0) {
+                wpn.chargeEnabled = true;
+                wpn.chargeDuration = MathUtils.clamp(0.85f / fireRateDenom, 0.35f, 1.5f);
+                wpn.fullChargeDamageMultiplier = railLvl == 1 ? 1.6f : (railLvl == 2 ? 1.85f : 2.1f);
+                wpn.chargeMoveSpeedMultiplier = 0.80f;
+            }
+            int gatlingLvl = inv.getLevel("gatling_core");
+            if (gatlingLvl > 0) {
+                wpn.heatEnabled = true;
+                wpn.heatPerShot = gatlingLvl == 1 ? 0.032f : (gatlingLvl == 2 ? 0.028f : 0.025f);
+                wpn.redlineThreshold = 0.65f;
+                wpn.redlineFireRateBonus = gatlingLvl == 1 ? 0.25f : (gatlingLvl == 2 ? 0.35f : 0.45f);
+            }
+        }
+
         // ── 5. Write offensive stats ────────────────────────────
 
         off.critChance = MathUtils.clamp(pb.critChance + d("critChance"), config.critChanceFloor,
@@ -239,6 +273,12 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         tmpl.knockbackForce = d("knockbackForce");
         tmpl.homingLevel = (int) t("HOMING");
         tmpl.homingRange = Math.max(0f, d("homingRange"));
+        tmpl.armingDistance = 0f;
+        tmpl.unarmedDamageMultiplier = 1f;
+        if (inv != null && inv.getLevel("seeker_barrage") > 0) {
+            tmpl.armingDistance = 120f;
+            tmpl.unarmedDamageMultiplier = 0.30f;
+        }
         tmpl.projectileSizeMultiplier = Math.max(0.5f, 1f + d("projectileSizeMultiplier"));
 
         int railgunVisual = (int) t("RAILGUN_VISUAL");

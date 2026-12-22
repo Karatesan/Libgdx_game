@@ -25,6 +25,14 @@ public class BulletRangeSystem extends IteratingSystem implements PausableSystem
         float distance = Vector2.len(velocity.x, velocity.y) * deltaTime;
         bullet.distanceTravelled += distance;
 
+        if (!bullet.armed && bullet.armingDistance > 0f && bullet.distanceTravelled >= bullet.armingDistance) {
+            bullet.armed = true;
+            bullet.armFlashTimer = 0.16f;
+        }
+        if (bullet.armFlashTimer > 0f) {
+            bullet.armFlashTimer = Math.max(0f, bullet.armFlashTimer - deltaTime);
+        }
+
         if (bullet.distanceTravelled >= bullet.range) {
             entity.add(getEngine().createComponent(PendingRemovalComponent.class));
         }

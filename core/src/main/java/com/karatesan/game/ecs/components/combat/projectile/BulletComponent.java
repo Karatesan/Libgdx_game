@@ -17,6 +17,10 @@ public class BulletComponent implements Component, Poolable {
     public float spawnVisualZ = IsoProjection.WEAPON_HOVER_Z;
     public float visualZAge = 0f;
     public int visualSeed = 0;
+    public float armingDistance = 0f;
+    public float unarmedDamageMultiplier = 1f;
+    public boolean armed = true;
+    public float armFlashTimer = 0f;
 
     @Override
     public void reset() {
@@ -32,5 +36,9 @@ public class BulletComponent implements Component, Poolable {
         spawnVisualZ = IsoProjection.WEAPON_HOVER_Z;
         visualZAge = 0f;
         visualSeed = 0;
+        armingDistance = 0f;
+        unarmedDamageMultiplier = 1f;
+        armed = true;
+        armFlashTimer = 0f;
     }
 }

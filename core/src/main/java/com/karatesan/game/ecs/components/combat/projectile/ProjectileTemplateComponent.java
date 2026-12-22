@@ -27,6 +27,10 @@ public class ProjectileTemplateComponent implements Component, Pool.Poolable {
     public int homingLevel = 0;
     public float homingRange = 0f;
 
+    //arming--------------------------------------
+    public float armingDistance = 0f;
+    public float unarmedDamageMultiplier = 1f;
+
     //visuals-------------------------------------
     public VisualId projectileVisual = VisualId.BULLET_BASIC;
     public int projectileVisualTier = 0;
@@ -52,6 +56,9 @@ public class ProjectileTemplateComponent implements Component, Pool.Poolable {
 
         homingLevel = 0;
         homingRange = 0f;
+
+        armingDistance = 0f;
+        unarmedDamageMultiplier = 1f;
 
         projectileVisual = VisualId.BULLET_BASIC;
         projectileVisualTier = 0;

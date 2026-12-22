@@ -11,6 +11,8 @@ import com.karatesan.game.ecs.components.perks.OmegaProtocolComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.render.VfxComponent;
 import com.karatesan.game.ecs.components.render.WeaponVisualType;
+import com.karatesan.game.ecs.components.weapon.WeaponComponent;
+import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
 /**
@@ -755,6 +757,14 @@ public class ProceduralVfxRenderer {
      */
     public void renderWeaponArchetypeOverlay(float mx, float my, float aimDeg, WeaponVisualType type,
                                              float barrelHeat, float stateTime, boolean siegeDeployed,
+                                             float cursorDist, boolean emissivePass) {
+        renderWeaponArchetypeOverlay(mx, my, aimDeg, type, barrelHeat, stateTime, siegeDeployed,
+            cursorDist, false, 0f, emissivePass);
+    }
+
+    public void renderWeaponArchetypeOverlay(float mx, float my, float aimDeg, WeaponVisualType type,
+                                             float barrelHeat, float stateTime, boolean siegeDeployed,
+                                             float cursorDist, boolean isCharging, float chargeProgress,
                                              boolean emissivePass) {
         WeaponVisualType wType = type != null ? type : WeaponVisualType.BASIC;
         float rad = aimDeg * MathUtils.degreesToRadians;
@@ -812,41 +822,78 @@ public class ProceduralVfxRenderer {
                 }
             }
             case RAILGUN -> {
-                float pulse = 0.82f + 0.18f * MathUtils.sin(stateTime * 11f);
-                // Faint sleek cyan laser sight beam
-                float laserLen = 220f;
-                c1.set(0.32f, 0.92f, 1.0f, emissivePass ? 0.26f : 0.18f);
-                c2.set(0.12f, 0.72f, 1.0f, 0f);
+                float charge = isCharging ? MathUtils.clamp(chargeProgress, 0f, 1f) : 0f;
+                boolean fullCharge = isCharging && charge >= 0.999f;
+                float pulse = 0.82f + 0.18f * MathUtils.sin(stateTime * (fullCharge ? 24f : 11f));
+                // Sleek cyan laser sight extending cleanly from barrel tip through cursor, thickening with charge
+                float cursorLen = cursorDist > 12f ? cursorDist : 220f;
+                float tailEnd = Math.max(220f, cursorLen + 180f);
+                float laserR = MathUtils.lerp(0.28f, 0.92f, charge);
+                float laserG = MathUtils.lerp(0.90f, 1.0f, charge);
+                float laserB = 1.0f;
+                float alphaBoost = MathUtils.lerp(1f, 2.3f, charge) * (fullCharge ? (0.85f + 0.15f * pulse) : 1f);
+                float widthBoost = MathUtils.lerp(1f, 2.6f, charge);
+                c1.set(laserR, laserG, laserB, Math.min(0.95f, (emissivePass ? 0.34f : 0.24f) * alphaBoost));
+                c2.set(MathUtils.lerp(0.18f, 0.72f, charge), MathUtils.lerp(0.80f, 0.96f, charge), 1.0f,
+                    Math.min(0.80f, (emissivePass ? 0.24f : 0.16f) * alphaBoost));
                 shapeDrawer.line(mx + cos * 3f, my + sin * 3f,
-                    mx + cos * laserLen, my + sin * laserLen, emissivePass ? 1.8f : 1.1f, false, c1, c2);
+                    mx + cos * cursorLen, my + sin * cursorLen,
+                    (emissivePass ? 1.9f : 1.15f) * widthBoost, false, c1, c2);
+                c3.set(0.12f, 0.72f, 1.0f, 0f);
+                shapeDrawer.line(mx + cos * cursorLen, my + sin * cursorLen,
+                    mx + cos * tailEnd, my + sin * tailEnd,
+                    (emissivePass ? 1.6f : 1.0f) * widthBoost, false, c2, c3);
+                if (cursorDist > 24f) {
+                    c3.set(MathUtils.lerp(0.58f, 1f, charge), 0.98f, 1.0f, Math.min(1f, 0.55f + 0.45f * charge));
+                    shapeDrawer.setColor(c3);
+                    shapeDrawer.filledCircle(mx + cos * cursorLen, my + sin * cursorLen,
+                        (emissivePass ? 2.4f : 1.5f) * MathUtils.lerp(1f, 1.8f, charge));
+                }
 
                 // Dual glowing parallel rail strips along barrel
                 float railBack = 14f;
                 float railOff = 2.6f;
-                c1.set(0.28f, 0.92f, 1.0f, (emissivePass ? 0.82f : 0.68f) * pulse);
+                c1.set(laserR, laserG, laserB, Math.min(1f, (emissivePass ? 0.82f : 0.68f) * pulse * (1f + 0.4f * charge)));
                 c2.set(0.08f, 0.55f, 1.0f, 0f);
                 shapeDrawer.line(mx - cos * railBack + px * railOff, my - sin * railBack + py * railOff,
-                    mx + px * railOff, my + py * railOff, 1.7f, false, c2, c1);
+                    mx + px * railOff, my + py * railOff, 1.7f + charge * 0.9f, false, c2, c1);
                 shapeDrawer.line(mx - cos * railBack - px * railOff, my - sin * railBack - py * railOff,
-                    mx - px * railOff, my - py * railOff, 1.7f, false, c2, c1);
+                    mx - px * railOff, my - py * railOff, 1.7f + charge * 0.9f, false, c2, c1);
 
-                // Pulsing cyan capacitor orb at muzzle tip
-                float orbR = 4.2f * pulse + 1.4f;
-                c1.set(0.38f, 0.96f, 1.0f, emissivePass ? 0.85f : 0.62f);
+                // Pulsing cyan capacitor orb at muzzle tip (grows with charge)
+                float orbR = (4.2f * pulse + 1.4f) * MathUtils.lerp(1f, 1.9f, charge);
+                c1.set(laserR, laserG, laserB, Math.min(1f, (emissivePass ? 0.85f : 0.62f) * (1f + 0.35f * charge)));
                 c2.set(0.08f, 0.62f, 1.0f, 0f);
                 shapeDrawer.filledEllipse(mx, my, orbR * 1.45f, orbR * 1.45f, 0f, c1, c2);
                 c3.set(0.95f, 1f, 1f, 0.95f);
                 shapeDrawer.setColor(c3);
-                shapeDrawer.filledCircle(mx, my, 1.8f * pulse);
+                shapeDrawer.filledCircle(mx, my, 1.8f * pulse * MathUtils.lerp(1f, 1.7f, charge));
+
+                // Barrel charge ring/arc when charging
+                if (isCharging && charge > 0.02f) {
+                    float arcR = 11f;
+                    int segs = 12;
+                    int litSegs = Math.max(1, Math.round(segs * charge));
+                    float startAng = rad - 1.2f;
+                    float stepAng = 2.4f / segs;
+                    c1.set(fullCharge ? 0.95f : 0.35f, fullCharge ? 1f : 0.94f, 1f, fullCharge ? (0.8f + 0.2f * pulse) : 0.82f);
+                    for (int s = 0; s < litSegs; s++) {
+                        float a0 = startAng + s * stepAng;
+                        float a1 = a0 + stepAng * 0.82f;
+                        shapeDrawer.line(mx + MathUtils.cos(a0) * arcR, my + MathUtils.sin(a0) * arcR,
+                            mx + MathUtils.cos(a1) * arcR, my + MathUtils.sin(a1) * arcR,
+                            fullCharge ? 2.4f : 1.7f, false, c1, c1);
+                    }
+                }
 
                 // Two subtle animated crackling electric micro-arcs
-                float jitterA = MathUtils.sin(stateTime * 34f) * 3.2f;
-                float jitterB = MathUtils.cos(stateTime * 29f + 1.3f) * 3.2f;
-                c1.set(0.82f, 0.99f, 1f, 0.82f);
+                float jitterA = MathUtils.sin(stateTime * (fullCharge ? 55f : 34f)) * (3.2f + charge * 2.5f);
+                float jitterB = MathUtils.cos(stateTime * (fullCharge ? 49f : 29f) + 1.3f) * (3.2f + charge * 2.5f);
+                c1.set(0.82f, 0.99f, 1f, Math.min(1f, 0.82f + 0.18f * charge));
                 shapeDrawer.line(mx, my, mx - cos * 6f + px * (4.5f + jitterA * 0.4f),
-                    my - sin * 6f + py * (4.5f + jitterA * 0.4f), 1.1f, false, c1, c2);
+                    my - sin * 6f + py * (4.5f + jitterA * 0.4f), 1.1f + 0.5f * charge, false, c1, c2);
                 shapeDrawer.line(mx, my, mx - cos * 5f - px * (4.5f + jitterB * 0.4f),
-                    my - sin * 5f - py * (4.5f + jitterB * 0.4f), 1.1f, false, c1, c2);
+                    my - sin * 5f - py * (4.5f + jitterB * 0.4f), 1.1f + 0.5f * charge, false, c1, c2);
             }
             case SIEGE -> {
                 float pulse = 0.84f + 0.16f * MathUtils.sin(stateTime * (siegeDeployed ? 8f : 4.5f));
@@ -880,6 +927,128 @@ public class ProceduralVfxRenderer {
                 shapeDrawer.line(mx, my - arm, mx, my, 1.3f, false, c2, c1);
                 shapeDrawer.line(mx, my, mx, my + arm, 1.3f, false, c1, c2);
             }
+        }
+    }
+
+    /**
+     * Renders compact diegetic world-space gauges below the player (camera.combined space):
+     * 6-shell magazine pips for Wall of Lead, and curved heat/Redline arc for Gatling Core.
+     */
+    public void renderArchetypeDiegeticHud(float px, float dispY, WeaponComponent wpn,
+                                           WeaponStateComponent ws, float stateTime) {
+        if (wpn == null || ws == null) return;
+
+        // Wall of Lead: 6-shell curved pip bar beneath player
+        if (wpn.maxAmmo > 0 && ws.ammoInitialized) {
+            int maxAmmo = wpn.maxAmmo;
+            int loaded = MathUtils.clamp(ws.currentAmmo, 0, maxAmmo);
+            float reloadFrac = (loaded < maxAmmo && wpn.shellReloadInterval > 0f)
+                ? MathUtils.clamp(ws.shellReloadTimer / wpn.shellReloadInterval, 0f, 1f) : 0f;
+            float spacing = 6.2f;
+            float startX = px - (maxAmmo - 1) * spacing * 0.5f;
+            float baseY = dispY - 12f;
+            for (int i = 0; i < maxAmmo; i++) {
+                float norm = maxAmmo > 1 ? (i / (float) (maxAmmo - 1)) * 2f - 1f : 0f;
+                float x = startX + i * spacing;
+                float y = baseY - (1f - norm * norm) * 3.0f;
+                // Dark backing pill
+                c1.set(0.06f, 0.05f, 0.05f, 0.72f);
+                shapeDrawer.setColor(c1);
+                shapeDrawer.filledRectangle(x - 2.1f, y - 3.3f, 4.2f, 6.6f);
+                if (i < loaded) {
+                    c2.set(1.0f, 0.72f, 0.22f, 0.95f);
+                    shapeDrawer.setColor(c2);
+                    shapeDrawer.filledRectangle(x - 1.4f, y - 2.5f, 2.8f, 5.0f);
+                } else if (i == loaded && reloadFrac > 0f) {
+                    float h = 5.0f * reloadFrac;
+                    c2.set(1.0f, 0.85f, 0.45f, 0.55f + 0.4f * reloadFrac);
+                    shapeDrawer.setColor(c2);
+                    shapeDrawer.filledRectangle(x - 1.4f, y - 2.5f, 2.8f, h);
+                }
+            }
+        }
+
+        // Gatling Core: curved heat gauge arc with crisp 65% Redline tick mark
+        if (wpn.heatEnabled && (ws.barrelHeat > 0.01f || ws.overheated)) {
+            float heat = MathUtils.clamp(ws.barrelHeat, 0f, 1f);
+            float cx = px;
+            float cy = dispY + 6f;
+            float r = 24f;
+            float startDeg = 225f;
+            float sweepDeg = 90f;
+            int segs = 18;
+
+            // Backing arc
+            c1.set(0.06f, 0.05f, 0.05f, 0.65f);
+            for (int s = 0; s < segs; s++) {
+                float a0 = (startDeg + (s / (float) segs) * sweepDeg) * MathUtils.degreesToRadians;
+                float a1 = (startDeg + ((s + 1) / (float) segs) * sweepDeg) * MathUtils.degreesToRadians;
+                shapeDrawer.line(cx + MathUtils.cos(a0) * r, cy + MathUtils.sin(a0) * r,
+                    cx + MathUtils.cos(a1) * r, cy + MathUtils.sin(a1) * r, 4.4f, false, c1, c1);
+            }
+
+            // Filled heat arc
+            int litSegs = Math.max(1, Math.round(segs * heat));
+            float flash = ws.overheated ? (0.55f + 0.45f * MathUtils.sin(stateTime * 28f)) : 1f;
+            float pulse = ws.inRedline ? (0.78f + 0.22f * MathUtils.sin(stateTime * 20f)) : 1f;
+            if (ws.overheated) {
+                c2.set(1.0f, 0.18f, 0.12f, 0.95f * flash);
+            } else if (ws.inRedline) {
+                c2.set(1.0f, 0.72f + 0.24f * pulse, 0.25f + 0.45f * pulse, 0.96f);
+            } else {
+                c2.set(1.0f, MathUtils.lerp(0.68f, 0.44f, heat), 0.16f, 0.90f);
+            }
+            for (int s = 0; s < litSegs; s++) {
+                float a0 = (startDeg + (s / (float) segs) * sweepDeg) * MathUtils.degreesToRadians;
+                float a1 = (startDeg + ((s + 1) / (float) segs) * sweepDeg) * MathUtils.degreesToRadians;
+                shapeDrawer.line(cx + MathUtils.cos(a0) * r, cy + MathUtils.sin(a0) * r,
+                    cx + MathUtils.cos(a1) * r, cy + MathUtils.sin(a1) * r, 2.8f, false, c2, c2);
+            }
+
+            // Crisp Redline threshold tick mark at 65%
+            float tickAng = (startDeg + wpn.redlineThreshold * sweepDeg) * MathUtils.degreesToRadians;
+            float tcos = MathUtils.cos(tickAng);
+            float tsin = MathUtils.sin(tickAng);
+            c3.set(1f, 0.95f, 0.85f, 0.85f);
+            shapeDrawer.line(cx + tcos * (r - 3.6f), cy + tsin * (r - 3.6f),
+                cx + tcos * (r + 3.6f), cy + tsin * (r + 3.6f), 1.4f, false, c3, c3);
+        }
+    }
+
+    /**
+     * Renders a subtle ground-plane dashed ring indicating Seeker Barrage's minimum arming distance.
+     */
+    public void renderSeekerArmingRing(float px, float py, float armingDist, float stateTime) {
+        if (armingDist <= 0f) return;
+        int dashes = 32;
+        float step = MathUtils.PI2 / dashes;
+        float rot = stateTime * 0.18f;
+        float alpha = 0.14f + 0.03f * MathUtils.sin(stateTime * 3f);
+        c1.set(0.62f, 0.84f, 1.0f, alpha);
+        for (int i = 0; i < dashes; i++) {
+            float a0 = rot + i * step;
+            float a1 = a0 + step * 0.48f;
+            shapeDrawer.line(px + MathUtils.cos(a0) * armingDist, py + MathUtils.sin(a0) * armingDist,
+                px + MathUtils.cos(a1) * armingDist, py + MathUtils.sin(a1) * armingDist, 1.3f, false, c1, c1);
+        }
+    }
+
+    /**
+     * Renders unarmed dud indicator and brief ignition flash when a Seeker missile arms.
+     */
+    public void renderMissileArmingIndicator(TransformComponent transform, BulletComponent bullet,
+                                             boolean emissivePass) {
+        if (bullet == null || bullet.armingDistance <= 0f) return;
+        if (!bullet.armed) {
+            c1.set(0.55f, 0.72f, 0.88f, emissivePass ? 0.18f : 0.36f);
+            shapeDrawer.setColor(c1);
+            shapeDrawer.circle(transform.x, transform.y, Math.max(4.5f, transform.size * 0.72f), 1.1f);
+        } else if (bullet.armFlashTimer > 0f) {
+            float t = MathUtils.clamp(bullet.armFlashTimer / 0.16f, 0f, 1f);
+            float r = (6f + (1f - t) * 10f);
+            c1.set(1.0f, 0.82f, 0.36f, (emissivePass ? 0.85f : 0.70f) * t);
+            c2.set(1.0f, 0.42f, 0.12f, 0f);
+            shapeDrawer.filledEllipse(transform.x, transform.y, r * 1.4f, r * 1.4f, 0f, c1, c2);
         }
     }
 

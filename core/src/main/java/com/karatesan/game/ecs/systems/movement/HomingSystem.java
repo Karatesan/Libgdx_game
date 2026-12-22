@@ -8,6 +8,7 @@ import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.combat.projectile.HomingComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileHitHistoryComponent;
+import com.karatesan.game.ecs.components.physics.HitboxComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
@@ -15,6 +16,7 @@ import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.logic.combat.projectile.ProjectileTargetingHelper;
 import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
+import com.karatesan.game.ecs.systems.render.IsoProjection;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class HomingSystem extends IteratingSystem implements PausableSystem {
@@ -32,6 +34,10 @@ public class HomingSystem extends IteratingSystem implements PausableSystem {
 
     @Override
     protected void processEntity(Entity bullet, float deltaTime) {
+        BulletComponent bComp = Mappers.bullet.get(bullet);
+        if (bComp != null && !bComp.armed) {
+            return;
+        }
         HomingComponent homing = Mappers.homing.get(bullet);
         VelocityComponent velocity = Mappers.velocity.get(bullet);
         if (homing.range <= 0f || homing.turnRateDeg <= 0f || velocity.speed <= 0f) {
@@ -71,7 +77,13 @@ public class HomingSystem extends IteratingSystem implements PausableSystem {
         Entity target = homing.lockedTarget;
         TransformComponent targetTransform = Mappers.transform.get(target);
 
-        float desiredAngleDeg = MathUtils.atan2(targetTransform.y - transform.y, targetTransform.x - transform.x)
+        float targetAimY = targetTransform.y;
+        HitboxComponent tBox = Mappers.hitbox.get(target);
+        if (bComp != null && tBox != null && tBox.bodyMaxZ > tBox.bodyMinZ) {
+            targetAimY += IsoProjection.displayToWorldY(tBox.bodyCenterZ() - bComp.spawnVisualZ);
+        }
+
+        float desiredAngleDeg = MathUtils.atan2(targetAimY - transform.y, targetTransform.x - transform.x)
             * MathUtils.radiansToDegrees;
         float diff = (desiredAngleDeg - transform.rotation) % 360f;
         if (diff > 180f) diff -= 360f;

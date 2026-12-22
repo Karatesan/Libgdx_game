@@ -8,6 +8,10 @@ public class EnemyBlueprint {
     public float moveSpeed = 90f;
     public float hitboxRadius = 15f;
     public float visualSize = 30f;
+    // Display-space visual-body projectile hitbox bounds (relative to enemy feet dispY)
+    public float bodyHitRadius = 0f;
+    public float bodyMinZ = 0f;
+    public float bodyMaxZ = 0f;
     public float contactDamage = 15f;
     public float xpDrop = 5f;
     public String color = "FFFFFFFF";
