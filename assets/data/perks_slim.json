@@ -1,0 +1,693 @@
+[
+  {
+    "id": "heavy_ordnance",
+    "name": "Heavy Ordnance",
+    "description": "Sacrifice fire rate for devastating, armor-piercing rounds.",
+    "levels": [
+      {
+        "levelUpDescription": "+25% Damage\n+1 Pierce\n10% slower Fire Rate"
+      },
+      {
+        "levelUpDescription": "+55% Damage (+30%)\n+1 Pierce\n18% slower Fire Rate (+8%)"
+      },
+      {
+        "levelUpDescription": "+95% Damage (+40%)\n+2 Pierce (+1)\n25% slower Fire Rate (+7%)"
+      }
+    ]
+  },
+  {
+    "id": "bullet_hose",
+    "name": "Bullet Hose",
+    "description": "Spray and pray. The trigger stays down until everything stops moving.",
+    "levels": [
+      {
+        "levelUpDescription": "+25% faster Fire Rate\n-8% Damage\n+4 deg Inaccuracy"
+      },
+      {
+        "levelUpDescription": "+45% faster Fire Rate (+20%)\n-12% Damage (-4%)\n+7 deg Inaccuracy (+3 deg)"
+      },
+      {
+        "levelUpDescription": "+65% faster Fire Rate (+20%)\n-15% Damage (-3%)\n+10 deg Inaccuracy (+3 deg)"
+      }
+    ]
+  },
+  {
+    "id": "wall_of_lead",
+    "name": "Wall of Lead",
+    "description": "Turns any weapon into a devastating close-range shotgun.",
+    "levels": [
+      {
+        "levelUpDescription": "+1 Projectile, +35 Knockback\n6-shell mag (0.26s auto-reload)\n+10 deg Spread, -20 Range"
+      },
+      {
+        "levelUpDescription": "+3 Projectiles (+2), +8% Damage\n+60 Knockback, 0.23s/shell reload\n+18 deg Spread, -40 Range, 5% slower FR"
+      },
+      {
+        "levelUpDescription": "+5 Projectiles (+2), +16% Damage\n+85 Knockback, 0.20s/shell reload\n+26 deg Spread, -60 Range, 10% slower FR"
+      }
+    ]
+  },
+  {
+    "id": "choke_tube",
+    "name": "Choke Tube",
+    "description": "Constricts bullet spread for highly focused damage.",
+    "levels": [
+      {
+        "levelUpDescription": "-6 deg Spread, -2 deg Inaccuracy\n+15% Damage\n+100 Bullet Speed"
+      },
+      {
+        "levelUpDescription": "-12 deg Spread, -3.5 deg Inaccuracy\n+27% Damage (+12%)\n+200 Bullet Speed (+100)"
+      },
+      {
+        "levelUpDescription": "-18 deg Spread, -5 deg Inaccuracy\n+40% Damage (+13%)\n+200 Speed, +8% Crit Chance"
+      }
+    ]
+  },
+  {
+    "id": "lucky_strikes",
+    "name": "Lucky Strikes",
+    "description": "Critical hits chamber an instant follow-up round.",
+    "levels": [
+      {
+        "levelUpDescription": "+8% Crit Chance\nCrits: 25% bonus shot (50% dmg)"
+      },
+      {
+        "levelUpDescription": "+12% Crit Chance (+4%)\nCrits: 35% bonus shot (65% dmg)"
+      },
+      {
+        "levelUpDescription": "+16% Crit Chance (+4%)\nCrits: 50% bonus shot (80% dmg)"
+      }
+    ]
+  },
+  {
+    "id": "assassins_mark",
+    "name": "Assassin's Mark",
+    "description": "Marks a priority foe. Slaying your mark fuels lethal focus.",
+    "levels": [
+      {
+        "levelUpDescription": "Marks 1 foe: +35% Crit, +40% Crit Mult\nKill mark: +15% Crit for 2.5s"
+      },
+      {
+        "levelUpDescription": "Marked foe: +60% Crit, +80% Crit Mult\nKill mark: +25% Crit for 2.5s"
+      },
+      {
+        "levelUpDescription": "Marked foe: 100% Crit, +130% Crit Mult\nKill: +35% Crit (2.5s) + Burst (90r, 80% dmg)"
+      }
+    ]
+  },
+  {
+    "id": "surgical_precision",
+    "name": "Surgical Precision",
+    "description": "Find the weak spots and exploit them reliably.",
+    "levels": [
+      {
+        "levelUpDescription": "+10% Crit Chance"
+      },
+      {
+        "levelUpDescription": "+20% Crit Chance (+10%)\n+30% Crit Multiplier"
+      },
+      {
+        "levelUpDescription": "+30% Crit Chance (+10%)\n+60% Crit Multiplier (+30%)"
+      }
+    ]
+  },
+  {
+    "id": "bouncing_chaos",
+    "name": "Bouncing Chaos",
+    "description": "Bullets are coated in a hyper-elastic polymer.",
+    "levels": [
+      {
+        "levelUpDescription": "20% Ricochet Chance\n1 max bounce (85% dmg/bounce)"
+      },
+      {
+        "levelUpDescription": "30% Ricochet Chance (+10%)\n2 max bounces (85% dmg/bounce)"
+      },
+      {
+        "levelUpDescription": "40% Ricochet Chance (+10%)\n3 max bounces (85% dmg/bounce)"
+      },
+      {
+        "levelUpDescription": "55% Ricochet Chance (+15%)\n4 max bounces (85% dmg/bounce)"
+      }
+    ]
+  },
+  {
+    "id": "explosive_rounds",
+    "name": "Explosive Rounds",
+    "description": "Miniature warheads packed into every bullet.",
+    "levels": [
+      {
+        "levelUpDescription": "15% Explosive Chance\n80r blast for 50% hit damage"
+      },
+      {
+        "levelUpDescription": "28% Explosive Chance (+13%)\n80r blast for 50% hit damage"
+      },
+      {
+        "levelUpDescription": "40% Explosive Chance (+12%)\n80r blast for 50% hit damage"
+      }
+    ]
+  },
+  {
+    "id": "pinball_wizard",
+    "name": "Pinball Wizard",
+    "description": "Ricochets become faster, deadlier, and more numerous.",
+    "levels": [
+      {
+        "levelUpDescription": "+1 Ricochet, +10% Bounce Chance\nBounces keep 100% dmg (was 85%)"
+      },
+      {
+        "levelUpDescription": "+3 Ricochets (+2), +20% Chance\nBounces keep 100% dmg"
+      },
+      {
+        "levelUpDescription": "+5 Ricochets (+2), +25% Chance\nBounces deal 115% dmg (+15%)"
+      }
+    ]
+  },
+  {
+    "id": "extended_barrel",
+    "name": "Extended Barrel",
+    "description": "Increases the effective range and velocity of your shots.",
+    "levels": [
+      {
+        "levelUpDescription": "+150 Bullet Speed\n+100 Range\n+1.5 Damage"
+      },
+      {
+        "levelUpDescription": "+300 Bullet Speed (+150)\n+200 Range (+100)\n+3.5 Damage (+2)"
+      },
+      {
+        "levelUpDescription": "+500 Bullet Speed (+200)\n+350 Range (+150)\n+6.5 Damage (+3)"
+      }
+    ]
+  },
+  {
+    "id": "depleted_uranium",
+    "name": "Depleted Uranium",
+    "description": "Dense rounds that tear through multiple targets.",
+    "levels": [
+      {
+        "levelUpDescription": "Bullets pierce 1 enemy\n85% dmg kept per pierce"
+      },
+      {
+        "levelUpDescription": "Bullets pierce 3 enemies (+2)\n+10% Damage (85% dmg/pierce)"
+      },
+      {
+        "levelUpDescription": "Bullets pierce 5 enemies (+2)\n+20% Damage (85% dmg/pierce)"
+      }
+    ]
+  },
+  {
+    "id": "thick_skin",
+    "name": "Thick Skin",
+    "description": "Hardens your frame, turning raw mass into stopping power.",
+    "levels": [
+      {
+        "levelUpDescription": "+30 Max HP"
+      },
+      {
+        "levelUpDescription": "+65 Max HP (+35)"
+      },
+      {
+        "levelUpDescription": "+120 Max HP (+55)\n+1% Damage per 15 Max HP"
+      }
+    ]
+  },
+  {
+    "id": "second_wind",
+    "name": "Second Wind",
+    "description": "Your wounds close on their own. Slowly, but surely.",
+    "levels": [
+      {
+        "levelUpDescription": "+0.5 HP/s Regeneration"
+      },
+      {
+        "levelUpDescription": "+1.1 HP/s Regeneration (+0.6)"
+      },
+      {
+        "levelUpDescription": "+1.8 HP/s Regeneration (+0.7)"
+      }
+    ]
+  },
+  {
+    "id": "iron_plates",
+    "name": "Iron Plates",
+    "description": "Ablative plating that blocks hits and pulses foes back.",
+    "levels": [
+      {
+        "levelUpDescription": "+8 Armor, 1 plate (16s CD, min 6s)\nKills shave 0.25s off recharge\nBlock emits 110r knockback pulse"
+      },
+      {
+        "levelUpDescription": "+16 Armor (+8), 2 plates (+1)\n14s recharge (min 5s)\nBlock emits 110r knockback pulse"
+      },
+      {
+        "levelUpDescription": "+25 Armor (+9), 3 plates (+1)\n12s recharge (min 4.5s)\nBlock emits 110r knockback pulse"
+      }
+    ]
+  },
+  {
+    "id": "adrenaline_rush",
+    "name": "Adrenaline Rush",
+    "description": "Sacrifice max health for blazing speed and overwhelming firepower.",
+    "levels": [
+      {
+        "levelUpDescription": "+12% Move Speed\n+15% Fire Rate\n-15 Max HP"
+      },
+      {
+        "levelUpDescription": "+22% Move Speed (+10%)\n+28% Fire Rate, +10% Damage\n-25 Max HP (-10)"
+      },
+      {
+        "levelUpDescription": "+35% Move Speed (+13%)\n+40% Fire Rate, +25% Damage\n-35 Max HP (-10)"
+      }
+    ]
+  },
+  {
+    "id": "bloodthirst",
+    "name": "Bloodthirst",
+    "description": "The carnage sustains you. Stop killing and you stop breathing.",
+    "levels": [
+      {
+        "levelUpDescription": "Heal 0.5 HP/kill (cap 3 HP/s)\n-40% HP Regen"
+      },
+      {
+        "levelUpDescription": "Heal 1 HP/kill (cap 4 HP/s)\n-80% HP Regen"
+      },
+      {
+        "levelUpDescription": "Heal 1.5 HP/kill (cap 5 HP/s)\nHP Regen disabled"
+      }
+    ]
+  },
+  {
+    "id": "phase_shift",
+    "name": "Phase Shift",
+    "description": "Your reflexes border on precognition. Attacks pass through empty air.",
+    "levels": [
+      {
+        "levelUpDescription": "12% Dodge Chance\n+6% Move Speed"
+      },
+      {
+        "levelUpDescription": "24% Dodge Chance (+12%)\n+12% Move Speed (+6%)"
+      },
+      {
+        "levelUpDescription": "35% Dodge Chance (+11%)\n+20% Move Speed (+8%)"
+      }
+    ]
+  },
+  {
+    "id": "last_stand",
+    "name": "Last Stand",
+    "description": "Cornered animals are the most dangerous.",
+    "levels": [
+      {
+        "levelUpDescription": "Below 30% HP:\n+30% Damage\n+15% Move Speed"
+      },
+      {
+        "levelUpDescription": "Below 30% HP:\n+55% Damage, +25% Move Speed\n+10% Crit Chance"
+      },
+      {
+        "levelUpDescription": "Below 30% HP:\n+80% Dmg, +35% Speed, +20% Crit\n+1 Projectile"
+      }
+    ]
+  },
+  {
+    "id": "cheat_death",
+    "name": "Cheat Death",
+    "description": "A failsafe protocol snatches you from death's door.",
+    "levels": [
+      {
+        "levelUpDescription": "Survive lethal hit at 20% HP\n2.5s invincibility\n100s cooldown"
+      },
+      {
+        "levelUpDescription": "Survive lethal hit at 35% HP\n3s invincibility\n75s cooldown (-25s)"
+      },
+      {
+        "levelUpDescription": "Survive lethal hit at 50% HP\n3.5s invincibility\n55s cooldown (-20s)"
+      }
+    ]
+  },
+  {
+    "id": "juggernaut",
+    "name": "Juggernaut",
+    "description": "Become a bulldozer that shoves and crushes foes in your path.",
+    "levels": [
+      {
+        "levelUpDescription": "+60 Max HP, +12 Armor, +12% Size\nBulldoze (>30% spd): 320 KB,\n15 + 35% Armor dmg (0.8s CD)\n-5% Move Speed"
+      },
+      {
+        "levelUpDescription": "+140 Max HP, +24 Armor, +24% Size\nBulldoze: 380 KB,\n25 + 50% Armor dmg (0.8s CD)\n-10% Move Speed"
+      },
+      {
+        "levelUpDescription": "+240 Max HP, +36 Armor, +36% Size\nBulldoze: 450 KB,\n35 + 65% Armor dmg (0.8s CD)\n-15% Move Speed"
+      }
+    ]
+  },
+  {
+    "id": "supply_runner",
+    "name": "Supply Runner",
+    "description": "Cover more ground and pull in everything that isn't nailed down.",
+    "levels": [
+      {
+        "levelUpDescription": "+10% Move Speed\n+50% Pickup Radius"
+      },
+      {
+        "levelUpDescription": "+18% Move Speed (+8%)\n+100% Pickup Radius (+50%)"
+      },
+      {
+        "levelUpDescription": "+28% Move Speed (+10%)\n+160% Pickup Radius (+60%)"
+      }
+    ]
+  },
+  {
+    "id": "scavenger",
+    "name": "Scavenger",
+    "description": "Scrap every lesson from battle, turning XP into firepower.",
+    "levels": [
+      {
+        "levelUpDescription": "+20% XP Gained\n+30% Pickup Radius"
+      },
+      {
+        "levelUpDescription": "+40% XP Gained (+20%)\n+60% Pickup Radius (+30%)"
+      },
+      {
+        "levelUpDescription": "+60% XP, +90% Pickup Radius\n+0.5% Damage per Player Level"
+      }
+    ]
+  },
+  {
+    "id": "jackpot",
+    "name": "Jackpot",
+    "description": "Stack the deck in your favor for both perk drafts and combat procs.",
+    "levels": [
+      {
+        "levelUpDescription": "+18 Luck\n+1 Reroll\n+1 Banish"
+      },
+      {
+        "levelUpDescription": "+38 Luck (+20)\n+2 Rerolls"
+      },
+      {
+        "levelUpDescription": "+65 Luck (+27)\n+1 extra Level-Up perk choice"
+      }
+    ]
+  },
+  {
+    "id": "chain_reaction",
+    "name": "Chain Reaction",
+    "description": "Enemies killed by explosions can detonate in turn.",
+    "levels": [
+      {
+        "levelUpDescription": "15% chance for blast kills\nto trigger another explosion"
+      },
+      {
+        "levelUpDescription": "22% chain blast chance (+7%)\n+15% Explosion Radius"
+      },
+      {
+        "levelUpDescription": "30% chain blast, +30% Radius\nBlasts deal 65% dmg (was 50%)"
+      }
+    ]
+  },
+  {
+    "id": "shrapnel_burst",
+    "name": "Shrapnel Burst",
+    "description": "Explosions scatter white-hot fragments in every direction.",
+    "levels": [
+      {
+        "levelUpDescription": "Explosions fire 4 fragments\n35% weapon damage each"
+      },
+      {
+        "levelUpDescription": "Explosions fire 6 fragments (+2)\n40% weapon damage each"
+      },
+      {
+        "levelUpDescription": "Explosions fire 8 fragments (+2)\n50% dmg; inherits Crit & Pierce"
+      }
+    ]
+  },
+  {
+    "id": "soul_harvest",
+    "name": "Soul Harvest",
+    "description": "The dying breath of each enemy becomes your next weapon.",
+    "levels": [
+      {
+        "levelUpDescription": "35% on kill: 1 homing dart\n40% weapon damage"
+      },
+      {
+        "levelUpDescription": "40% on kill: 2 homing darts\n40% weapon damage"
+      },
+      {
+        "levelUpDescription": "45% on kill: 3 homing darts\n50% dmg; darts can Crit"
+      }
+    ]
+  },
+  {
+    "id": "rampage",
+    "name": "Rampage",
+    "description": "Don't stop killing. Every second without blood resets the counter.",
+    "levels": [
+      {
+        "levelUpDescription": "Kills within 1.8s grant +4% Dmg\nMax 6 stacks (+24%)"
+      },
+      {
+        "levelUpDescription": "Kills within 2s grant +6% Dmg\nMax 7 stacks (+42%)"
+      },
+      {
+        "levelUpDescription": "Kills within 2.2s grant +8% Dmg\nMax 8 (+64%) -> +12% Move Speed"
+      }
+    ]
+  },
+  {
+    "id": "overcharge",
+    "name": "Overcharge",
+    "description": "A capacitor builds charge between shots. Every few rounds... it discharges.",
+    "levels": [
+      {
+        "levelUpDescription": "Every 10th shot: Mega-bullet\n3x Dmg, +2 Pierce, 2x Size"
+      },
+      {
+        "levelUpDescription": "Every 8th shot: Mega-bullet\n4x Dmg, +3 Pierce, 2x Size"
+      },
+      {
+        "levelUpDescription": "Every 6th shot: Mega-bullet\n5x Dmg, +4 Pierce, 3x Size, Crit"
+      }
+    ]
+  },
+  {
+    "id": "homing_instinct",
+    "name": "Homing Instinct",
+    "description": "Your bullets want to find their target. Let them.",
+    "levels": [
+      {
+        "levelUpDescription": "Gentle bullet homing (160r)\n+60 Weapon Range\n+8% Damage"
+      },
+      {
+        "levelUpDescription": "Stronger homing (240r)\n+120 Range (+60)\n+16% Damage (+8%)"
+      },
+      {
+        "levelUpDescription": "Aggressive homing (340r)\n+200 Range (+80)\n+30% Damage (+14%)"
+      }
+    ]
+  },
+  {
+    "id": "bullet_trail",
+    "name": "Bullet Trail",
+    "description": "Every bullet paints a line of fire across the battlefield.",
+    "levels": [
+      {
+        "levelUpDescription": "Bullets leave fire trail\n0.5s duration, 20% weapon DPS"
+      },
+      {
+        "levelUpDescription": "Fire trail: 0.8s duration\n30% weapon DPS"
+      },
+      {
+        "levelUpDescription": "Fire trail: 1.2s, 40% DPS\nSlows enemies by 20%"
+      }
+    ]
+  },
+  {
+    "id": "chaos_theory",
+    "name": "Chaos Theory",
+    "description": "Hits fracture reality, triggering wild battlefield anomalies.",
+    "levels": [
+      {
+        "levelUpDescription": "20% on hit (0.35s CD): Anomaly\nSingularity 110r | Bubble 55% slow\n2 Clones 60% dmg | Mark 100% boom"
+      },
+      {
+        "levelUpDescription": "30% on hit (0.25s CD): Anomaly\nSingularity 130r | Bubble +35% taken\n2 Clones 75% (crit) | Mark 135%"
+      },
+      {
+        "levelUpDescription": "40% on hit (0.18s CD): Anomaly\nSingularity 150r | Bubble +45% taken\n2 Clones 90% (pierce) | Mark 175%"
+      }
+    ]
+  },
+  {
+    "id": "railgun_tech",
+    "name": "Railgun Tech",
+    "description": "One barrel. One round. One line of absolute destruction.",
+    "levels": [
+      {
+        "levelUpDescription": "1 shot, +40% Dmg, +2 Pierce\nHold to charge (1.6x, +15% Crit)\n+350 Speed, +120 Range, -20% spd"
+      },
+      {
+        "levelUpDescription": "1 shot, +75% Dmg, +4 Pierce\nFull charge: 1.85x, +15% Crit\n+550 Spd, +200 Rng, +15% Crit"
+      },
+      {
+        "levelUpDescription": "1 shot, +115% Dmg, +10 Pierce\nFull charge: 2.1x, +15% Crit\n+800 Spd, +300 Rng, +60% C.Mult"
+      }
+    ]
+  },
+  {
+    "id": "death_blossom",
+    "name": "Death Blossom",
+    "description": "A rotating turret deploys around you, filling the air with bullets.",
+    "levels": [
+      {
+        "levelUpDescription": "Every 2.2s: fire 10 bullets\n70% weapon dmg (can Crit)"
+      },
+      {
+        "levelUpDescription": "Every 1.8s: fire 14 bullets\n85% dmg (Crit + Pierce)"
+      },
+      {
+        "levelUpDescription": "Every 1.4s: fire 18 bullets\n100% dmg (Crit + Pierce)"
+      }
+    ]
+  },
+  {
+    "id": "omega_protocol",
+    "name": "Omega Protocol",
+    "description": "Cycles 3 volatile super-modes with brief recharge phases.",
+    "levels": [
+      {
+        "levelUpDescription": "4s active / 5s CD super-modes:\nPrism: 2 guns (45% dmg)\nLance: 1.2s strike (250% dmg)\nReactor: 90% DPS aura + nova"
+      },
+      {
+        "levelUpDescription": "4.5s active / 4s CD:\nPrism: 3 guns (55% dmg)\nLance: 0.9s (320% dmg, 80r)\nReactor: 130% aura + 220% nova"
+      },
+      {
+        "levelUpDescription": "5s active / 3s CD:\nPrism: 4 guns (65%, Crit)\nLance: 0.65s (400%, 95r, Crit)\nReactor: 175% aura + 300% stun"
+      }
+    ]
+  },
+  {
+    "id": "loaded_dice",
+    "name": "Loaded Dice",
+    "description": "Wildly expands weapon damage variance for jackpot hits.",
+    "levels": [
+      {
+        "levelUpDescription": "-2 Min Damage\n+10 Max Damage\n+8 Luck"
+      },
+      {
+        "levelUpDescription": "-4 Min Damage (-2)\n+22 Max Damage (+12)\n+18 Luck, +6% Crit Chance"
+      },
+      {
+        "levelUpDescription": "-5 Min Damage (-1)\n+38 Max Dmg, +30 Luck\n+15% Crit, +35% Crit Mult"
+      }
+    ]
+  },
+  {
+    "id": "seeker_barrage",
+    "name": "Seeker Barrage",
+    "description": "Fires wide salvos of curving micro-missiles that hunt foes.",
+    "levels": [
+      {
+        "levelUpDescription": "+1 Projectile, Homing (220r)\n+100 Range, arms at 120px (30% dud)\n+20 deg Spread, -90 Spd, 10% slower FR"
+      },
+      {
+        "levelUpDescription": "+2 Projectiles, Homing (300r)\n+180 Rng, +10% Armed Dmg (120px)\n+35 deg Spread, -130 Spd, 18% slower FR"
+      },
+      {
+        "levelUpDescription": "+3 Projectiles, Homing (380r)\n+260 Rng, +20% Armed Dmg (120px)\n+50 deg Spread, -170 Spd, 25% slower FR"
+      }
+    ]
+  },
+  {
+    "id": "gatling_core",
+    "name": "Gatling Core",
+    "description": "Converts your weapon into a high-RPM rotary heat cannon.",
+    "levels": [
+      {
+        "levelUpDescription": "1 shot, +80% Fire Rate\nRedline 65-99%: +25% Atk Spd\n-1.5/-2.5 Dmg, +3 deg Inacc, Overheat"
+      },
+      {
+        "levelUpDescription": "1 shot, +160% Fire Rate (+80%)\nRedline 65-99%: +35% Atk Spd\n-2/-3.5 Dmg, +5 deg Inacc, Overheat"
+      },
+      {
+        "levelUpDescription": "1 shot, +260% Fire Rate (+100%)\nRedline 65-99%: +45% Atk Spd\n-2.5/-4.5 Dmg, +7 deg Inacc, Overheat"
+      }
+    ]
+  },
+  {
+    "id": "pain_engine",
+    "name": "Pain Engine",
+    "description": "Stores blocked damage to unleash an overcharged Kinetic Slug.",
+    "levels": [
+      {
+        "levelUpDescription": "Store 100% mitigated dmg (cap 80)\nAt 15+: Slug (+2.0x charge dmg)\n1-5 Pierce, 280 KB, heals 2%/kill"
+      },
+      {
+        "levelUpDescription": "Charge cap 140 (+60)\nSlug: +2.75x charge dmg\n1-10 Pierce, 280 KB, heals 2%/kill"
+      },
+      {
+        "levelUpDescription": "Charge cap 220 (+80)\nSlug: +3.5x charge dmg\n1-15 Pierce, 280 KB, heals 2%/kill"
+      }
+    ]
+  },
+  {
+    "id": "shrapnel_carapace",
+    "name": "Shrapnel Carapace",
+    "description": "Reinforces armor and erupts in shrapnel when struck or blocking.",
+    "levels": [
+      {
+        "levelUpDescription": "+6 Armor, +20% Total Armor\nOn hit/block: 6 shrapnel\n10 + 25% Armor dmg (4.5s CD)"
+      },
+      {
+        "levelUpDescription": "+10 Armor, +35% Total Armor\nOn hit/block: 8 shrapnel (+2)\n14 + 35% Armor dmg (3.5s CD)"
+      },
+      {
+        "levelUpDescription": "+15 Armor, +50% Total Armor\nOn hit/block: 10 shrapnel (+2)\n18 + 45% Armor dmg (2.5s CD)"
+      }
+    ]
+  },
+  {
+    "id": "cryo_shatter",
+    "name": "Cryo Shatter",
+    "description": "Sub-zero rounds slow hordes and shatter chilled foes.",
+    "levels": [
+      {
+        "levelUpDescription": "Hits Chill (20% slow for 2s)\nChilled deaths shatter:\n65r for 30% weapon dmg"
+      },
+      {
+        "levelUpDescription": "Chill: 30% slow for 2s\nShatter: 75r for 45% dmg\nShatter spreads Chill"
+      },
+      {
+        "levelUpDescription": "Chill: 40% slow; 12% Freeze (1.2s)\nFrozen take +35% Crit Mult\nShatter: 85r for 55% dmg"
+      }
+    ]
+  },
+  {
+    "id": "static_overload",
+    "name": "Static Overload",
+    "description": "High-voltage rounds arc lightning across packed enemies.",
+    "levels": [
+      {
+        "levelUpDescription": "20% on hit: chain lightning\n2 foes, 35% weapon dmg\n0.15s stun"
+      },
+      {
+        "levelUpDescription": "30% on hit: chain lightning (+10%)\n3 foes (+1), 40% dmg (+5%)\n0.15s stun"
+      },
+      {
+        "levelUpDescription": "40% on hit: chain lightning (+10%)\n3 foes, 45% dmg (+5%)\n0.2s stun (+0.05s)"
+      }
+    ]
+  },
+  {
+    "id": "siege_protocol",
+    "name": "Siege Protocol",
+    "description": "Hold still to deploy mines, repulse foes, and lock a heavy cannon.",
+    "levels": [
+      {
+        "levelUpDescription": "Stop 0.4s: Repulse 140r (5s CD)\nMines: 2.5s (max 3, 120% dmg)\n1 shell: +140% Dmg, 2x Size, +1 Prc\n+10 Armor, 50% slower Fire Rate"
+      },
+      {
+        "levelUpDescription": "Repulse 160r | Mines 2s (max 4)\n160% mine dmg, 30% slow\n+210% Dmg, 2.25x Size, +2 Pierce\n+16 Armor, 45% slower Fire Rate"
+      },
+      {
+        "levelUpDescription": "Repulse 180r | Mines 1.5s (max 5)\n200% mine dmg, 40% slow, 65r wave\n+300% Dmg, 2.5x Size, +3 Pierce\n+22 Armor, 40% slower Fire Rate"
+      }
+    ]
+  }
+]

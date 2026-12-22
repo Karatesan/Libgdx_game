@@ -32,7 +32,7 @@ import space.earlygrey.shapedrawer.ShapeDrawer;
  */
 public class LevelUpUIBuilder implements Disposable {
 
-    private static final float CARD_HEIGHT = 410f;
+    private static final float CARD_HEIGHT = 440f;
     private static final float CELEBRATION_DURATION = 0.55f;
     private static final float FADE_OUT_DURATION = 0.18f;
     private static final float GLIDE_DURATION = 0.28f;
@@ -43,6 +43,7 @@ public class LevelUpUIBuilder implements Disposable {
     private final BitmapFont bodyFont;
     private final BitmapFont smallFont;
     private final ShapeDrawer shapeDrawer;
+    private final DecoPainter deco;
     private final Stage stage;
     private final PerkDirector perkDirector;
     private final PerkSelectionListener callback;
@@ -68,6 +69,7 @@ public class LevelUpUIBuilder implements Disposable {
         this.bodyFont = bodyFont;
         this.smallFont = smallFont;
         this.shapeDrawer = shapeDrawer;
+        this.deco = new DecoPainter(shapeDrawer);
         this.stage = stage;
         this.callback = callback;
         this.perkDirector = perkDirector;
@@ -137,7 +139,7 @@ public class LevelUpUIBuilder implements Disposable {
             + "   |   WAVE " + currentWave;
         Label slotsLabel = new Label(slotsText, new Label.LabelStyle(smallFont, PerkCardTheme.MUTED_SLATE));
         slotsLabel.setAlignment(Align.center);
-        rootTable.add(slotsLabel).colspan(cols).padBottom(16f);
+        rootTable.add(slotsLabel).colspan(cols).padBottom(34f);
         rootTable.row();
 
         // ── Cards + Optional Banish Button ──
@@ -358,52 +360,25 @@ public class LevelUpUIBuilder implements Disposable {
 
         @Override
         public void draw(Batch batch, float parentAlpha) {
-            float x = getX();
-            float y = getY();
-            float w = getWidth();
-            float h = getHeight();
+            validate();
+            float x = getX(), y = getY(), w = getWidth(), h = getHeight();
             float alpha = parentAlpha * getColor().a;
             if (alpha <= 0.001f) return;
+            boolean active = enabled && isHovered;
 
-            Color fill = (enabled && isHovered) ? hoverBgColor : bgColor;
-            workColor.set(0f, 0f, 0f, 0.35f * alpha);
-            shapeDrawer.setColor(workColor);
-            shapeDrawer.filledRectangle(x + 2f, y - 2f, w, h);
+            deco.color(Color.BLACK, 0.45f * alpha);
+            deco.plaque(x + 1f, y - 4f, w, h);
+            deco.color(active ? PerkCardTheme.BRASS_BRIGHT : borderColor, alpha);
+            deco.plaque(x, y, w, h);
 
-            workColor.set(fill.r, fill.g, fill.b, fill.a * alpha);
-            shapeDrawer.setColor(workColor);
-            shapeDrawer.filledRectangle(x, y, w, h);
+            Color fill = active ? hoverBgColor : bgColor;
+            workColor.set(fill.r, fill.g, fill.b, 1f);
+            deco.color(workColor, alpha);
+            deco.plaque(x + 3f, y + 2f, w - 6f, h - 4f);
 
-            workColor.set(borderColor.r, borderColor.g, borderColor.b,
-                (isHovered && enabled ? 0.98f : 0.72f) * alpha);
-            shapeDrawer.setColor(workColor);
-            shapeDrawer.rectangle(x, y, w, h, isHovered && enabled ? 1.8f : 1.3f);
-
-            // Inner Art Deco hairline inset
-            workColor.set(borderColor.r, borderColor.g, borderColor.b,
-                (isHovered && enabled ? 0.55f : 0.34f) * alpha);
-            shapeDrawer.setColor(workColor);
-            shapeDrawer.rectangle(x + 3.5f, y + 3.5f, w - 7f, h - 7f, 1f);
-
-            // Stepped Art Deco corner ticks
-            float t = 5f;
-            workColor.set(PerkCardTheme.BRASS_BRIGHT.r, PerkCardTheme.BRASS_BRIGHT.g,
-                PerkCardTheme.BRASS_BRIGHT.b, (isHovered && enabled ? 0.85f : 0.45f) * alpha);
-            shapeDrawer.setColor(workColor);
-            shapeDrawer.line(x, y + h, x + t, y + h, 1.5f);
-            shapeDrawer.line(x, y + h, x, y + h - t, 1.5f);
-            shapeDrawer.line(x + w, y + h, x + w - t, y + h, 1.5f);
-            shapeDrawer.line(x + w, y + h, x + w, y + h - t, 1.5f);
-            shapeDrawer.line(x, y, x + t, y, 1.5f);
-            shapeDrawer.line(x, y, x, y + t, 1.5f);
-            shapeDrawer.line(x + w, y, x + w - t, y, 1.5f);
-            shapeDrawer.line(x + w, y, x + w, y + t, 1.5f);
-
-            // Tiny brass diamond end-caps
-            workColor.set(borderColor.r, borderColor.g, borderColor.b, 0.9f * alpha);
-            shapeDrawer.setColor(workColor);
-            shapeDrawer.filledPolygon(x + 7f, y + h * 0.5f, 4, 2.2f, MathUtils.PI * 0.25f);
-            shapeDrawer.filledPolygon(x + w - 7f, y + h * 0.5f, 4, 2.2f, MathUtils.PI * 0.25f);
+            deco.color(borderColor, alpha);
+            deco.diamond(x + h * 0.5f + 4f, y + h * 0.5f, 3f);
+            deco.diamond(x + w - h * 0.5f - 4f, y + h * 0.5f, 3f);
 
             batch.setColor(Color.WHITE);
             super.draw(batch, parentAlpha);
@@ -438,11 +413,11 @@ public class LevelUpUIBuilder implements Disposable {
             workColor.set(PerkCardTheme.BRASS_BRIGHT.r, PerkCardTheme.BRASS_BRIGHT.g,
                 PerkCardTheme.BRASS_BRIGHT.b, 0.9f * alpha);
             shapeDrawer.setColor(workColor);
-            shapeDrawer.filledPolygon(cx, cy, 4, 4.2f, MathUtils.PI * 0.25f);
-            shapeDrawer.filledPolygon(cx - 12f, cy, 4, 2.4f, MathUtils.PI * 0.25f);
-            shapeDrawer.filledPolygon(cx + 12f, cy, 4, 2.4f, MathUtils.PI * 0.25f);
-            shapeDrawer.filledPolygon(x, cy, 4, 2.2f, MathUtils.PI * 0.25f);
-            shapeDrawer.filledPolygon(x + w, cy, 4, 2.2f, MathUtils.PI * 0.25f);
+            deco.diamond(cx, cy, 5f);
+            deco.diamond(cx - 12f, cy, 3f);
+            deco.diamond(cx + 12f, cy, 3f);
+            deco.diamond(x, cy, 2.5f);
+            deco.diamond(x + w, cy, 2.5f);
 
             batch.setColor(Color.WHITE);
         }

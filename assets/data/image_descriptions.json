@@ -1,0 +1,226 @@
+{
+  "style_config": {
+    "style_prefix": "Game perk icon asset, single isolated iconic gadget, blend of Victorian steampunk and 1920s Art Deco design, ornate brass, copper, dark steel, glowing amber glass gauges, geometric sunburst engravings, crisp studio lighting, high contrast, ",
+    "style_suffix": ", single self-contained object floating in center, isolated on a plain solid dark neutral studio background, clean sharp silhouette, no background scenery, no text, no letters, no border",
+    "target_width": 480,
+    "target_height": 288,
+    "bottom_badge_clearance_px": 22
+  },
+  "perks": [
+    {
+      "id": "heavy_ordnance",
+      "name": "Heavy Ordnance",
+      "visual_prompt": "a massive oversized artillery shell lying diagonally, thick polished brass casing with fluted Art Deco ribs, dark hardened steel armor-piercing tip, broad copper driving band, Victorian filigree engraved around the base, heavy and imposing proportions, warm amber rim light along the metal"
+    },
+    {
+      "id": "bullet_hose",
+      "name": "Bullet Hose",
+      "visual_prompt": "a compact multi-barrel brass machine gun in side view, cluster of overheated copper barrels glowing orange at the muzzles, short curled ammunition belt of chunky brass cartridges feeding into the receiver, dark mahogany grip, round pressure gauge on top, stepped Art Deco housing"
+    },
+    {
+      "id": "wall_of_lead",
+      "name": "Wall of Lead",
+      "visual_prompt": "a stubby sawed-off shotgun with five wide flared brass barrels arranged in a symmetrical fan, dark mahogany stock with Victorian scroll carving, heavy copper hinge mechanism, large exposed hammer, bold Art Deco sunburst plate where the barrels meet, menacing wide muzzles"
+    },
+    {
+      "id": "choke_tube",
+      "name": "Choke Tube",
+      "visual_prompt": "a tapered conical brass muzzle attachment in three-quarter view, wide knurled collar narrowing through stepped Art Deco rings to a tight steel opening, iris of overlapping copper blades inside, a single thin concentrated amber beam emerging from the tip, precise machined surfaces"
+    },
+    {
+      "id": "lucky_strikes",
+      "name": "Lucky Strikes",
+      "visual_prompt": "an open brass revolver cylinder seen from the front, one chamber blazing with bright golden light while a second cartridge springs forward behind it, large emerald enamel four-leaf clover set in the center hub, geometric Art Deco rays engraved between the chambers, polished copper rim"
+    },
+    {
+      "id": "assassins_mark",
+      "name": "Assassin's Mark",
+      "visual_prompt": "a slender ornate stiletto dagger piercing vertically through a round brass crosshair medallion, dark steel blade, glowing crimson glass lens at the center of the crosshair, black enamel and gold Art Deco chevrons on the hilt, sharp symmetrical and sinister silhouette"
+    },
+    {
+      "id": "surgical_precision",
+      "name": "Surgical Precision",
+      "visual_prompt": "a gleaming steel surgical scalpel mounted beneath a brass telescopic magnifying lens, large round amber glass optic with fine etched aiming lines, small copper adjustment gears at the joint, slim fluted Art Deco handle with Victorian engraving, razor-sharp highlight along the blade edge"
+    },
+    {
+      "id": "bouncing_chaos",
+      "name": "Bouncing Chaos",
+      "visual_prompt": "a rounded brass bullet coated in glossy translucent amber rubber, compressed against a thick coiled copper spring that is ready to launch it, elastic polymer stretching around the casing, dark steel Art Deco base plate with stepped edges, playful and energetic chunky silhouette"
+    },
+    {
+      "id": "explosive_rounds",
+      "name": "Explosive Rounds",
+      "visual_prompt": "a single fat bullet shaped like a miniature warhead, polished brass casing with small copper tail fins, cracked glowing orange core visible through a round glass porthole, short sparking fuse at the back, red enamel nose cone with Art Deco sunburst rays"
+    },
+    {
+      "id": "pinball_wizard",
+      "name": "Pinball Wizard",
+      "visual_prompt": "a large mirror-polished steel ball held between two crossed brass pinball flippers, glowing amber bumper ring behind it, copper springs at the flipper pivots, bold Art Deco fan motif in black enamel and gold, bright electric glints on the ball, compact symmetrical composition"
+    },
+    {
+      "id": "extended_barrel",
+      "name": "Extended Barrel",
+      "visual_prompt": "an extremely long elegant rifle barrel placed diagonally, dark blued steel tube reinforced by evenly spaced polished brass rings, flared Art Deco muzzle brake with stepped fins, short mahogany fore-end with Victorian inlay, small copper sighting scope mounted on top, sleek elongated silhouette"
+    },
+    {
+      "id": "depleted_uranium",
+      "name": "Depleted Uranium",
+      "visual_prompt": "a dense dark metal penetrator dart punching cleanly through three small stacked steel discs, faint sickly green glow leaking from seams in the dart, brass collar with Art Deco grooves, jagged torn metal around each hole, heavy sharp-pointed silhouette"
+    },
+    {
+      "id": "thick_skin",
+      "name": "Thick Skin",
+      "visual_prompt": "a broad muscular armored torso cuirass of thick riveted dark leather and hammered copper plates, glowing red glass heart-shaped chamber at the center of the chest, heavy brass buckles, layered Art Deco shoulder ridges, sturdy bulky silhouette"
+    },
+    {
+      "id": "second_wind",
+      "name": "Second Wind",
+      "visual_prompt": "a pair of mechanical lungs made of copper bellows and polished brass ribs, soft green luminous vapor glowing inside glass chambers, central brass windpipe with a small round pressure gauge, symmetrical Art Deco fan-shaped folds, calm restorative light"
+    },
+    {
+      "id": "iron_plates",
+      "name": "Iron Plates",
+      "visual_prompt": "a heavy shield built from three overlapping dark iron plates, thick polished brass edges and large rivets, glowing pale blue energy ring pulsing at the central boss, geometric Art Deco sunburst radiating across the metal, solid symmetrical defensive silhouette"
+    },
+    {
+      "id": "adrenaline_rush",
+      "name": "Adrenaline Rush",
+      "visual_prompt": "a large ornate brass syringe placed diagonally, thick glass barrel filled with glowing fiery red serum, copper plunger with a winged Art Deco handle, small pressure gauge with its needle at maximum, sharp steel needle with one luminous droplet, Victorian engraved finger grips"
+    },
+    {
+      "id": "bloodthirst",
+      "name": "Bloodthirst",
+      "visual_prompt": "an ornate brass goblet brimming with glowing crimson liquid, bowl gripped by two large curved steel vampire fangs, ruby glass set in the stem, black enamel Art Deco chevrons around the foot, single thick red drip running down the side, dark gothic Victorian silhouette"
+    },
+    {
+      "id": "phase_shift",
+      "name": "Phase Shift",
+      "visual_prompt": "a brass pocket watch splitting into two overlapping versions, one solid polished metal and the other a translucent ghostly cyan glass echo shifted to the side, exposed gears at the center, elegant Art Deco radial dial without numerals, strong clean outline"
+    },
+    {
+      "id": "last_stand",
+      "name": "Last Stand",
+      "visual_prompt": "a snarling mechanical wolf head of battered dark steel and scratched brass plates, one cracked glowing amber eye, bared sharp copper teeth, broken armor seams leaking fierce red light, angular Art Deco fur ridges swept backward, defiant aggressive silhouette"
+    },
+    {
+      "id": "cheat_death",
+      "name": "Cheat Death",
+      "visual_prompt": "a polished brass skull with a large clockwork winding key in its side, one glowing golden vacuum tube burning inside the open cranium, copper gears visible behind the jaw, Art Deco sunburst halo attached behind the head, dark steel teeth, bold symmetrical silhouette"
+    },
+    {
+      "id": "juggernaut",
+      "name": "Juggernaut",
+      "visual_prompt": "a hulking armored steam locomotive front reshaped as a battering ram, huge wedge-shaped dark steel plow, thick riveted brass boiler, single glowing amber headlamp, two short copper smokestacks, stepped Art Deco grille, massive compact silhouette viewed from a low three-quarter angle"
+    },
+    {
+      "id": "supply_runner",
+      "name": "Supply Runner",
+      "visual_prompt": "a single Victorian leather boot with polished brass wings at the ankle, large copper horseshoe magnet mounted on the heel with glowing amber tips, small gears along the sole, geometric Art Deco feather pattern on the wings, dynamic forward-leaning silhouette"
+    },
+    {
+      "id": "scavenger",
+      "name": "Scavenger",
+      "visual_prompt": "a mechanical brass raven clutching a large glowing blue crystal in its claws, layered copper feathers with Art Deco geometric cuts, round amber lens eye, dark steel beak, small exposed gear at the wing joint, wings half folded, compact recognizable silhouette"
+    },
+    {
+      "id": "jackpot",
+      "name": "Jackpot",
+      "visual_prompt": "a compact brass slot machine with a stepped Art Deco skyscraper shape, three large reels each displaying a golden star, copper side lever with a red glass ball, a few chunky gold coins spilling from the tray, warm amber bulbs along the crown, dark mahogany side panels"
+    },
+    {
+      "id": "chain_reaction",
+      "name": "Chain Reaction",
+      "visual_prompt": "three round brass bombs joined tightly by thick copper chain links in a triangular cluster, the first cracking open with fiery orange light, the second glowing hot, the third with a lit fuse, Art Deco sunburst engravings on each sphere, connected single silhouette"
+    },
+    {
+      "id": "shrapnel_burst",
+      "name": "Shrapnel Burst",
+      "visual_prompt": "a spherical brass grenade frozen at the moment of rupture, eight large white-hot jagged steel shards radiating symmetrically like an Art Deco starburst, blazing orange core at the center, broken copper bands curling outward, compact star-shaped silhouette"
+    },
+    {
+      "id": "soul_harvest",
+      "name": "Soul Harvest",
+      "visual_prompt": "an ornate brass Victorian lantern with a curved dark steel scythe blade fixed to its top, glowing teal ghostly spirit with a simple skull face trapped behind the glass, three small luminous darts circling close to the lantern, Art Deco arched frame, haunting clear silhouette"
+    },
+    {
+      "id": "rampage",
+      "name": "Rampage",
+      "visual_prompt": "a brutal mechanical gauntlet clenched into a fist, dark steel knuckles with thick brass spikes, glowing red pressure tubes running along the forearm, round gauge with its needle deep in the red zone, copper pistons at the wrist, angular Art Deco armor plates"
+    },
+    {
+      "id": "overcharge",
+      "name": "Overcharge",
+      "visual_prompt": "a large glass capacitor cylinder overflowing with brilliant electric blue energy, a single oversized brass bullet suspended inside, heavy copper coils wrapped around both ends, stepped Art Deco brass caps, short bright arcs hugging the glass, powerful upright silhouette"
+    },
+    {
+      "id": "homing_instinct",
+      "name": "Homing Instinct",
+      "visual_prompt": "a brass bullet with small curved copper fins and a glowing amber glass eye set in its nose, delicate compass rose ring encircling its body, tiny steering gears near the tail, Art Deco feather engraving along the casing, curved agile posture as if turning toward prey"
+    },
+    {
+      "id": "bullet_trail",
+      "name": "Bullet Trail",
+      "visual_prompt": "a polished brass bullet flying diagonally with a thick stylized ribbon of orange fire attached behind it, flames shaped into bold layered Art Deco curves, glowing hot copper base, dark steel tip, short compact comet-like silhouette with crisp flame edges"
+    },
+    {
+      "id": "chaos_theory",
+      "name": "Chaos Theory",
+      "visual_prompt": "a fractured brass armillary sphere with tilted interlocking rings, swirling violet black-hole singularity at its center, cracked glass shards held in orbit close to the rings, copper gears bent out of alignment, broken Art Deco symmetry, vivid purple and amber glow"
+    },
+    {
+      "id": "railgun_tech",
+      "name": "Railgun Tech",
+      "visual_prompt": "a long sleek railgun rifle in side view, two parallel dark steel rails with an intense cyan energy line between them, heavy copper induction coils along the length, glowing vacuum tubes on the receiver, mahogany stock with brass inlay, streamlined Art Deco fins"
+    },
+    {
+      "id": "death_blossom",
+      "name": "Death Blossom",
+      "visual_prompt": "a mechanical brass flower seen from the front, layered copper petals opening symmetrically with a short dark gun barrel at the tip of each petal, glowing red glass core at the center, rotating gear ring beneath the petals, elegant deadly Art Deco rosette silhouette"
+    },
+    {
+      "id": "omega_protocol",
+      "name": "Omega Protocol",
+      "visual_prompt": "a circular brass reactor device divided into three bold segments, one holding a triangular crystal prism, one a glowing golden lance tip, one a blazing orange energy core, heavy dark steel outer ring with copper clamps, central rotating gear, monumental Art Deco symmetry"
+    },
+    {
+      "id": "loaded_dice",
+      "name": "Loaded Dice",
+      "visual_prompt": "a pair of large chunky dice pressed together, dark mahogany faces with polished brass edges and glowing amber pips, one die cracked open to reveal a hidden lead weight and tiny copper gears, Art Deco corner ornaments, glossy high-contrast surfaces"
+    },
+    {
+      "id": "seeker_barrage",
+      "name": "Seeker Barrage",
+      "visual_prompt": "a compact brass missile launcher pod with a fan of four stubby micro-missiles emerging from its tubes, red enamel nose cones with small glowing glass eyes, curved copper fins, dark steel housing with stepped Art Deco panels, wide symmetrical fan silhouette"
+    },
+    {
+      "id": "gatling_core",
+      "name": "Gatling Core",
+      "visual_prompt": "a rotary gatling barrel assembly viewed from a front three-quarter angle, six thick steel barrels glowing red-hot around a blazing orange furnace core, brass radiator fins, large heat gauge with its needle in the red, copper steam valves, circular Art Deco turbine housing"
+    },
+    {
+      "id": "pain_engine",
+      "name": "Pain Engine",
+      "visual_prompt": "a heavy iron heart-shaped engine with thick brass pistons compressing its sides, glowing crimson energy building behind a cracked round glass window, a massive blunt steel slug loaded in a short front barrel, copper pressure pipes, angular Art Deco armor ribs"
+    },
+    {
+      "id": "shrapnel_carapace",
+      "name": "Shrapnel Carapace",
+      "visual_prompt": "a mechanical beetle shell of overlapping dark steel and brass armor plates, large jagged metal spikes bursting outward from the seams, hot orange light glowing between the plates, Art Deco scarab symmetry with engraved radiating lines, rugged spiked silhouette"
+    },
+    {
+      "id": "cryo_shatter",
+      "name": "Cryo Shatter",
+      "visual_prompt": "a brass bullet encased in a large jagged block of pale blue ice, deep bright cracks splitting the crystal, frost creeping over a copper collar with a small frozen gauge, sharp ice facets cut like Art Deco geometry, cold cyan glow against warm metal"
+    },
+    {
+      "id": "static_overload",
+      "name": "Static Overload",
+      "visual_prompt": "a compact Tesla coil with a polished copper torus on top, thick bright blue-white lightning arcs curling back to its brass base, tightly wound copper column, two glowing vacuum tubes at the sides, stepped Art Deco pedestal in dark steel, bold upright silhouette"
+    },
+    {
+      "id": "siege_protocol",
+      "name": "Siege Protocol",
+      "visual_prompt": "an extraordinarily long-barreled siege rifle resting on a tall tripod, full weapon visible in side view with the barrel angled slightly downward, slender barrel twice the length of a normal rifle, dark walnut-brown casing clasped by thick polished brass bands, thin glowing pale blue energy line running along the barrel, flared ornate brass muzzle, compact brass scope with a blue glass lens, short mahogany stock with Victorian engraving, three sturdy dark navy steel tripod legs spread wide with rounded brass feet, stepped Art Deco swivel mount, entire rifle and all three legs fully inside the frame, bold elongated silhouette"
+    }
+  ]
+}

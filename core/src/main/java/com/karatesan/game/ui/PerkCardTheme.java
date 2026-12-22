@@ -28,65 +28,33 @@ public final class PerkCardTheme {
     public static final Color MINT_BUFF = Color.valueOf("8BB896");
     public static final Color CORAL_PENALTY = Color.valueOf("D47A6A");
 
-    public static final PerkCardTheme COMMON = new PerkCardTheme(
-        "COMMON",
-        Color.valueOf("84827D"),
-        Color.valueOf("B5B0A6"),
-        Color.valueOf("3A3936"),
-        Color.valueOf("1D1E21"),
-        Color.valueOf("151619"),
-        Color.valueOf("54524E"),
-        Color.valueOf("9A968E"),
-        Color.valueOf("2B2B2E"),
-        Color.valueOf("CFCBC2"),
-        false,
-        false
-    );
+    // Iron + charcoal enamel
+    public static final PerkCardTheme COMMON = new PerkCardTheme("COMMON",
+        Color.valueOf("7C7A76"), Color.valueOf("C9C5BB"), Color.valueOf("1E1D1C"),
+        Color.valueOf("2B2C31"), Color.valueOf("121316"), Color.valueOf("6A6761"),
+        Color.valueOf("A8A499"), Color.valueOf("2E2E32"), Color.valueOf("D9D5CB"),
+        false, false);
 
-    public static final PerkCardTheme UNCOMMON = new PerkCardTheme(
-        "UNCOMMON",
-        Color.valueOf("5F917F"),
-        Color.valueOf("97BFA9"),
-        Color.valueOf("2D473F"),
-        Color.valueOf("19211E"),
-        Color.valueOf("121816"),
-        Color.valueOf("8C5E3C"),
-        Color.valueOf("6D9E8B"),
-        Color.valueOf("22302B"),
-        Color.valueOf("B5D1C2"),
-        false,
-        false
-    );
+    // Copper + verdigris enamel
+    public static final PerkCardTheme UNCOMMON = new PerkCardTheme("UNCOMMON",
+        Color.valueOf("A8673F"), Color.valueOf("E3A878"), Color.valueOf("2B170E"),
+        Color.valueOf("1B3C34"), Color.valueOf("0C1916"), Color.valueOf("5F917F"),
+        Color.valueOf("6FB59B"), Color.valueOf("1D4238"), Color.valueOf("C4E6D6"),
+        false, false);
 
-    public static final PerkCardTheme RARE = new PerkCardTheme(
-        "RARE",
-        Color.valueOf("5D89A8"),
-        Color.valueOf("9AC0D9"),
-        Color.valueOf("273D4F"),
-        Color.valueOf("171E28"),
-        Color.valueOf("11161F"),
-        Color.valueOf("A88442"),
-        Color.valueOf("6E9AB8"),
-        Color.valueOf("1E2C3B"),
-        Color.valueOf("B7D4E8"),
-        false,
-        false
-    );
+    // Brass + cobalt enamel
+    public static final PerkCardTheme RARE = new PerkCardTheme("RARE",
+        Color.valueOf("B08D4A"), Color.valueOf("E8CF93"), Color.valueOf("261C0D"),
+        Color.valueOf("1A3557"), Color.valueOf("0B1422"), Color.valueOf("5D89A8"),
+        Color.valueOf("6FAEDD"), Color.valueOf("1D3D61"), Color.valueOf("C9E3F7"),
+        false, false);
 
-    public static final PerkCardTheme LEGENDARY = new PerkCardTheme(
-        "LEGENDARY",
-        Color.valueOf("D4A449"),
-        Color.valueOf("F2D894"),
-        Color.valueOf("6E471B"),
-        Color.valueOf("221B15"),
-        Color.valueOf("17120E"),
-        Color.valueOf("A65E2E"),
-        Color.valueOf("D4873B"),
-        Color.valueOf("362516"),
-        Color.valueOf("F2D894"),
-        true,
-        true
-    );
+    // Gold + oxblood enamel
+    public static final PerkCardTheme LEGENDARY = new PerkCardTheme("LEGENDARY",
+        Color.valueOf("D9A441"), Color.valueOf("FFE9A8"), Color.valueOf("351D0A"),
+        Color.valueOf("4A171C"), Color.valueOf("180A0B"), Color.valueOf("D4A449"),
+        Color.valueOf("F0A040"), Color.valueOf("5E1C1F"), Color.valueOf("FFE3A0"),
+        true, true);
 
     public final String label;
     public final Color frameOuter;
