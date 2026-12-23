@@ -26,6 +26,7 @@ public class ProjectileTemplateComponent implements Component, Pool.Poolable {
     //homing--------------------------------------
     public int homingLevel = 0;
     public float homingRange = 0f;
+    public float homingConeHalfAngleDeg = 55f;
 
     //arming--------------------------------------
     public float armingDistance = 0f;
@@ -56,6 +57,7 @@ public class ProjectileTemplateComponent implements Component, Pool.Poolable {
 
         homingLevel = 0;
         homingRange = 0f;
+        homingConeHalfAngleDeg = 55f;
 
         armingDistance = 0f;
         unarmedDamageMultiplier = 1f;

@@ -111,8 +111,11 @@ public class SiegeProtocolSystem extends EntitySystem implements PausableSystem 
                 siege.mineSpawnTimer = Math.max(siege.mineSpawnTimer, 0.35f);
 
                 if (siege.repulseCooldownTimer <= 0f && siege.repulseRadius > 0f) {
+                    WeaponComponent wpn = Mappers.weapon.get(player);
+                    OffensiveStatsComponent off = Mappers.offense.get(player);
+                    float repulseDmg = (wpn != null && off != null) ? WeaponComponent.averageDamage(wpn, off) : 10f;
                     RadialPulseHelper.emitShockwave(factory, enemyGrid, queryCandidates, player, pt.x, pt.y,
-                        siege.repulseRadius, 0f, siege.repulseKnockback, HitSourceType.SIEGE, 1, 0,
+                        siege.repulseRadius, repulseDmg, siege.repulseKnockback, HitSourceType.SIEGE, 1, 0,
                         REPULSE_COLOR, 0.25f);
                     siege.repulseCooldownTimer = siege.repulseCooldown;
                 }

@@ -1,7 +1,7 @@
 {
   "style_config": {
-    "style_prefix": "Game perk icon asset, single isolated iconic gadget, blend of Victorian steampunk and 1920s Art Deco design, ornate brass, copper, dark steel, glowing amber glass gauges, geometric sunburst engravings, crisp studio lighting, high contrast, ",
-    "style_suffix": ", single self-contained object floating in center, isolated on a plain solid dark neutral studio background, clean sharp silhouette, no background scenery, no text, no letters, no border",
+    "style_prefix": "Full-bleed 16:9 vintage 1920s hand-drawn black India ink cartoon illustration on warm aged sepia-cream parchment paper, Fallout 2 Vault Boy visual wit meets BioShock Art Deco editorial comic style, bold varying-weight black ink outlines, crisp woodcut crosshatching, restrained vintage screenprint spot colors of deep navy blue, antique brass gold, glowing pale aether-cyan, burnt copper-orange, dark iron charcoal, and muted crimson, starring The Architect heroine mascot (tall dark navy gold-trimmed Victorian witch-hunter hat, wavy shoulder-length blonde hair, deep navy high-collared coat with brass pauldrons, glowing pale-cyan aether backpack, mechanical forearm brace, brown leather gloves, cream trousers, dark brown boots) and when armed wielding her single signature modifiable steampunk aether rifle (dark-steel barrel with glowing pale-cyan energy channel, ornate gilded brass filigree and carved brass scope, cyan capacitor vial, walnut wood stock, conduit hose linked to her backpack), with expressive 1920s vintage cartoon eyes featuring crisp white sclera, clean black outlines, and dark pupils/irises, ",
+    "style_suffix": ", full-bleed wide horizontal 5:3 panel illustration on warm aged sepia parchment with subtle comic ink motion lines, key focal details positioned comfortably inside the upper 85 percent of the frame, clean hand-inked 2D cartoon art, no text, no letters, no numbers, no borders, no frames",
     "target_width": 480,
     "target_height": 288,
     "bottom_badge_clearance_px": 22
@@ -10,217 +10,217 @@
     {
       "id": "heavy_ordnance",
       "name": "Heavy Ordnance",
-      "visual_prompt": "a massive oversized artillery shell lying diagonally, thick polished brass casing with fluted Art Deco ribs, dark hardened steel armor-piercing tip, broad copper driving band, Victorian filigree engraved around the base, heavy and imposing proportions, warm amber rim light along the metal"
+      "visual_prompt": "left-side braced heavy-recoil firing stance facing right, knees bent and leaning slightly back against massive kickback with a fierce triumphant grin; both gloved hands firmly gripping and shouldering her signature steampunk aether rifle (walnut stock pressed solidly against her shoulder, front hand gripping the forestock, conduit hose cleanly connected to her cyan backpack) as the muzzle erupts in a roaring fiery orange heavy-caliber blast with heavy recoil shockwaves and curling smoke, firing a single massive blazing molten-orange armor-piercing round straight rightward that blows clean jagged glowing molten holes right through two thick vertical riveted dark iron armor plates standing one behind the other in staggered horizontal depth perspective with flying sparks and trails of smoke"
     },
     {
       "id": "bullet_hose",
       "name": "Bullet Hose",
-      "visual_prompt": "a compact multi-barrel brass machine gun in side view, cluster of overheated copper barrels glowing orange at the muzzles, short curled ammunition belt of chunky brass cartridges feeding into the receiver, dark mahogany grip, round pressure gauge on top, stepped Art Deco housing"
+      "visual_prompt": "right-center dynamic front three-quarter medium shot leaning far backward and skidding on her heels facing left, navy coat tails flying wildly behind her to the right and tall hat tilted askew; manic open-mouthed laugh as she clamps both gloved hands onto her violently shaking glowing-hot signature steampunk aether rifle retrofitted with an oversized brass drum magazine, venting white steam with its backpack hose pulsing as it sprays chaotic criss-crossing orange-and-cyan bullet streaks straight up, down, and wildly off-axis, peppering comic bullet holes all around the outer rim and wooden legs of a riveted iron bullseye target on the left while hilariously leaving its dead center untouched, with a fountain of spent brass casings erupting around her boots"
     },
     {
       "id": "wall_of_lead",
       "name": "Wall of Lead",
-      "visual_prompt": "a stubby sawed-off shotgun with five wide flared brass barrels arranged in a symmetrical fan, dark mahogany stock with Victorian scroll carving, heavy copper hinge mechanism, large exposed hammer, bold Art Deco sunburst plate where the barrels meet, menacing wide muzzles"
+      "visual_prompt": "tight bottom-left waist-up worm's-eye foreground crop firing diagonally upward toward the upper right, fierce mischievous squint and tight toothy grin; weathered leather chest bandolier holding six clearly visible muted-crimson and brass heavy scatter shells strapped across her navy coat as both gloved hands firmly brace and fire her signature steampunk aether rifle (stock pressed to her shoulder, conduit hose linked to her backpack, intact full barrel ending cleanly at the muzzle with NO floating barrel pieces); strictly at the very end tip of the barrel muzzle erupts a huge jagged orange-and-ink starburst muzzle flash launching a wide expanding fan of dark buckshot pellets and cream smoke strictly forward into open air to the right (zero pellets overlapping the gun), blasting a startled brass clockwork robot tumbling head-over-heels upside-down into the upper-right air with flying gears, rivets, and puffs of steam"
     },
     {
       "id": "choke_tube",
       "name": "Choke Tube",
-      "visual_prompt": "a tapered conical brass muzzle attachment in three-quarter view, wide knurled collar narrowing through stepped Art Deco rings to a tight steel opening, iris of overlapping copper blades inside, a single thin concentrated amber beam emerging from the tip, precise machined surfaces"
+      "visual_prompt": "tight upper-body side three-quarter close-up centered-left looking right, one expressive cartoon eye squinted sharply behind the gilded brass scope of her signature steampunk aether rifle with a cool laser-focused smirk; with her gloved left hand she twists a sleek engraved brass iris-aperture dial collar fitted snugly around her rifle's barrel (no flared funnel or trumpet), while right past the muzzle faint scattered orange spread-lines are visually pinched inward by glowing golden geometric chevron focusing rings into a single razor-straight blazing pale-cyan-and-gold hyper-velocity precision bolt trailing crisp Mach shock rings that punches cleanly through the tiny pinhole dead center of a distant riveted iron target on the right"
     },
     {
       "id": "lucky_strikes",
       "name": "Lucky Strikes",
-      "visual_prompt": "an open brass revolver cylinder seen from the front, one chamber blazing with bright golden light while a second cartridge springs forward behind it, large emerald enamel four-leaf clover set in the center hub, geometric Art Deco rays engraved between the chambers, polished copper rim"
+      "visual_prompt": "dynamic medium three-quarter shot centered-left angled toward the viewer and right with a cheeky wink and smug grin; holding her smoking signature steampunk aether rifle securely and naturally in both gloved hands at chest-hip level (walnut stock braced properly against her side, left hand supporting the handguard, conduit hose cleanly linked to her backpack, NO charms hanging from the gun), while directly overhead above her tall navy hat arches a crisp stylized vintage Art Deco mini-rainbow ribbon crowned with a radiant glowing emerald four-leaf clover and gleaming golden sparkles hovering like a lucky halo, and from her rifle's muzzle streaks a blazing golden critical-starburst bolt rightward with a second gleaming golden ghost-twin follow-up bolt bursting directly out of its slipstream like an instant lucky double-tap"
     },
     {
       "id": "assassins_mark",
       "name": "Assassin's Mark",
-      "visual_prompt": "a slender ornate stiletto dagger piercing vertically through a round brass crosshair medallion, dark steel blade, glowing crimson glass lens at the center of the crosshair, black enamel and gold Art Deco chevrons on the hilt, sharp symmetrical and sinister silhouette"
+      "visual_prompt": "dramatic medium three-quarter aiming shot on the left looking right, leaning smoothly into her signature steampunk aether rifle firmly braced in both gloved hands with one expressive cartoon eye squinted sharply down the gilded brass telescopic scope and a cool sly smirk; among a cluster of four dull dark iron clockwork robots on the right, one panicked trembling robot glows brightly inside a bold floating crimson Art Deco crosshair target reticle hovering squarely over its chest"
     },
     {
       "id": "surgical_precision",
       "name": "Surgical Precision",
-      "visual_prompt": "a gleaming steel surgical scalpel mounted beneath a brass telescopic magnifying lens, large round amber glass optic with fine etched aiming lines, small copper adjustment gears at the joint, slim fluted Art Deco handle with Victorian engraving, razor-sharp highlight along the blade edge"
+      "visual_prompt": "crisp close-up leaning forward diagonally from the right toward a hulking iron clockwork brute on the left, calm focused surgeon's smirk and keen expressive cartoon eyes (strictly NO goggles or eyewear); holding her signature steampunk aether rifle securely in both gloved hands as she delicately touches its muzzle tip right onto a single tiny glowing golden master-screw highlighted by a crisp floating golden magnifying reticle ring on the giant brute's chest, spiderwebbing bright golden critical fracture cracks across the entire massive iron armor plate"
     },
     {
       "id": "bouncing_chaos",
       "name": "Bouncing Chaos",
-      "visual_prompt": "a rounded brass bullet coated in glossy translucent amber rubber, compressed against a thick coiled copper spring that is ready to launch it, elastic polymer stretching around the casing, dark steel Art Deco base plate with stepped edges, playful and energetic chunky silhouette"
+      "visual_prompt": "playful low-crouched shot on the left ducking slightly beneath her hat brim with a mischievous grin, both gloved hands firmly bracing her signature steampunk aether rifle; a bright flash strictly at the very end tip of the barrel launches a chunky glossy amber-orange hyper-elastic bullet that squishes and zig-zags wildly across the right side in crisp glowing orange pinball-style bounce lines, ricocheting sharply off three different stunned clockwork robots' heads in a comic zig-zag chain with loud rubbery shock-rings at each impact"
     },
     {
       "id": "explosive_rounds",
       "name": "Explosive Rounds",
-      "visual_prompt": "a single fat bullet shaped like a miniature warhead, polished brass casing with small copper tail fins, cracked glowing orange core visible through a round glass porthole, short sparking fuse at the back, red enamel nose cone with Art Deco sunburst rays"
+      "visual_prompt": "dynamic low-angle front three-quarter stride walking coolly toward the foreground-left without looking back, tall hat brim tilted slightly and unbothered smug grin toward the viewer; carrying her signature steampunk aether rifle casually rested over her shoulder with one gloved hand gripping the stock and a lazy curling wisp of white smoke drifting from the muzzle tip, while right behind her on the right a freshly struck cluster of three surprised clockwork robots erupts outward in a huge billowing fiery orange-and-black Art Deco comic fireball explosion"
     },
     {
       "id": "pinball_wizard",
       "name": "Pinball Wizard",
-      "visual_prompt": "a large mirror-polished steel ball held between two crossed brass pinball flippers, glowing amber bumper ring behind it, copper springs at the flipper pivots, bold Art Deco fan motif in black enamel and gold, bright electric glints on the ball, compact symmetrical composition"
+      "visual_prompt": "high-energy tilted Dutch-angle high three-quarter arcade view from slightly above, The Architect heroine clearly visible from the waist up leaning excitedly over the bottom-left foreground slamming two gleaming brass pinball flipper levers on an angled Victorian brass playfield; a blazing silver-gold ricochet bullet rockets wildly between bumper-like panicked clockwork robots across the right and upper field in a glowing zig-zag star pattern, visibly growing bigger, brighter, and deadlier with every consecutive bounce from a tiny spark to a hot fireball to a blinding oversized golden comet"
     },
     {
       "id": "extended_barrel",
       "name": "Extended Barrel",
-      "visual_prompt": "an extremely long elegant rifle barrel placed diagonally, dark blued steel tube reinforced by evenly spaced polished brass rings, flared Art Deco muzzle brake with stepped fins, short mahogany fore-end with Victorian inlay, small copper sighting scope mounted on top, sleek elongated silhouette"
+      "visual_prompt": "comedic wide horizontal panoramic side view, The Architect heroine braced calmly on the far left squinting down the brass scope with both gloved hands firmly holding her signature steampunk aether rifle fitted with an absurdly long segmented brass-and-cyan barrel extension stretching nearly all the way across the wide panel; strictly at the very far tip of the extended muzzle erupts a sharp flash blasting a screaming supersonic bullet trailing crisp white Mach shockwave cones straight through a tiny startled clockwork robot near the far right edge"
     },
     {
       "id": "depleted_uranium",
       "name": "Depleted Uranium",
-      "visual_prompt": "a dense dark metal penetrator dart punching cleanly through three small stacked steel discs, faint sickly green glow leaking from seams in the dart, brass collar with Art Deco grooves, jagged torn metal around each hole, heavy sharp-pointed silhouette"
+      "visual_prompt": "dramatic right-to-left side-angle firing shot from the right foreground, eerie pale-green rim glow lighting her fierce smirk; both gloved hands firmly shouldering her signature steampunk aether rifle whose energy channel glows eerie toxic green, blasting a bright toxic-green muzzle flash strictly from the barrel tip that launches a dense sickly-green uranium penetrator slug horizontally leftward, punching one blazing toxic-green vapor trail straight through a neat single-file row of four wide-eyed clockwork robots skewered together"
     },
     {
       "id": "thick_skin",
       "name": "Thick Skin",
-      "visual_prompt": "a broad muscular armored torso cuirass of thick riveted dark leather and hammered copper plates, glowing red glass heart-shaped chamber at the center of the chest, heavy brass buckles, layered Art Deco shoulder ridges, sturdy bulky silhouette"
+      "visual_prompt": "monumental centered low-angle hero pose, chest puffed out proudly with arms folded and an unbothered smug grin; thick riveted antique brass reinforcement plates bolster her deep navy coat as incoming dark enemy bullets from the right flatten harmlessly like coins and bounce right off her chest with tiny comic sparks, while a glowing crimson heart-shaped pressure dial (simple needle at max, no text or numbers) sits bolted cleanly onto her sternum"
     },
     {
       "id": "second_wind",
       "name": "Second Wind",
-      "visual_prompt": "a pair of mechanical lungs made of copper bellows and polished brass ribs, soft green luminous vapor glowing inside glass chambers, central brass windpipe with a small round pressure gauge, symmetrical Art Deco fan-shaped folds, calm restorative light"
+      "visual_prompt": "calm serene medium close-up centered-right, peaceful relaxed smile with gentle happy eyes, one gloved hand resting over her chest and her other gloved hand holding an open antique brass pocket watch (simple hands, no numbers); her glowing pale-cyan aether backpack vents a soothing spiral of luminous mint-green restorative mist and tiny glowing healing sparkles wrapping around her torn sleeve and shoulder, visibly stitching and glowing-mending ragged battle scratches closed"
     },
     {
       "id": "iron_plates",
       "name": "Iron Plates",
-      "visual_prompt": "a heavy shield built from three overlapping dark iron plates, thick polished brass edges and large rivets, glowing pale blue energy ring pulsing at the central boss, geometric Art Deco sunburst radiating across the metal, solid symmetrical defensive silhouette"
+      "visual_prompt": "dynamic centered defensive crouch with one arm raised confidently as three curved riveted iron-and-brass ablative armor plates orbit tightly around her torso; an enemy cannonball slams into the front orbiting plate, cracking it brightly and unleashing a huge concentric glowing pale-blue kinetic shockwave ring that blasts two lunging clockwork swarmer robots backward off their feet while she stands unscratched"
     },
     {
       "id": "adrenaline_rush",
       "name": "Adrenaline Rush",
-      "visual_prompt": "a large ornate brass syringe placed diagonally, thick glass barrel filled with glowing fiery red serum, copper plunger with a winged Art Deco handle, small pressure gauge with its needle at maximum, sharp steel needle with one luminous droplet, Victorian engraved finger grips"
+      "visual_prompt": "extreme diagonal speed-blur sprint from left to right, body pitched sharply forward, tall hat clinging on and blonde hair whipping straight back; an ornate brass glass syringe of glowing fiery-crimson serum sits plunged in her shoulder beside a half-drained smoking red heart vial, while she leaves triple comic speed-ghosts behind her and fires rapid hip-fired bursts from her signature steampunk aether rifle with a wild electrified grin"
     },
     {
       "id": "bloodthirst",
       "name": "Bloodthirst",
-      "visual_prompt": "an ornate brass goblet brimming with glowing crimson liquid, bowl gripped by two large curved steel vampire fangs, ruby glass set in the stem, black enamel Art Deco chevrons around the foot, single thick red drip running down the side, dark gothic Victorian silhouette"
+      "visual_prompt": "dramatic low-angle gothic medium shot centered, fierce hungry grin and intense posture amidst smoking shattered clockwork robot wrecks on both sides; vivid glowing crimson energy ribbons siphon directly out of the wrecked robots into her outstretched gloved hand and a glowing chest vial, revitalizing her with fierce red rim-light while a broken crossed-out med-vial lies tossed beside her boot"
     },
     {
       "id": "phase_shift",
       "name": "Phase Shift",
-      "visual_prompt": "a brass pocket watch splitting into two overlapping versions, one solid polished metal and the other a translucent ghostly cyan glass echo shifted to the side, exposed gears at the center, elegant Art Deco radial dial without numerals, strong clean outline"
+      "visual_prompt": "clever split-motion wide shot; a fierce barrage of dark enemy bullets and a lunging clockwork claw slice straight through a translucent ghostly pale-cyan glass afterimage of The Architect heroine on the left, while the real solid Architect stands casually to the right checking her brass pocket watch with an unbothered smug wink"
     },
     {
       "id": "last_stand",
       "name": "Last Stand",
-      "visual_prompt": "a snarling mechanical wolf head of battered dark steel and scratched brass plates, one cracked glowing amber eye, bared sharp copper teeth, broken armor seams leaking fierce red light, angular Art Deco fur ridges swept backward, defiant aggressive silhouette"
+      "visual_prompt": "intense dramatic low-angle close-up, back braced against a cracked iron corner, tall navy hat knocked crooked, coat torn and scuffed, blonde hair wild, fiercely snarling grin; a cracked red glass health-gauge vial on her belt glows down at a tiny critical sliver at the very bottom, while blazing crimson-and-gold fury erupts from her aether backpack as she hip-fires a blazing overdriven incandescent blast from her glowing-hot signature steampunk aether rifle straight toward the foreground"
     },
     {
       "id": "cheat_death",
       "name": "Cheat Death",
-      "visual_prompt": "a polished brass skull with a large clockwork winding key in its side, one glowing golden vacuum tube burning inside the open cranium, copper gears visible behind the jaw, Art Deco sunburst halo attached behind the head, dark steel teeth, bold symmetrical silhouette"
+      "visual_prompt": "playful medium action shot leaning coolly back from danger and tipping her tall hat brim with a sly cheeky wink; a menacing dark clockwork grim-reaper scythe blade swings down directly at her neck and shatters into bright golden sparks against a sudden dazzling Art Deco golden halo and radiant pale-cyan aether shield bursting out of her spinning clockwork backpack failsafe"
     },
     {
       "id": "juggernaut",
       "name": "Juggernaut",
-      "visual_prompt": "a hulking armored steam locomotive front reshaped as a battering ram, huge wedge-shaped dark steel plow, thick riveted brass boiler, single glowing amber headlamp, two short copper smokestacks, stepped Art Deco grille, massive compact silhouette viewed from a low three-quarter angle"
+      "visual_prompt": "monumental head-on low-angle charge barreling diagonally toward the front-right, filling the whole frame like a steam locomotive; enlarged and clad in hulking riveted brass-and-iron steam-plow shoulder armor with a massive wedge-shaped steel locomotive cowcatcher bolted to her chest, a grinning unstoppable Architect shoulders straight forward plowing and launching four tiny screaming clockwork robots tumbling sideways like bowling pins"
     },
     {
       "id": "supply_runner",
       "name": "Supply Runner",
-      "visual_prompt": "a single Victorian leather boot with polished brass wings at the ankle, large copper horseshoe magnet mounted on the heel with glowing amber tips, small gears along the sole, geometric Art Deco feather pattern on the wings, dynamic forward-leaning silhouette"
+      "visual_prompt": "breezy energetic full-body sprint from right to left, leaping lightly forward with navy coat tails billowing and a huge joyful grin; holding a large crackling copper horseshoe magnet overhead that generates swirling golden-cyan magnetic ribbons vacuuming a whole trail of glowing blue XP crystals, brass gears, and healing vials flying straight off the ground behind her into her open satchel"
     },
     {
       "id": "scavenger",
       "name": "Scavenger",
-      "visual_prompt": "a mechanical brass raven clutching a large glowing blue crystal in its claws, layered copper feathers with Art Deco geometric cuts, round amber lens eye, dark steel beak, small exposed gear at the wing joint, wings half folded, compact recognizable silhouette"
+      "visual_prompt": "charming crouched three-quarter medium shot centered-left beside a heap of busted smoking clockwork robot scrap, grinning like a clever tinkerer; scooping shimmering pale-blue XP crystals and brass gears directly into a wide brass funnel bolted atop her signature steampunk aether rifle's receiver, visibly charging the gun barrel with bright golden-blue power rings"
     },
     {
       "id": "jackpot",
       "name": "Jackpot",
-      "visual_prompt": "a compact brass slot machine with a stepped Art Deco skyscraper shape, three large reels each displaying a golden star, copper side lever with a red glass ball, a few chunky gold coins spilling from the tray, warm amber bulbs along the crown, dark mahogany side panels"
+      "visual_prompt": "joyful close-up three-quarter shot centered-right with a dazzling triumphant grin, yanking the red-knobbed brass lever of an ornate Art Deco skyscraper slot machine displaying three blazing golden stars in a row; an overflowing comic fountain of gleaming gold coins, lucky four-leaf clovers, and fanned blank glowing golden perk cards bursts out of the payout tray straight into her upturned tall hat"
     },
     {
       "id": "chain_reaction",
       "name": "Chain Reaction",
-      "visual_prompt": "three round brass bombs joined tightly by thick copper chain links in a triangular cluster, the first cracking open with fiery orange light, the second glowing hot, the third with a lit fuse, Art Deco sunburst engravings on each sphere, connected single silhouette"
+      "visual_prompt": "wide kinetic left-to-right domino-chain view; The Architect heroine leans slyly in the far lower-left foreground snapping her gloved fingers with a wicked smirk while across the mid-to-background a tight row of four panicked clockwork robots detonates in cascading order, the first bursting in a bright orange fireball whose shockwave ignites the second swelling red-hot, sparking the third robot's fuse while the fourth dives away in sheer terror"
     },
     {
       "id": "shrapnel_burst",
       "name": "Shrapnel Burst",
-      "visual_prompt": "a spherical brass grenade frozen at the moment of rupture, eight large white-hot jagged steel shards radiating symmetrically like an Art Deco starburst, blazing orange core at the center, broken copper bands curling outward, compact star-shaped silhouette"
+      "visual_prompt": "high-impact centered radial explosion view; The Architect heroine ducks smoothly behind a low iron crate corner in the bottom-left peeking over her hat brim with a satisfied smirk while directly in the upper-center and right a fat brass grenade ruptures in a crisp Art Deco starburst fireball blasting eight razor-sharp white-hot jagged steel shrapnel shards radially outward, skewering and scattering startled clockwork robots around the perimeter"
     },
     {
       "id": "soul_harvest",
       "name": "Soul Harvest",
-      "visual_prompt": "an ornate brass Victorian lantern with a curved dark steel scythe blade fixed to its top, glowing teal ghostly spirit with a simple skull face trapped behind the glass, three small luminous darts circling close to the lantern, Art Deco arched frame, haunting clear silhouette"
+      "visual_prompt": "atmospheric dramatic medium shot on the left holding up an ornate glowing Victorian brass lantern as she tilts her head with an eerie confident smirk; from a collapsed defeated clockwork robot at her feet, three luminous ghostly pale-teal soul-wisp darts spiral upward through her lantern light, then whip sharply around in sleek curving teal trails to swoop like hunting arrows straight at two frightened clockwork robots on the right"
     },
     {
       "id": "rampage",
       "name": "Rampage",
-      "visual_prompt": "a brutal mechanical gauntlet clenched into a fist, dark steel knuckles with thick brass spikes, glowing red pressure tubes running along the forearm, round gauge with its needle deep in the red zone, copper pistons at the wrist, angular Art Deco armor plates"
+      "visual_prompt": "relentless frantic forward charge blasting right through the center of the frame, coat flying and expression wildly hyped; wrapped in a mounting blazing crimson battle-aura with a brass tachometer gauge strapped to her forearm pinned violently past the redline, she hurdles straight over one freshly shattered smoking robot while already blasting the next robot ahead with her smoking signature steampunk aether rifle before a tiny tilting hourglass beside her can run out of sand"
     },
     {
       "id": "overcharge",
       "name": "Overcharge",
-      "visual_prompt": "a large glass capacitor cylinder overflowing with brilliant electric blue energy, a single oversized brass bullet suspended inside, heavy copper coils wrapped around both ends, stepped Art Deco brass caps, short bright arcs hugging the glass, powerful upright silhouette"
+      "visual_prompt": "dramatic side three-quarter heroic firing stance on the left leaning hard against massive kickback, electric pale-cyan glow lighting her delighted grin; a glass-and-copper coil capacitor mounted atop her signature steampunk aether rifle sparks overflowing with brilliant cyan-gold lightning, and while five tiny normal bullets trail faintly ahead, the sixth shot erupts out of the muzzle as a comically colossal blazing electric-cyan-and-gold mega-bullet three times the size of her hat"
     },
     {
       "id": "homing_instinct",
       "name": "Homing Instinct",
-      "visual_prompt": "a brass bullet with small curved copper fins and a glowing amber glass eye set in its nose, delicate compass rose ring encircling its body, tiny steering gears near the tail, Art Deco feather engraving along the casing, curved agile posture as if turning toward prey"
+      "visual_prompt": "cheeky relaxed nonchalant pose on the left; The Architect heroine does not even look at the enemy, casually tilting her signature steampunk aether rifle over her shoulder to fire nonchalantly straight upward with a bored smug smirk toward the viewer, while her winged brass bullet rockets upward, makes a comical sharp hairpin U-turn in mid-air leaving a glowing golden dotted loop-de-loop trail, and dives nose-first straight onto a bewildered clockwork robot hiding behind a crate on the far right"
     },
     {
       "id": "bullet_trail",
       "name": "Bullet Trail",
-      "visual_prompt": "a polished brass bullet flying diagonally with a thick stylized ribbon of orange fire attached behind it, flames shaped into bold layered Art Deco curves, glowing hot copper base, dark steel tip, short compact comet-like silhouette with crisp flame edges"
+      "visual_prompt": "sweeping high-angle three-quarter overhead action view looking diagonally across the battlefield from above-left; The Architect heroine sweeps a crisp firing arc with her signature steampunk aether rifle across the frame as her speeding brass bullet paints a roaring stylized Art Deco ribbon wall of bright orange flames right across the floor behind it, scorching and bogging down two hopping panicked clockwork robots caught in the blazing fire line"
     },
     {
       "id": "chaos_theory",
       "name": "Chaos Theory",
-      "visual_prompt": "a fractured brass armillary sphere with tilted interlocking rings, swirling violet black-hole singularity at its center, cracked glass shards held in orbit close to the rings, copper gears bent out of alignment, broken Art Deco symmetry, vivid purple and amber glow"
+      "visual_prompt": "mind-bending tilted Dutch-angle medium shot centered-left, The Architect heroine shrugging with a delighted mad-scientist grin as reality fractures around her smoking signature steampunk aether rifle; where her single shot lands on the right, reality shatters like cracked glass, spawning simultaneously a swirling violet-gold mini black-hole vortex yanking one bewildered robot off its feet, a translucent glowing cyan time-bubble freezing another robot mid-stride, and ghostly duplicate bullets splitting out of the rift"
     },
     {
       "id": "railgun_tech",
       "name": "Railgun Tech",
-      "visual_prompt": "a long sleek railgun rifle in side view, two parallel dark steel rails with an intense cyan energy line between them, heavy copper induction coils along the length, glowing vacuum tubes on the receiver, mahogany stock with brass inlay, streamlined Art Deco fins"
+      "visual_prompt": "sleek dramatic low-angle side three-quarter firing stance on the left bracing her signature steampunk aether rifle heavily modified with extended twin electromagnetic induction rails and crackling copper coils wired by a thick glowing hose directly to her pale-cyan aether backpack; copper coils crackle with bright arcs as she unleashes one blinding razor-straight incandescent pale-cyan hyper-velocity energy lance slicing cleanly across the entire panel in a single unbroken line through three aligned clockwork robot silhouettes"
     },
     {
       "id": "death_blossom",
       "name": "Death Blossom",
-      "visual_prompt": "a mechanical brass flower seen from the front, layered copper petals opening symmetrically with a short dark gun barrel at the tip of each petal, glowing red glass core at the center, rotating gear ring beneath the petals, elegant deadly Art Deco rosette silhouette"
+      "visual_prompt": "dramatic high-angle three-quarter overhead spin view centered right in the middle of the panel; The Architect heroine stands poised in the dead center with a cool confident smirk while an ornate spinning brass-and-copper mechanical lotus turret ring orbits rapidly around her waist, every opening petal-barrel firing simultaneously in a dazzling 360-degree pinwheel starburst of glowing bullets and curling smoke rings in every direction"
     },
     {
       "id": "omega_protocol",
       "name": "Omega Protocol",
-      "visual_prompt": "a circular brass reactor device divided into three bold segments, one holding a triangular crystal prism, one a glowing golden lance tip, one a blazing orange energy core, heavy dark steel outer ring with copper clamps, central rotating gear, monumental Art Deco symmetry"
+      "visual_prompt": "epic symmetrical heroic center shot hovering slightly off the ground with navy coat billowing upward, glowing pale-cyan aether backpack flaring, and triumphant radiant grin; three bold floating Art Deco brass-and-aether mode emblems orbit tightly around her in a blazing triangle, featuring a glowing cyan crystal prism splitting twin rapid gun-beams on her left, a piercing golden orbital lance beam slashing overhead, and a fiery orange pulsing reactor ring and shockwave nova flaring on her right"
     },
     {
       "id": "loaded_dice",
       "name": "Loaded Dice",
-      "visual_prompt": "a pair of large chunky dice pressed together, dark mahogany faces with polished brass edges and glowing amber pips, one die cracked open to reveal a hidden lead weight and tiny copper gears, Art Deco corner ornaments, glossy high-contrast surfaces"
+      "visual_prompt": "cheeky close-up tabletop-angle shot leaning eagerly forward from the left, tossing two chunky antique mahogany-and-brass dice across the foreground with a sly crooked grin; one die tumbles weakly showing a sad tiny single pip with a puny smoke puff, while the second rigged die cracked slightly open to reveal a hidden lead weight and tiny brass gears inside lands blazing with radiant golden jackpot starbursts on all six glowing amber pips"
     },
     {
       "id": "seeker_barrage",
       "name": "Seeker Barrage",
-      "visual_prompt": "a compact brass missile launcher pod with a fan of four stubby micro-missiles emerging from its tubes, red enamel nose cones with small glowing glass eyes, curved copper fins, dark steel housing with stepped Art Deco panels, wide symmetrical fan silhouette"
+      "visual_prompt": "dynamic medium-wide three-quarter shot on the left kneeling on one knee, bracing her signature steampunk aether rifle retrofitted with a chunky multi-tube brass micro-missile pod bolted along its barrel tilted skyward with a thrilled grin; a wide spread fan of four stubby crimson-nosed micro-missiles bursts from the tubes in curling smoke loops, their small copper fins snapping open and igniting bright orange mid-flight as they curve sharply back inward like a hunting swarm diving onto startled clockwork enemies on the right"
     },
     {
       "id": "gatling_core",
       "name": "Gatling Core",
-      "visual_prompt": "a rotary gatling barrel assembly viewed from a front three-quarter angle, six thick steel barrels glowing red-hot around a blazing orange furnace core, brass radiator fins, large heat gauge with its needle in the red, copper steam valves, circular Art Deco turbine housing"
+      "visual_prompt": "heavy hip-fired heroic low-angle three-quarter stance centered-left, leaning forward bracing her signature steampunk aether rifle heavily modified with a massive six-barrel rotary brass-and-steel Gatling cluster bolted to its receiver fed by a glowing conduit from her steaming aether backpack; the spinning six barrels glow cherry-red hot with white steam hissing off copper vents and a round brass heat-dial on top trembling dramatically in the blazing red danger zone as she pours an unstoppable roaring stream of golden tracer fire to the right with a fierce grin"
     },
     {
       "id": "pain_engine",
       "name": "Pain Engine",
-      "visual_prompt": "a heavy iron heart-shaped engine with thick brass pistons compressing its sides, glowing crimson energy building behind a cracked round glass window, a massive blunt steel slug loaded in a short front barrel, copper pressure pipes, angular Art Deco armor ribs"
+      "visual_prompt": "powerful two-beat diagonal stance centered-left, her armored left shoulder bracing and absorbing clanging sparks from an enemy blow while her braced right arm fires a massive return shot; a glowing crimson-veined iron heart-engine converter on her chest pumps captured fiery red kinetic energy straight through copper tubes down her mechanical forearm brace into her signature steampunk aether rifle, unleashing a huge incandescent crimson-and-steel kinetic slug that punches clean through a stumbling clockwork robot with heavy knockback rings"
     },
     {
       "id": "shrapnel_carapace",
       "name": "Shrapnel Carapace",
-      "visual_prompt": "a mechanical beetle shell of overlapping dark steel and brass armor plates, large jagged metal spikes bursting outward from the seams, hot orange light glowing between the plates, Art Deco scarab symmetry with engraved radiating lines, rugged spiked silhouette"
+      "visual_prompt": "dramatic tight centered impact shot; The Architect heroine plants her boots firm with a wicked smirk as a lunging clockwork enemy's claw slams right against her layered riveted iron-and-brass spiked shoulder carapace, and at the exact instant of impact spring-loaded jagged white-hot steel spikes and fiery orange shrapnel shards burst explosively outward in every direction off her armor, sending surrounding clockwork swarmers reeling backward in comic shock"
     },
     {
       "id": "cryo_shatter",
       "name": "Cryo Shatter",
-      "visual_prompt": "a brass bullet encased in a large jagged block of pale blue ice, deep bright cracks splitting the crystal, frost creeping over a copper collar with a small frozen gauge, sharp ice facets cut like Art Deco geometry, cold cyan glow against warm metal"
+      "visual_prompt": "crisp medium shot on the left, cool confident smirk with a tiny frosty breath puff, firing her signature steampunk aether rifle rimmed in frost with a glowing icy pale-cyan cryo chamber rightward; her pale-blue icy round strikes a clockwork robot frozen solid inside a jagged faceted block of pale cyan ice, shattering it explosively into glittering sharp Art Deco ice shards and freezing mist shockwaves that instantly ice over a second shivering clockwork robot standing right beside it"
     },
     {
       "id": "static_overload",
       "name": "Static Overload",
-      "visual_prompt": "a compact Tesla coil with a polished copper torus on top, thick bright blue-white lightning arcs curling back to its brass base, tightly wound copper column, two glowing vacuum tubes at the sides, stepped Art Deco pedestal in dark steel, bold upright silhouette"
+      "visual_prompt": "electrifying dynamic shot from the right foreground aiming left, blonde hair tips faintly frizzed with static, laughing excitedly as her pale-cyan aether backpack crackles; her signature steampunk aether rifle wrapped in crackling copper Tesla coils fires a jagged blazing bolt of electric cyan-white lightning into the first clockwork robot on the left, arcing wildly across three packed robots in a comic chain, all three jerking upright stiffly with zigzag electric gears glowing inside them and stunned stars spinning overhead"
     },
     {
       "id": "siege_protocol",
       "name": "Siege Protocol",
-      "visual_prompt": "an extraordinarily long-barreled siege rifle resting on a tall tripod, full weapon visible in side view with the barrel angled slightly downward, slender barrel twice the length of a normal rifle, dark walnut-brown casing clasped by thick polished brass bands, thin glowing pale blue energy line running along the barrel, flared ornate brass muzzle, compact brass scope with a blue glass lens, short mahogany stock with Victorian engraving, three sturdy dark navy steel tripod legs spread wide with rounded brass feet, stepped Art Deco swivel mount, entire rifle and all three legs fully inside the frame, bold elongated silhouette"
+      "visual_prompt": "iconic side three-quarter crouched sniper-fortress stance centered-right facing left in homage to her main character splash pose, seated steadily behind her signature steampunk aether rifle mounted onto a heavy folding brass tripod in fortified siege configuration hooked by a glowing conduit hose to her pale-cyan aether backpack; locked solidly in place firing a colossal oversized glowing shell leftward, while a circular pale-blue kinetic repulse ring shoves a sneaking robot away and three gleaming brass proximity mines with glowing amber domes sit planted around her tripod legs"
     }
   ]
 }

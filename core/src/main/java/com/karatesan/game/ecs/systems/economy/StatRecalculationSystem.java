@@ -209,14 +209,14 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
             int shotgunLvl = inv.getLevel("wall_of_lead");
             if (shotgunLvl > 0) {
                 wpn.maxAmmo = 6;
-                float baseReload = shotgunLvl == 1 ? 0.26f : (shotgunLvl == 2 ? 0.23f : 0.20f);
+                float baseReload = shotgunLvl == 1 ? 0.34f : (shotgunLvl == 2 ? 0.30f : 0.26f);
                 wpn.shellReloadInterval = baseReload / Math.max(0.5f, 1f + 0.5f * d("fireRateBonus"));
             }
             int railLvl = inv.getLevel("railgun_tech");
             if (railLvl > 0) {
                 wpn.chargeEnabled = true;
-                wpn.chargeDuration = MathUtils.clamp(0.85f / fireRateDenom, 0.35f, 1.5f);
-                wpn.fullChargeDamageMultiplier = railLvl == 1 ? 1.6f : (railLvl == 2 ? 1.85f : 2.1f);
+                wpn.chargeDuration = MathUtils.clamp(0.35f / fireRateDenom, 0.18f, 0.85f);
+                wpn.fullChargeDamageMultiplier = railLvl == 1 ? 1.75f : (railLvl == 2 ? 2.00f : 2.30f);
                 wpn.chargeMoveSpeedMultiplier = 0.80f;
             }
             int gatlingLvl = inv.getLevel("gatling_core");
@@ -275,9 +275,11 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         tmpl.homingRange = Math.max(0f, d("homingRange"));
         tmpl.armingDistance = 0f;
         tmpl.unarmedDamageMultiplier = 1f;
+        tmpl.homingConeHalfAngleDeg = 55f;
         if (inv != null && inv.getLevel("seeker_barrage") > 0) {
-            tmpl.armingDistance = 120f;
-            tmpl.unarmedDamageMultiplier = 0.30f;
+            tmpl.armingDistance = 80f;
+            tmpl.unarmedDamageMultiplier = 0.60f;
+            tmpl.homingConeHalfAngleDeg = 180f;
         }
         tmpl.projectileSizeMultiplier = Math.max(0.5f, 1f + d("projectileSizeMultiplier"));
 

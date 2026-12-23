@@ -122,7 +122,8 @@ public class BalanceRunner {
     public enum RunMode {
         STRATEGIES,
         SOLO_PERK_SWEEP,
-        SCENARIO_MATRIX
+        SCENARIO_MATRIX,
+        ARCHETYPE_CHASE
     }
 
     private record PerkGrant(String perkId, int level) {}
@@ -131,8 +132,26 @@ public class BalanceRunner {
         String name,
         PerkPickers.StrategyPreset strategy,
         List<PerkGrant> startingPerks,
-        String compareBaseline
-    ) {}
+        String compareBaseline,
+        PerkDefinition chaseTarget
+    ) {
+        ScenarioSpec(String name, PerkPickers.StrategyPreset strategy, List<PerkGrant> startingPerks,
+                     String compareBaseline) {
+            this(name, strategy, startingPerks, compareBaseline, null);
+        }
+    }
+
+    private static final class ArchetypeChaseResult {
+        boolean prereqMet;
+        int prereqMetLevel = -1;
+        float prereqMetTime = -1f;
+        boolean achieved;
+        int achievedLevel = -1;
+        float achievedTime = -1f;
+        int offersSeen;
+        int offersWithPrereq;
+        int offersWithTarget;
+    }
 
     private record CliOptions(
         RunMode mode,
@@ -169,6 +188,8 @@ public class BalanceRunner {
                     ? opts.customScenariosSpec()
                     : DEFAULT_MATRIX_SPEC,
                 perkRegistry);
+            case ARCHETYPE_CHASE -> buildArchetypeChaseScenarios(
+                perkRegistry, validationDirector, opts.perkFilter(), config.maxPerkSlots);
         };
 
         int runsPerScenario = opts.runs();
@@ -181,6 +202,7 @@ public class BalanceRunner {
             opts.mode(), scenarios.size(), runsPerScenario, totalRuns, opts.maxSeconds(), opts.seedStart());
 
         Map<String, Float> avgTimeByScenario = new HashMap<>();
+        List<String> chaseSummaryLines = new ArrayList<>();
         for (ScenarioSpec scenario : scenarios) {
             long scenStartMs = System.currentTimeMillis();
             float[] times = new float[runsPerScenario];
@@ -193,10 +215,21 @@ public class BalanceRunner {
             float sumCapSec = 0f;
             int maxEntitiesSeen = 0;
 
+            int prereqMetCount = 0;
+            int achievedCount = 0;
+            int sumPrereqLvl = 0;
+            float sumPrereqTime = 0f;
+            int sumAchievedLvl = 0;
+            float sumAchievedTime = 0f;
+            int sumOffersSeen = 0;
+            int sumOffersWithPrereq = 0;
+            int sumOffersWithTarget = 0;
+
             for (int i = 0; i < runsPerScenario; i++) {
                 long seed = opts.seedStart() + i;
+                ArchetypeChaseResult chaseResult = scenario.chaseTarget() != null ? new ArchetypeChaseResult() : null;
                 RunMetrics metrics = runSingleSimulation(
-                    opts.mode(), scenario, i, seed, opts.maxSeconds(), config, blueprints, perkRegistry);
+                    opts.mode(), scenario, i, seed, opts.maxSeconds(), config, blueprints, perkRegistry, chaseResult);
                 results.add(metrics);
                 times[i] = metrics.survivalTime;
                 sumTime += metrics.survivalTime;
@@ -208,6 +241,21 @@ public class BalanceRunner {
                 sumCapSec += metrics.secondsAtEnemyCap;
                 if (metrics.maxTotalEntities > maxEntitiesSeen) {
                     maxEntitiesSeen = metrics.maxTotalEntities;
+                }
+                if (chaseResult != null) {
+                    sumOffersSeen += chaseResult.offersSeen;
+                    sumOffersWithPrereq += chaseResult.offersWithPrereq;
+                    sumOffersWithTarget += chaseResult.offersWithTarget;
+                    if (chaseResult.prereqMet) {
+                        prereqMetCount++;
+                        sumPrereqLvl += chaseResult.prereqMetLevel;
+                        sumPrereqTime += chaseResult.prereqMetTime;
+                    }
+                    if (chaseResult.achieved) {
+                        achievedCount++;
+                        sumAchievedLvl += chaseResult.achievedLevel;
+                        sumAchievedTime += chaseResult.achievedTime;
+                    }
                 }
             }
 
@@ -242,6 +290,36 @@ public class BalanceRunner {
                 (float) sumLevel / runsPerScenario, (float) sumKills / runsPerScenario,
                 100f * sumAcc / runsPerScenario, 100f * sumCrit / runsPerScenario,
                 sumCapSec / runsPerScenario, maxEntitiesSeen, deltaStr, scenElapsedMs / 1000.0);
+
+            if (scenario.chaseTarget() != null) {
+                String avgPrereqLvl = prereqMetCount > 0
+                    ? String.format(Locale.US, "L%.1f@%.0fs", (float) sumPrereqLvl / prereqMetCount, sumPrereqTime / prereqMetCount)
+                    : "-";
+                String avgAchLvl = achievedCount > 0
+                    ? String.format(Locale.US, "L%.1f@%.0fs", (float) sumAchievedLvl / achievedCount, sumAchievedTime / achievedCount)
+                    : "-";
+                String achGivenPrereq = prereqMetCount > 0
+                    ? String.format(Locale.US, "%5.1f%%", 100f * achievedCount / prereqMetCount)
+                    : "   -  ";
+                chaseSummaryLines.add(String.format(Locale.US,
+                    "  %-22s | achieved=%3d/%3d (%5.1f%%) | prereq=%3d/%3d (%5.1f%%) | ach|prereq=%s | avgPrereq=%-11s | avgAch=%-11s | avgLvl=%4.1f | offers=%4.1f (pre=%4.1f, tgt=%3.2f)",
+                    scenario.chaseTarget().id,
+                    achievedCount, runsPerScenario, 100f * achievedCount / runsPerScenario,
+                    prereqMetCount, runsPerScenario, 100f * prereqMetCount / runsPerScenario,
+                    achGivenPrereq, avgPrereqLvl, avgAchLvl,
+                    (float) sumLevel / runsPerScenario,
+                    (float) sumOffersSeen / runsPerScenario,
+                    (float) sumOffersWithPrereq / runsPerScenario,
+                    (float) sumOffersWithTarget / runsPerScenario));
+            }
+        }
+
+        if (!chaseSummaryLines.isEmpty()) {
+            System.out.println("\n=== ARCHETYPE CHASE SUMMARY ===");
+            for (String line : chaseSummaryLines) {
+                System.out.println(line);
+            }
+            System.out.println();
         }
 
         File outputFile = resolveOutputFile(opts.outCsv());
@@ -314,16 +392,17 @@ public class BalanceRunner {
         int effectiveRuns = runs != null ? runs : switch (mode) {
             case STRATEGIES -> 250;
             case SOLO_PERK_SWEEP -> 50;
-            case SCENARIO_MATRIX -> 100;
+            case SCENARIO_MATRIX, ARCHETYPE_CHASE -> 100;
         };
         String effectiveOut = outCsv != null ? outCsv : switch (mode) {
             case STRATEGIES -> "balance_report.csv";
             case SOLO_PERK_SWEEP -> "solo_perk_sweep.csv";
             case SCENARIO_MATRIX -> "scenario_matrix.csv";
+            case ARCHETYPE_CHASE -> "archetype_chase.csv";
         };
         float effectiveMaxSeconds = maxSeconds != null ? maxSeconds : switch (mode) {
             case SOLO_PERK_SWEEP -> 300f;
-            case STRATEGIES, SCENARIO_MATRIX -> 900f;
+            case STRATEGIES, SCENARIO_MATRIX, ARCHETYPE_CHASE -> 900f;
         };
         validatePositive(effectiveRuns, effectiveMaxSeconds);
 
@@ -361,15 +440,15 @@ public class BalanceRunner {
     private static void printUsage() {
         System.out.println("Usage:");
         System.out.println("  BalanceRunner [runsPerStrategy=250] [outputCsv=balance_report.csv] [maxSeconds=900]");
-        System.out.println("  BalanceRunner --mode <STRATEGIES|SOLO_PERK_SWEEP|SCENARIO_MATRIX> [options]");
+        System.out.println("  BalanceRunner --mode <STRATEGIES|SOLO_PERK_SWEEP|SCENARIO_MATRIX|ARCHETYPE_CHASE> [options]");
         System.out.println("Options:");
-        System.out.println("  --mode <MODE>           STRATEGIES (default), SOLO_PERK_SWEEP, SCENARIO_MATRIX");
-        System.out.println("  --runs <N>              Runs per scenario (defaults: 250 / 50 / 100)");
+        System.out.println("  --mode <MODE>           STRATEGIES (default), SOLO_PERK_SWEEP, SCENARIO_MATRIX, ARCHETYPE_CHASE");
+        System.out.println("  --runs <N>              Runs per scenario (defaults: 250 / 50 / 100 / 100)");
         System.out.println("  --out <path>            Output CSV path (saved under balance_logs/ if relative; auto-incremented if exists)");
-        System.out.println("  --max-seconds <sec>     Simulation time limit (defaults: 900 / 300 / 900)");
+        System.out.println("  --max-seconds <sec>     Simulation time limit (defaults: 900 / 300 / 900 / 900)");
         System.out.println("  --seed-start <seed>     First RNG seed (default: 1000)");
         System.out.println("  --strategies <list>     Comma/semicolon list for STRATEGIES (use ';' or '+' with TARGETED:a+b)");
-        System.out.println("  --perks <list>          Comma-separated perk IDs to include in SOLO_PERK_SWEEP");
+        System.out.println("  --perks <list>          Comma-separated perk IDs to include in SOLO_PERK_SWEEP or ARCHETYPE_CHASE");
         System.out.println("  --levels <list>         Comma-separated levels (e.g. 1,3) for SOLO_PERK_SWEEP");
         System.out.println("  --scenarios <spec>      Semicolon-separated NAME=id:lvl,id2:lvl for SCENARIO_MATRIX");
     }
@@ -483,9 +562,34 @@ public class BalanceRunner {
         }
     }
 
+    private static List<ScenarioSpec> buildArchetypeChaseScenarios(PerkRegistry registry,
+                                                                   PerkDirector director,
+                                                                   Set<String> perkFilter,
+                                                                   int maxPerkSlots) {
+        for (String perkId : perkFilter) {
+            registry.get(perkId); // Fail fast on unknown perk IDs
+        }
+
+        List<ScenarioSpec> scenarios = new ArrayList<>();
+        var activePerks = director.getActivePerks();
+        for (int i = 0; i < activePerks.size; i++) {
+            PerkDefinition def = activePerks.get(i);
+            if (!def.tags.contains(PerkDirector.WEAPON_ARCHETYPE_TAG, false)) {
+                continue;
+            }
+            if (!perkFilter.isEmpty() && !perkFilter.contains(def.id)) {
+                continue;
+            }
+            PerkPicker picker = PerkPickers.chaseArchetype(def, maxPerkSlots, PerkPickers.GREEDY_DPS);
+            PerkPickers.StrategyPreset preset = new PerkPickers.StrategyPreset("CHASE:" + def.id, picker, false);
+            scenarios.add(new ScenarioSpec(preset.name(), preset, List.of(), null, def));
+        }
+        return scenarios;
+    }
+
     private static RunMetrics runSingleSimulation(RunMode mode, ScenarioSpec scenario, int runIndex, long seed,
                                                   float maxSeconds, GameConfig config, BlueprintRegistry blueprints,
-                                                  PerkRegistry perkRegistry) {
+                                                  PerkRegistry perkRegistry, ArchetypeChaseResult chaseResult) {
         MathUtils.random.setSeed(seed);
 
         RunMetrics metrics = new RunMetrics();
@@ -495,21 +599,73 @@ public class BalanceRunner {
         metrics.runIndex = runIndex;
         metrics.seed = seed;
 
+        PooledEngine engine = new PooledEngine(128, 2048, 128, 2048);
+        GameContext context = new GameContext();
+        context.registerListeners(engine);
+
         PerkPicker basePicker = scenario.strategy().picker();
         boolean suppressSkipHeal = scenario.strategy().suppressSkipHeal();
+        PerkDefinition chaseTarget = scenario.chaseTarget();
         PerkPicker recordingPicker = (offers, player) -> {
+            if (chaseResult != null && chaseTarget != null) {
+                chaseResult.offersSeen++;
+                boolean hasPrereq = false;
+                boolean hasTarget = false;
+                for (int i = 0; i < offers.size; i++) {
+                    String offerId = offers.get(i).definition.id;
+                    if (offerId.equals(chaseTarget.id)) hasTarget = true;
+                    if (chaseTarget.requiresAny.contains(offerId, false)) hasPrereq = true;
+                }
+                if (hasPrereq) chaseResult.offersWithPrereq++;
+                if (hasTarget) chaseResult.offersWithTarget++;
+            }
+
             PerkOffer picked = basePicker.pick(offers, player);
             if (picked == null) {
                 metrics.perkHistory.add(suppressSkipHeal ? "NO_PERK" : "SKIP");
             } else {
                 metrics.perkHistory.add(picked.definition.id + ":" + picked.nextLevel);
+                if (chaseResult != null && chaseTarget != null) {
+                    Entity sessEnt = context.getSession();
+                    SessionComponent sess = sessEnt != null ? Mappers.session.get(sessEnt) : null;
+                    LevelDataComponent lvlComp = Mappers.level.get(player);
+                    int curLevel = lvlComp != null ? lvlComp.currentLevel : 1;
+                    float curTime = sess != null ? sess.timeSurvived : 0f;
+
+                    if (!chaseResult.prereqMet && chaseTarget.requiresAny.size > 0) {
+                        PerkInventoryComponent curInv = Mappers.perks.get(player);
+                        int reqLevels = 0;
+                        int reqDistinct = 0;
+                        if (curInv != null) {
+                            for (int i = 0; i < chaseTarget.requiresAny.size; i++) {
+                                int lvl = curInv.getLevel(chaseTarget.requiresAny.get(i));
+                                reqLevels += lvl;
+                                if (lvl > 0) reqDistinct++;
+                            }
+                        }
+                        if (chaseTarget.requiresAny.contains(picked.definition.id, false)) {
+                            reqLevels++; // Account for the perk being picked right now
+                            if (curInv == null || curInv.getLevel(picked.definition.id) == 0) {
+                                reqDistinct++;
+                            }
+                        }
+                        if (reqLevels >= chaseTarget.requiresMinLevels
+                            && reqDistinct >= chaseTarget.requiresMinDistinct) {
+                            chaseResult.prereqMet = true;
+                            chaseResult.prereqMetLevel = curLevel;
+                            chaseResult.prereqMetTime = curTime;
+                        }
+                    }
+
+                    if (!chaseResult.achieved && picked.definition.id.equals(chaseTarget.id)) {
+                        chaseResult.achieved = true;
+                        chaseResult.achievedLevel = curLevel;
+                        chaseResult.achievedTime = curTime;
+                    }
+                }
             }
             return picked;
         };
-
-        PooledEngine engine = new PooledEngine(128, 2048, 128, 2048);
-        GameContext context = new GameContext();
-        context.registerListeners(engine);
 
         PerkDirector perkDirector = new PerkDirector(perkRegistry, blueprints, config);
         EntityFactory entityFactory = new EntityFactory(engine, config, blueprints, context);

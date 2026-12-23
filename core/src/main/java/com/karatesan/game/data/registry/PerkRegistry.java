@@ -164,6 +164,7 @@ public class PerkRegistry {
         def.maxLevel = node.getInt("maxLevel");
         def.requiresAny = readStringArray(node, "requiresAny");
         def.requiresMinLevels = Math.max(1, node.getInt("requiresMinLevels", 1));
+        def.requiresMinDistinct = Math.max(1, node.getInt("requiresMinDistinct", 1));
         def.incompatibleWith = readStringArray(node, "incompatibleWith");
         def.tags = readStringArray(node, "tags");
 

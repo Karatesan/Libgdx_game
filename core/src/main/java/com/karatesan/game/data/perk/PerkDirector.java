@@ -180,7 +180,9 @@ public class PerkDirector {
         if (inv.isBanished(def.id)) return false;
         if (lvl == 0) {
             if (inv.acquiredPerks.size >= config.maxPerkSlots) return false;
-            if (def.requiresAny.size > 0 && totalLevels(inv, def.requiresAny) < def.requiresMinLevels) return false;
+            if (def.requiresAny.size > 0
+                && (totalLevels(inv, def.requiresAny) < def.requiresMinLevels
+                    || countOwned(inv, def.requiresAny) < def.requiresMinDistinct)) return false;
             if (ownsAny(inv, def.incompatibleWith)) return false;
             if (def.tags.contains(WEAPON_ARCHETYPE_TAG, false) && ownsTag(inv, WEAPON_ARCHETYPE_TAG)) return false;
         }
@@ -193,6 +195,14 @@ public class PerkDirector {
             sum += inv.getLevel(ids.get(i));
         }
         return sum;
+    }
+
+    private int countOwned(PerkInventoryComponent inv, Array<String> ids) {
+        int count = 0;
+        for (int i = 0; i < ids.size; i++) {
+            if (inv.getLevel(ids.get(i)) > 0) count++;
+        }
+        return count;
     }
 
     private boolean ownsAny(PerkInventoryComponent inv, Array<String> ids) {
@@ -240,7 +250,15 @@ public class PerkDirector {
         }
 
         Array<PerkOffer> offers = new Array<>(count);
-        for (int i = 0; i < count; i++) {
+        if (exclude == null && count > 0) {
+            PerkDefinition guaranteed = pickGuaranteedArchetype(inv);
+            if (guaranteed != null) {
+                inv.guaranteedOffersShown.add(guaranteed.id);
+                taken.add(guaranteed.id);
+                offers.add(new PerkOffer(guaranteed, inv.getLevel(guaranteed.id) + 1));
+            }
+        }
+        while (offers.size < count) {
             PerkDefinition def = pickOne(inv, luck, currentWave);
             if (def == null && exclude != null && exclude.size > 0) {
                 taken.clear();
@@ -255,6 +273,20 @@ public class PerkDirector {
             offers.add(new PerkOffer(def, inv.getLevel(def.id) + 1));
         }
         return offers;
+    }
+
+    private PerkDefinition pickGuaranteedArchetype(PerkInventoryComponent inv) {
+        candidates.clear();
+        for (int i = 0; i < activePerks.size; i++) {
+            PerkDefinition def = activePerks.get(i);
+            if (def.requiresAny.size == 0) continue;
+            if (!def.tags.contains(WEAPON_ARCHETYPE_TAG, false)) continue;
+            if (inv.guaranteedOffersShown.contains(def.id)) continue;
+            if (!isEligible(def, inv)) continue;
+            candidates.add(def);
+        }
+        if (candidates.isEmpty()) return null;
+        return candidates.get(MathUtils.random(candidates.size - 1));
     }
 
     private PerkDefinition pickOne(PerkInventoryComponent inv, float luck, int currentWave) {

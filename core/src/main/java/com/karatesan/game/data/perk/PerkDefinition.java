@@ -11,6 +11,7 @@ public class PerkDefinition {
     public PerkLevel[] levels;
     public Array<String> requiresAny = new Array<>();
     public int requiresMinLevels = 1;
+    public int requiresMinDistinct = 1;
     public Array<String> incompatibleWith = new Array<>();
     public Array<String> tags = new Array<>();
 

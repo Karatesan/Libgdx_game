@@ -4,6 +4,8 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.ObjectIntMap;
+import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -138,6 +140,108 @@ public final class PerkPickers {
                 return best;
             }
             return fallback != null ? fallback.pick(offers, player) : RANDOM.pick(offers, player);
+        };
+    }
+
+    /**
+     * Bot strategy that chases a specific weapon archetype perk:
+     * <ol>
+     *   <li>Always picks {@code target} when offered.</li>
+     *   <li>Until {@code target}'s {@code requiresAny} / {@code requiresMinLevels} requirement is met,
+     *       picks an offered prerequisite (preferring already-owned perks to conserve perk slots).</li>
+     *   <li>Never picks a perk incompatible with {@code target} (including rival weapon archetypes);
+     *       skips if all offers would lock out {@code target}.</li>
+     *   <li>When slots are getting tight before acquiring {@code target}, prefers upgrading an already-owned
+     *       safe perk so a slot stays open for {@code target} and its prerequisites.</li>
+     *   <li>Otherwise delegates safe offers to {@code fallback} (defaults to {@link #RANDOM}).</li>
+     * </ol>
+     */
+    public static PerkPicker chaseArchetype(PerkDefinition target, int maxPerkSlots, PerkPicker fallback) {
+        PerkPicker effectiveFallback = fallback != null ? fallback : RANDOM;
+        Array<PerkOffer> safeOffers = new Array<>();
+        Array<PerkOffer> safeOwned = new Array<>();
+        return (offers, player) -> {
+            if (offers.isEmpty()) return null;
+
+            PerkInventoryComponent inv = player != null ? Mappers.perks.get(player) : null;
+            boolean ownsTarget = inv != null && inv.getLevel(target.id) > 0;
+
+            // 1. Always pick the target archetype itself.
+            for (int i = 0; i < offers.size; i++) {
+                PerkOffer offer = offers.get(i);
+                if (offer.definition.id.equals(target.id)) {
+                    return offer;
+                }
+            }
+
+            // 2. Prioritize prerequisites until requiresMinLevels and requiresMinDistinct are satisfied.
+            if (!ownsTarget && target.requiresAny.size > 0 && inv != null) {
+                int currentReqLevels = 0;
+                int currentReqDistinct = 0;
+                for (int i = 0; i < target.requiresAny.size; i++) {
+                    int lvl = inv.getLevel(target.requiresAny.get(i));
+                    currentReqLevels += lvl;
+                    if (lvl > 0) currentReqDistinct++;
+                }
+                boolean needDistinct = currentReqDistinct < target.requiresMinDistinct;
+                boolean needLevels = currentReqLevels < target.requiresMinLevels;
+                if (needDistinct || needLevels) {
+                    PerkOffer bestPrereq = null;
+                    boolean bestMatchesGoal = false;
+                    for (int i = 0; i < offers.size; i++) {
+                        PerkOffer offer = offers.get(i);
+                        if (!target.requiresAny.contains(offer.definition.id, false)) continue;
+                        boolean owned = inv.getLevel(offer.definition.id) > 0;
+                        // Prefer unowned prereqs while meeting distinct count; otherwise prefer owned to save slots.
+                        boolean matchesGoal = needDistinct ? !owned : owned;
+                        if (bestPrereq == null || (matchesGoal && !bestMatchesGoal)) {
+                            bestPrereq = offer;
+                            bestMatchesGoal = matchesGoal;
+                        }
+                    }
+                    if (bestPrereq != null) {
+                        return bestPrereq;
+                    }
+                }
+            }
+
+            // 3. Avoid picking perks incompatible with target (including other WEAPON_ARCHETYPE perks).
+            safeOffers.clear();
+            safeOwned.clear();
+            for (int i = 0; i < offers.size; i++) {
+                PerkOffer offer = offers.get(i);
+                if (PerkDirector.areIncompatible(offer.definition, target)) continue;
+                safeOffers.add(offer);
+                if (inv != null && inv.getLevel(offer.definition.id) > 0) {
+                    safeOwned.add(offer);
+                }
+            }
+
+            if (safeOffers.isEmpty()) {
+                return null; // Skip rather than locking out the target archetype.
+            }
+
+            // 4. Preserve at least one free slot for the archetype (and a prereq if still needed).
+            if (!ownsTarget && inv != null && !safeOwned.isEmpty()) {
+                int reserveSlots = 1;
+                if (target.requiresAny.size > 0) {
+                    int reqLevels = 0;
+                    int reqDistinct = 0;
+                    for (int i = 0; i < target.requiresAny.size; i++) {
+                        int lvl = inv.getLevel(target.requiresAny.get(i));
+                        reqLevels += lvl;
+                        if (lvl > 0) reqDistinct++;
+                    }
+                    if (reqLevels < target.requiresMinLevels || reqDistinct < target.requiresMinDistinct) {
+                        reserveSlots = 2;
+                    }
+                }
+                if (inv.acquiredPerks.size >= maxPerkSlots - reserveSlots) {
+                    return effectiveFallback.pick(safeOwned, player);
+                }
+            }
+
+            return effectiveFallback.pick(safeOffers, player);
         };
     }
 

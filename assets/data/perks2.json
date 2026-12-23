@@ -145,16 +145,17 @@
     "rarity": "RARE",
     "maxLevel": 3,
     "requiresAny": [
+      "supply_runner",
       "choke_tube",
       "bloodthirst",
-      "heavy_ordnance",
       "adrenaline_rush"
     ],
     "requiresMinLevels": 3,
+    "requiresMinDistinct": 2,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+1 Projectile, +35 Knockback\n6-shell mag (0.26s auto-reload)\n+10 deg Spread, -20 Range",
+        "levelUpDescription": "+1 Projectile, +35 Knockback\n6-shell mag (0.34s auto-reload)\n+10 deg Spread, -20 Range, 15% slower FR",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -175,17 +176,22 @@
             "type": "STAT_MODIFIER",
             "target": "knockbackForce",
             "value": 35.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireCooldownPenalty",
+            "value": 0.15
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+3 Projectiles (+2), +8% Damage\n+60 Knockback, 0.23s/shell reload\n+18 deg Spread, -40 Range, 5% slower FR",
+        "levelUpDescription": "+2 Projectiles (+1), +60 Knockback\n6-shell mag (0.30s/shell reload)\n+18 deg Spread, -40 Range, 25% slower FR",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "projectileCount",
-            "value": 2
+            "value": 1
           },
           {
             "type": "STAT_MODIFIER",
@@ -199,24 +205,19 @@
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": 0.08
-          },
-          {
-            "type": "STAT_MODIFIER",
             "target": "knockbackForce",
             "value": 25.0
           },
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.05
+            "value": 0.1
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "+5 Projectiles (+2), +16% Damage\n+85 Knockback, 0.20s/shell reload\n+26 deg Spread, -60 Range, 10% slower FR",
+        "levelUpDescription": "+4 Projectiles (+2), +85 Knockback\n6-shell mag (0.26s/shell reload)\n+26 deg Spread, -60 Range, 35% slower FR",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -235,18 +236,13 @@
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": 0.08
-          },
-          {
-            "type": "STAT_MODIFIER",
             "target": "knockbackForce",
             "value": 25.0
           },
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.05
+            "value": 0.1
           }
         ]
       }
@@ -2166,15 +2162,16 @@
     "maxLevel": 3,
     "requiresAny": [
       "depleted_uranium",
-      "extended_barrel",
-      "surgical_precision",
-      "assassins_mark"
+      "assassins_mark",
+      "overcharge",
+      "loaded_dice"
     ],
     "requiresMinLevels": 3,
+    "requiresMinDistinct": 2,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "1 shot, +40% Dmg, +2 Pierce\nHold to charge (1.6x, +15% Crit)\n+350 Speed, +120 Range, -20% spd",
+        "levelUpDescription": "1 shot, +40% Dmg, +2 Pierce, +10% Crit\nHold to charge (1.75x, +15% Crit)\n+350 Speed, +120 Range, -20% spd",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2202,6 +2199,11 @@
             "value": 120.0
           },
           {
+            "type": "STAT_MODIFIER",
+            "target": "critChance",
+            "value": 0.1
+          },
+          {
             "type": "TRAIT_ADDITION",
             "target": "RAILGUN_VISUAL",
             "value": 1
@@ -2210,7 +2212,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "1 shot, +75% Dmg, +4 Pierce\nFull charge: 1.85x, +15% Crit\n+550 Spd, +200 Rng, +15% Crit",
+        "levelUpDescription": "1 shot, +75% Dmg, +4 Pierce, +15% Crit\nFull charge: 2.0x, +15% Crit\n+550 Spd, +200 Rng, -20% spd",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2240,7 +2242,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "critChance",
-            "value": 0.15
+            "value": 0.05
           },
           {
             "type": "TRAIT_ADDITION",
@@ -2251,7 +2253,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "1 shot, +115% Dmg, +10 Pierce\nFull charge: 2.1x, +15% Crit\n+800 Spd, +300 Rng, +60% C.Mult",
+        "levelUpDescription": "1 shot, +115% Dmg, +10 Pierce\nFull charge: 2.3x, +15% Crit\n+800 Spd, +300 Rng, +50% C.Mult",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2281,7 +2283,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "critMultiplier",
-            "value": 0.6
+            "value": 0.5
           },
           {
             "type": "TRAIT_ADDITION",
@@ -2532,57 +2534,63 @@
     "rarity": "RARE",
     "maxLevel": 3,
     "requiresAny": [
+      "extended_barrel",
       "homing_instinct",
       "explosive_rounds",
-      "supply_runner",
       "bouncing_chaos"
     ],
     "requiresMinLevels": 3,
+    "requiresMinDistinct": 2,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+1 Projectile, Homing (220r)\n+100 Range, arms at 120px (30% dud)\n+20 deg Spread, -90 Spd, 10% slower FR",
+        "levelUpDescription": "+2 Missiles, -25% Dmg, Homing (260r)\n+140 Range, arms at 80px (60% dud)\n+55 deg Fan, -270 Spd, 15% slower FR",
         "effects": [
           {
             "type": "STAT_MODIFIER",
             "target": "projectileCount",
-            "value": 1
+            "value": 2
           },
           {
             "type": "STAT_MODIFIER",
             "target": "spreadAngle",
-            "value": 20.0
+            "value": 55.0
           },
           {
             "type": "TRAIT_ADDITION",
             "target": "HOMING",
-            "value": 1
+            "value": 2
           },
           {
             "type": "STAT_MODIFIER",
             "target": "homingRange",
-            "value": 220
+            "value": 260
           },
           {
             "type": "STAT_MODIFIER",
             "target": "projectileSpeed",
-            "value": -90.0
+            "value": -270.0
           },
           {
             "type": "STAT_MODIFIER",
             "target": "range",
-            "value": 100.0
+            "value": 140.0
           },
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.1
+            "value": 0.15
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": -0.25
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+2 Projectiles, Homing (300r)\n+180 Rng, +10% Armed Dmg (120px)\n+35 deg Spread, -130 Spd, 18% slower FR",
+        "levelUpDescription": "+3 Missiles, -28% Dmg, Homing (340r)\n+220 Range, arms at 80px (60% dud)\n+72 deg Fan, -320 Spd, 22% slower FR",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -2592,7 +2600,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "spreadAngle",
-            "value": 15.0
+            "value": 17.0
           },
           {
             "type": "TRAIT_ADDITION",
@@ -2607,53 +2615,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "projectileSpeed",
-            "value": -40.0
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "range",
-            "value": 80.0
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "fireCooldownPenalty",
-            "value": 0.08
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": 0.1
-          }
-        ]
-      },
-      {
-        "level": 3,
-        "levelUpDescription": "+3 Projectiles, Homing (380r)\n+260 Rng, +20% Armed Dmg (120px)\n+50 deg Spread, -170 Spd, 25% slower FR",
-        "effects": [
-          {
-            "type": "STAT_MODIFIER",
-            "target": "projectileCount",
-            "value": 1
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "spreadAngle",
-            "value": 15.0
-          },
-          {
-            "type": "TRAIT_ADDITION",
-            "target": "HOMING",
-            "value": 1
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "homingRange",
-            "value": 80
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "projectileSpeed",
-            "value": -40.0
+            "value": -50.0
           },
           {
             "type": "STAT_MODIFIER",
@@ -2668,7 +2630,53 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": 0.1
+            "value": -0.03
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "levelUpDescription": "+4 Missiles, -30% Dmg, Homing (420r)\n+300 Range, arms at 80px (60% dud)\n+90 deg Fan, -370 Spd, 28% slower FR",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileCount",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "spreadAngle",
+            "value": 18.0
+          },
+          {
+            "type": "TRAIT_ADDITION",
+            "target": "HOMING",
+            "value": 1
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "homingRange",
+            "value": 80
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "projectileSpeed",
+            "value": -50.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "range",
+            "value": 80.0
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireCooldownPenalty",
+            "value": 0.06
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": -0.02
           }
         ]
       }
@@ -2684,19 +2692,20 @@
     "rarity": "RARE",
     "maxLevel": 3,
     "requiresAny": [
+      "surgical_precision",
       "bullet_hose",
-      "overcharge",
       "static_overload",
       "lucky_strikes"
     ],
     "requiresMinLevels": 3,
+    "requiresMinDistinct": 2,
     "tags": [
       "WEAPON_ARCHETYPE"
     ],
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "1 shot, +80% Fire Rate\nRedline 65-99%: +25% Atk Spd\n-1.5/-2.5 Dmg, +3 deg Inacc, Overheat",
+        "levelUpDescription": "1 shot, +65% Fire Rate\nRedline 65-99%: +25% Atk Spd\n-15% Dmg, +3 deg Inacc, Overheat",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2706,17 +2715,12 @@
           {
             "type": "STAT_MODIFIER",
             "target": "fireRateBonus",
-            "value": 0.8
+            "value": 0.65
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "minDamage",
-            "value": -1.5
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "maxDamage",
-            "value": -2.5
+            "target": "damageMultiplier",
+            "value": -0.15
           },
           {
             "type": "STAT_MODIFIER",
@@ -2727,7 +2731,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "1 shot, +160% Fire Rate (+80%)\nRedline 65-99%: +35% Atk Spd\n-2/-3.5 Dmg, +5 deg Inacc, Overheat",
+        "levelUpDescription": "1 shot, +125% Fire Rate (+60%)\nRedline 65-99%: +35% Atk Spd\n-22% Dmg, +5 deg Inacc, Overheat",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2737,17 +2741,12 @@
           {
             "type": "STAT_MODIFIER",
             "target": "fireRateBonus",
-            "value": 0.8
+            "value": 0.6
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "minDamage",
-            "value": -0.5
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "maxDamage",
-            "value": -1.0
+            "target": "damageMultiplier",
+            "value": -0.07
           },
           {
             "type": "STAT_MODIFIER",
@@ -2758,7 +2757,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "1 shot, +260% Fire Rate (+100%)\nRedline 65-99%: +45% Atk Spd\n-2.5/-4.5 Dmg, +7 deg Inacc, Overheat",
+        "levelUpDescription": "1 shot, +190% Fire Rate (+65%)\nRedline 65-99%: +45% Atk Spd\n-28% Dmg, +7 deg Inacc, Overheat",
         "effects": [
           {
             "type": "STAT_OVERRIDE",
@@ -2768,17 +2767,12 @@
           {
             "type": "STAT_MODIFIER",
             "target": "fireRateBonus",
-            "value": 1.0
+            "value": 0.65
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "minDamage",
-            "value": -0.5
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "maxDamage",
-            "value": -1.0
+            "target": "damageMultiplier",
+            "value": -0.06
           },
           {
             "type": "STAT_MODIFIER",
@@ -3063,54 +3057,59 @@
       "thick_skin",
       "iron_plates",
       "pain_engine",
-      "shrapnel_carapace"
+      "heavy_ordnance"
     ],
     "requiresMinLevels": 3,
+    "requiresMinDistinct": 2,
     "tags": [
       "WEAPON_ARCHETYPE"
     ],
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Stop 0.4s: Repulse 140r (5s CD)\nMines: 2.5s (max 3, 120% dmg)\n1 shell: +140% Dmg, 2x Size, +1 Prc\n+10 Armor, 50% slower Fire Rate",
+        "levelUpDescription": "Stop 0.25s: Repulse 140r (3.5s CD)\nMines: 2s (max 3, 140% dmg)\nCannon: +180% Dmg, 85r/60% AoE, +150 KB\n+10 Armor, +60% Pickup, 35% slower FR",
         "effects": [
           {
             "type": "SIEGE_MODE",
-            "deployDelay": 0.4,
+            "deployDelay": 0.25,
             "repulseRadius": 140.0,
             "repulseKnockback": 320.0,
-            "repulseCooldown": 5.0,
-            "mineInterval": 2.5,
+            "repulseCooldown": 3.5,
+            "mineInterval": 2.0,
             "maxMines": 3,
             "mineLifetime": 20.0,
-            "mineTriggerRadius": 32.0,
-            "mineBlastRadius": 75.0,
-            "mineDamagePercent": 1.2,
+            "mineTriggerRadius": 40.0,
+            "mineBlastRadius": 85.0,
+            "mineDamagePercent": 1.4,
             "mineKnockback": 220.0,
             "mineSlowPercent": 0.0,
             "mineSlowDuration": 2.0,
-            "cannonShockwaveRadius": 0.0,
-            "cannonShockwaveDamagePercent": 0.0,
+            "cannonShockwaveRadius": 85.0,
+            "cannonShockwaveDamagePercent": 0.6,
             "stationaryBuffs": [
               {
                 "target": "damageMultiplier",
-                "value": 1.4
+                "value": 1.8
               },
               {
                 "target": "fireCooldownPenalty",
-                "value": 0.5
+                "value": 0.35
               },
               {
                 "target": "projectileSizeMultiplier",
                 "value": 1.0
               },
               {
-                "target": "PIERCE",
-                "value": 1
+                "target": "knockbackForce",
+                "value": 150.0
               },
               {
                 "target": "armor",
                 "value": 10
+              },
+              {
+                "target": "pickupRadius",
+                "value": 0.6
               },
               {
                 "target": "SIEGE_CANNON_VISUAL",
@@ -3122,33 +3121,33 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "Repulse 160r | Mines 2s (max 4)\n160% mine dmg, 30% slow\n+210% Dmg, 2.25x Size, +2 Pierce\n+16 Armor, 45% slower Fire Rate",
+        "levelUpDescription": "Repulse 160r | Mines 1.5s (max 4, 30% slow)\nCannon: +270% Dmg, 105r/75% AoE, +1 Prc\n+200 KB, 2.25x Size, +16 Armor\n+90% Pickup, 30% slower FR",
         "effects": [
           {
             "type": "SIEGE_MODE",
-            "deployDelay": 0.4,
+            "deployDelay": 0.25,
             "repulseRadius": 160.0,
             "repulseKnockback": 360.0,
-            "repulseCooldown": 5.0,
-            "mineInterval": 2.0,
+            "repulseCooldown": 3.5,
+            "mineInterval": 1.5,
             "maxMines": 4,
             "mineLifetime": 20.0,
-            "mineTriggerRadius": 32.0,
-            "mineBlastRadius": 85.0,
-            "mineDamagePercent": 1.6,
+            "mineTriggerRadius": 40.0,
+            "mineBlastRadius": 95.0,
+            "mineDamagePercent": 1.8,
             "mineKnockback": 260.0,
             "mineSlowPercent": 0.3,
             "mineSlowDuration": 2.0,
-            "cannonShockwaveRadius": 0.0,
-            "cannonShockwaveDamagePercent": 0.0,
+            "cannonShockwaveRadius": 105.0,
+            "cannonShockwaveDamagePercent": 0.75,
             "stationaryBuffs": [
               {
                 "target": "damageMultiplier",
-                "value": 2.1
+                "value": 2.7
               },
               {
                 "target": "fireCooldownPenalty",
-                "value": 0.45
+                "value": 0.3
               },
               {
                 "target": "projectileSizeMultiplier",
@@ -3156,11 +3155,19 @@
               },
               {
                 "target": "PIERCE",
-                "value": 2
+                "value": 1
+              },
+              {
+                "target": "knockbackForce",
+                "value": 200.0
               },
               {
                 "target": "armor",
                 "value": 16
+              },
+              {
+                "target": "pickupRadius",
+                "value": 0.9
               },
               {
                 "target": "SIEGE_CANNON_VISUAL",
@@ -3172,33 +3179,33 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "Repulse 180r | Mines 1.5s (max 5)\n200% mine dmg, 40% slow, 65r wave\n+300% Dmg, 2.5x Size, +3 Pierce\n+22 Armor, 40% slower Fire Rate",
+        "levelUpDescription": "Repulse 180r | Mines 1.1s (max 5, 40% slow)\nCannon: +380% Dmg, 125r/90% AoE, +1 Prc\n+250 KB, 2.5x Size, +22 Armor\n+120% Pickup, 25% slower FR",
         "effects": [
           {
             "type": "SIEGE_MODE",
-            "deployDelay": 0.4,
+            "deployDelay": 0.25,
             "repulseRadius": 180.0,
             "repulseKnockback": 400.0,
-            "repulseCooldown": 5.0,
-            "mineInterval": 1.5,
+            "repulseCooldown": 3.5,
+            "mineInterval": 1.1,
             "maxMines": 5,
             "mineLifetime": 20.0,
-            "mineTriggerRadius": 32.0,
-            "mineBlastRadius": 95.0,
-            "mineDamagePercent": 2.0,
+            "mineTriggerRadius": 40.0,
+            "mineBlastRadius": 110.0,
+            "mineDamagePercent": 2.2,
             "mineKnockback": 300.0,
             "mineSlowPercent": 0.4,
             "mineSlowDuration": 2.0,
-            "cannonShockwaveRadius": 65.0,
-            "cannonShockwaveDamagePercent": 0.4,
+            "cannonShockwaveRadius": 125.0,
+            "cannonShockwaveDamagePercent": 0.9,
             "stationaryBuffs": [
               {
                 "target": "damageMultiplier",
-                "value": 3.0
+                "value": 3.8
               },
               {
                 "target": "fireCooldownPenalty",
-                "value": 0.4
+                "value": 0.25
               },
               {
                 "target": "projectileSizeMultiplier",
@@ -3206,11 +3213,19 @@
               },
               {
                 "target": "PIERCE",
-                "value": 3
+                "value": 1
+              },
+              {
+                "target": "knockbackForce",
+                "value": 250.0
               },
               {
                 "target": "armor",
                 "value": 22
+              },
+              {
+                "target": "pickupRadius",
+                "value": 1.2
               },
               {
                 "target": "SIEGE_CANNON_VISUAL",

@@ -64,7 +64,6 @@ public class EntityFactory {
     private static final Color SHRAPNEL_COLOR = new Color(1f, 0.72f, 0.25f, 1f);
     private static final Color CANNON_FLASH_COLOR = new Color(1f, 0.62f, 0.18f, 1f);
     private static final int MAX_SHRAPNEL_PROC_DEPTH = 12;
-    private static final float PRIMARY_HOMING_CONE_HALF_ANGLE_DEG = 55f;
     private ImmutableArray<Entity> anomalyZones;
     private int textOffsetIndex = 0;
     private int nextEnemyId = 1;
@@ -526,7 +525,7 @@ public class EntityFactory {
             HomingComponent homing = engine.createComponent(HomingComponent.class);
             homing.range = projectileTemplate.homingRange;
             homing.turnRateDeg = homingTurnRateForLevel(projectileTemplate.homingLevel);
-            homing.coneHalfAngleDeg = PRIMARY_HOMING_CONE_HALF_ANGLE_DEG;
+            homing.coneHalfAngleDeg = projectileTemplate.homingConeHalfAngleDeg;
             bullet.add(homing);
         }
 

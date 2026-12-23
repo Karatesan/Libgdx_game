@@ -76,6 +76,15 @@ public final class PerkDataValidator {
                         + " but requiresAny perks sum to maxLevel=" + maxPossibleReqLevels + ".");
                 }
             }
+            if (def.requiresMinDistinct > 1) {
+                if (def.requiresAny.size == 0) {
+                    errors.add("Perk '" + def.id + "' has requiresMinDistinct=" + def.requiresMinDistinct
+                        + " but requiresAny is empty.");
+                } else if (def.requiresAny.size < def.requiresMinDistinct) {
+                    errors.add("Perk '" + def.id + "' has requiresMinDistinct=" + def.requiresMinDistinct
+                        + " but requiresAny only lists " + def.requiresAny.size + " perks.");
+                }
+            }
 
             for (int k = 0; k < def.incompatibleWith.size; k++) {
                 String otherId = def.incompatibleWith.get(k);

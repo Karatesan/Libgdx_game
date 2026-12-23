@@ -159,12 +159,18 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
             weaponStateComponent.shellReloadTimer = 0f;
         }
 
-        // ── Railgun Tech: hold-to-charge, release-to-fire ──
+        // ── Railgun Tech: hold-to-charge, release-to-fire (gated by fireCooldown) ──
         if (weapon.chargeEnabled) {
+            float effectiveCooldown = weapon.fireCooldown;
+            weaponStateComponent.shootTimer = Math.min(weaponStateComponent.shootTimer + deltaTime, effectiveCooldown);
+            boolean readyToShoot = effectiveCooldown <= 0f || weaponStateComponent.shootTimer >= effectiveCooldown;
+
             if (weaponStateComponent.isShooting) {
-                weaponStateComponent.isCharging = true;
-                float dur = Math.max(0.05f, weapon.chargeDuration);
-                weaponStateComponent.chargeProgress = Math.min(1f, weaponStateComponent.chargeProgress + deltaTime / dur);
+                if (readyToShoot) {
+                    weaponStateComponent.isCharging = true;
+                    float dur = Math.max(0.05f, weapon.chargeDuration);
+                    weaponStateComponent.chargeProgress = Math.min(1f, weaponStateComponent.chargeProgress + deltaTime / dur);
+                }
                 weaponStateComponent.wasShooting = true;
                 return;
             }

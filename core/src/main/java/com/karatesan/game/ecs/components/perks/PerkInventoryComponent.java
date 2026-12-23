@@ -10,6 +10,7 @@ public class PerkInventoryComponent implements Component, Pool.Poolable {
     public final ObjectIntMap<String> acquiredPerks = new ObjectIntMap<>();
     public final Array<String> acquisitionOrder = new Array<>();
     public final ObjectSet<String> banished = new ObjectSet<>();
+    public final ObjectSet<String> guaranteedOffersShown = new ObjectSet<>();
     public int rerolls;
     public int banishes;
 
@@ -30,6 +31,7 @@ public class PerkInventoryComponent implements Component, Pool.Poolable {
         acquiredPerks.clear();
         acquisitionOrder.clear();
         banished.clear();
+        guaranteedOffersShown.clear();
         rerolls = 0;
         banishes = 0;
     }
