@@ -3,6 +3,7 @@ package com.karatesan.game.ecs.systems.perks;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.graphics.Color;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileOrigin;
@@ -35,14 +36,21 @@ public class DeathBlossomSystem extends EntitySystem implements PausableSystem {
         if (transform == null) return;
 
         blossom.timer += deltaTime;
+        if (!blossom.windupPlayed && blossom.interval > 0.35f
+            && blossom.timer >= blossom.interval - 0.25f && blossom.timer < blossom.interval) {
+            blossom.windupPlayed = true;
+            context.getAudio().play(SoundCue.PERK_DEATH_BLOSSOM_WINDUP);
+        }
         if (blossom.timer < blossom.interval) return;
 
+        blossom.windupPlayed = false;
         blossom.timer = Math.min(blossom.timer - blossom.interval, blossom.interval);
+        context.getAudio().play(SoundCue.PERK_DEATH_BLOSSOM_FIRE);
 
         float step = 360f / blossom.bulletCount;
         for (int i = 0; i < blossom.bulletCount; i++) {
             float angle = blossom.angleOffset + i * step;
-            entityFactory.createSecondaryBullet(player, transform.x, transform.y, angle,
+            entityFactory.projectiles().createSecondaryBullet(player, transform.x, transform.y, angle,
                 blossom.damagePercent, 1, blossom.inheritCrit, blossom.inheritPierce, 1f, BLOSSOM_COLOR,
                 ProjectileOrigin.DEATH_BLOSSOM);
         }

@@ -43,6 +43,7 @@ public class Lwjgl3Launcher {
         //// Know that it might not work well in some cases.
 //        configuration.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.ANGLE_GLES20, 0, 0);
 
+        configuration.setAudioConfig(32, 512, 9);
         return configuration;
     }
 }

@@ -35,7 +35,6 @@ public class EnemyComponent implements Component, Pool.Poolable {
     public boolean isAssassinsMarked = false;
     public float vulnerabilityBonus = 0f;
     public float vulnerabilityTimer = 0f;
-    public float quantumMarkTimer = 0f;
 
     // Archetype behavior state machine (Boiler, Gunner, Charger)
     public EnemyBehaviorState behaviorState = EnemyBehaviorState.CHASE;
@@ -63,10 +62,6 @@ public class EnemyComponent implements Component, Pool.Poolable {
 
     public boolean isVulnerable() {
         return vulnerabilityTimer > 0f && vulnerabilityBonus > 0f;
-    }
-
-    public boolean isQuantumMarked() {
-        return quantumMarkTimer > 0f;
     }
 
     public boolean isChargerDashing() {
@@ -108,7 +103,6 @@ public class EnemyComponent implements Component, Pool.Poolable {
         isAssassinsMarked = false;
         vulnerabilityBonus = 0f;
         vulnerabilityTimer = 0f;
-        quantumMarkTimer = 0f;
         behaviorState = EnemyBehaviorState.CHASE;
         stateTimer = 0f;
         stateDuration = 0f;

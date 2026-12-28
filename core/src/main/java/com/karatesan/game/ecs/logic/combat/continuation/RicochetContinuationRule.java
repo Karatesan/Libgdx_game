@@ -2,6 +2,9 @@ package com.karatesan.game.ecs.logic.combat.continuation;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.math.MathUtils;
+import com.karatesan.game.audio.AudioService;
+import com.karatesan.game.audio.NoOpAudioService;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.projectile.RicochetStampComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
@@ -13,10 +16,12 @@ public final class RicochetContinuationRule implements ProjectileContinuationRul
 
     private final ProjectileTargetingHelper targetingHelper;
     private final float maxBounceRange;
+    private final AudioService audio;
 
-    public RicochetContinuationRule(ProjectileTargetingHelper targetingHelper, float maxBounceRange) {
+    public RicochetContinuationRule(ProjectileTargetingHelper targetingHelper, float maxBounceRange, AudioService audio) {
         this.targetingHelper = targetingHelper;
         this.maxBounceRange = maxBounceRange;
+        this.audio = audio != null ? audio : NoOpAudioService.INSTANCE;
     }
 
     @Override
@@ -45,6 +50,11 @@ public final class RicochetContinuationRule implements ProjectileContinuationRul
         }
 
         ricochet.remaining--;
+        audio.playRicochet(context.hit.x, context.hit.y, ricochet.bouncesUsed);
+        if (ricochet.damageRetention >= 0.999f || ricochet.bouncesUsed >= 2) {
+            audio.playAt(SoundCue.PERK_PINBALL_SUPER_BOUNCE, context.hit.x, context.hit.y);
+        }
+        ricochet.bouncesUsed++;
         var bulletComp = Mappers.bullet.get(context.bullet);
         if (bulletComp != null) {
             bulletComp.isRicochet = true;

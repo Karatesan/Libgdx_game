@@ -49,7 +49,7 @@ public final class RadialPulseHelper {
                                      float knockbackForce, HitSourceType sourceType, int procDepth,
                                      int excludedEnemyId, Color vfxColor, float vfxDuration) {
         if (vfxColor != null && vfxDuration > 0f) {
-            factory.createVfx(VfxType.SHOCKWAVE_RING, x, y, 0f, radius, vfxDuration, vfxColor, 1);
+            factory.effects().createVfx(VfxType.SHOCKWAVE_RING, x, y, 0f, radius, vfxDuration, vfxColor, 1);
         }
         if (damage <= 0f && knockbackForce <= 0f) {
             return;
@@ -60,7 +60,7 @@ public final class RadialPulseHelper {
             int idx = candidates.get(i);
             Entity target = enemyGrid.entities[idx];
             if (damage > 0f) {
-                factory.createHitEvent(target, null, attacker, sourceType, damage,
+                factory.effects().createHitEvent(target, null, attacker, sourceType, damage,
                     enemyGrid.posX[idx], enemyGrid.posY[idx], procDepth);
             }
             if (knockbackForce > 0f) {

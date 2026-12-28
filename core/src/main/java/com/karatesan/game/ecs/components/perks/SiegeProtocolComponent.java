@@ -6,7 +6,7 @@ import com.badlogic.gdx.utils.Pool;
 /**
  * Stores configuration and runtime deployment state for Siege Protocol.
  */
-public class SiegeProtocolComponent implements PerkComponent, Pool.Poolable {
+public class SiegeProtocolComponent implements PerkComponent, CooldownTickable, Pool.Poolable {
 
     public static final String SOURCE_ID = "siege_protocol";
     public static final float DEPLOY_ANIM_DURATION = 0.80f;
@@ -39,6 +39,13 @@ public class SiegeProtocolComponent implements PerkComponent, Pool.Poolable {
     public float deployAnimDuration;
     public boolean deploySmokePending;
     public boolean undeploySmokePending;
+
+    @Override
+    public void tickCooldowns(float deltaTime) {
+        repulseCooldownTimer = CooldownTickable.countdown(repulseCooldownTimer, deltaTime);
+        // Intentionally ticks continuously while mobile; SiegeProtocolSystem floors to 0.35s on deploy.
+        mineSpawnTimer = CooldownTickable.countdown(mineSpawnTimer, deltaTime);
+    }
 
     @Override
     public void reset() {

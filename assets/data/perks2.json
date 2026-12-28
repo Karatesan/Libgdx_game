@@ -75,7 +75,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+25% faster Fire Rate\n-8% Damage\n+4 deg Inaccuracy",
+        "levelUpDescription": "+25% faster Fire Rate\n-5% Damage\n+4 deg Inaccuracy",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -85,7 +85,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
-            "value": -0.08
+            "value": -0.05
           },
           {
             "type": "STAT_MODIFIER",
@@ -96,28 +96,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "+45% faster Fire Rate (+20%)\n-12% Damage (-4%)\n+7 deg Inaccuracy (+3 deg)",
-        "effects": [
-          {
-            "type": "STAT_MODIFIER",
-            "target": "fireRateBonus",
-            "value": 0.2
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": -0.04
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "inaccuracy",
-            "value": 3.0
-          }
-        ]
-      },
-      {
-        "level": 3,
-        "levelUpDescription": "+65% faster Fire Rate (+20%)\n-15% Damage (-3%)\n+10 deg Inaccuracy (+3 deg)",
+        "levelUpDescription": "+45% faster Fire Rate (+20%)\n-8% Damage (-3%)\n+7 deg Inaccuracy (+3 deg)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -128,6 +107,27 @@
             "type": "STAT_MODIFIER",
             "target": "damageMultiplier",
             "value": -0.03
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "inaccuracy",
+            "value": 3.0
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "levelUpDescription": "+65% faster Fire Rate (+20%)\n-10% Damage (-2%)\n+10 deg Inaccuracy (+3 deg)",
+        "effects": [
+          {
+            "type": "STAT_MODIFIER",
+            "target": "fireRateBonus",
+            "value": 0.2
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "damageMultiplier",
+            "value": -0.02
           },
           {
             "type": "STAT_MODIFIER",
@@ -155,7 +155,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+1 Projectile, +35 Knockback\n6-shell mag (0.34s auto-reload)\n+10 deg Spread, -20 Range, 15% slower FR",
+        "levelUpDescription": "+1 Projectile, +35 Knockback\n6-shell mag (0.35s delay, 0.30s/shell reload)\n+10 deg Spread, -20 Range, 15% slower FR",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -186,7 +186,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "+2 Projectiles (+1), +60 Knockback\n6-shell mag (0.30s/shell reload)\n+18 deg Spread, -40 Range, 25% slower FR",
+        "levelUpDescription": "+2 Projectiles (+1), +60 Knockback\n6-shell mag (0.35s delay, 0.26s/shell reload)\n+18 deg Spread, -40 Range, 25% slower FR",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -217,7 +217,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "+4 Projectiles (+2), +85 Knockback\n6-shell mag (0.26s/shell reload)\n+26 deg Spread, -60 Range, 35% slower FR",
+        "levelUpDescription": "+4 Projectiles (+2), +85 Knockback\n6-shell mag (0.35s delay, 0.22s/shell reload)\n+26 deg Spread, -60 Range, 35% slower FR",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -640,7 +640,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+1 Ricochet, +10% Bounce Chance\nBounces keep 100% dmg (was 85%)",
+        "levelUpDescription": "+1 Ricochet, +5% Bounce Chance\nBounces keep 90% dmg (was 85%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -650,18 +650,18 @@
           {
             "type": "TRAIT_ADDITION",
             "target": "RICOCHET_CHANCE",
-            "value": 0.1
+            "value": 0.05
           },
           {
             "type": "STAT_MODIFIER",
             "target": "ricochetDamageRetention",
-            "value": 0.15
+            "value": 0.05
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+3 Ricochets (+2), +20% Chance\nBounces keep 100% dmg",
+        "levelUpDescription": "+3 Ricochets (+2), +10% Chance\nBounces keep 95% dmg (+5%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -671,13 +671,18 @@
           {
             "type": "TRAIT_ADDITION",
             "target": "RICOCHET_CHANCE",
-            "value": 0.1
+            "value": 0.05
+          },
+          {
+            "type": "STAT_MODIFIER",
+            "target": "ricochetDamageRetention",
+            "value": 0.05
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "+5 Ricochets (+2), +25% Chance\nBounces deal 115% dmg (+15%)",
+        "levelUpDescription": "+5 Ricochets (+2), +15% Chance\nBounces keep 100% dmg (+5%)",
         "effects": [
           {
             "type": "TRAIT_ADDITION",
@@ -687,7 +692,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "ricochetDamageRetention",
-            "value": 0.15
+            "value": 0.05
           },
           {
             "type": "TRAIT_ADDITION",
@@ -707,7 +712,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+150 Bullet Speed\n+100 Range\n+1.5 Damage",
+        "levelUpDescription": "+150 Bullet Speed\n+100 Range\n+1 Damage",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -722,18 +727,18 @@
           {
             "type": "STAT_MODIFIER",
             "target": "minDamage",
-            "value": 1.5
+            "value": 1.0
           },
           {
             "type": "STAT_MODIFIER",
             "target": "maxDamage",
-            "value": 1.5
+            "value": 1.0
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "+300 Bullet Speed (+150)\n+200 Range (+100)\n+3.5 Damage (+2)",
+        "levelUpDescription": "+300 Bullet Speed (+150)\n+200 Range (+100)\n+2.5 Damage (+1.5)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -748,18 +753,18 @@
           {
             "type": "STAT_MODIFIER",
             "target": "minDamage",
-            "value": 2.0
+            "value": 1.5
           },
           {
             "type": "STAT_MODIFIER",
             "target": "maxDamage",
-            "value": 2.0
+            "value": 1.5
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "+500 Bullet Speed (+200)\n+350 Range (+150)\n+6.5 Damage (+3)",
+        "levelUpDescription": "+500 Bullet Speed (+200)\n+350 Range (+150)\n+4.5 Damage (+2)",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -774,12 +779,12 @@
           {
             "type": "STAT_MODIFIER",
             "target": "minDamage",
-            "value": 3.0
+            "value": 2.0
           },
           {
             "type": "STAT_MODIFIER",
             "target": "maxDamage",
-            "value": 3.0
+            "value": 2.0
           }
         ]
       }
@@ -1094,7 +1099,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Heal 0.5 HP/kill (cap 3 HP/s)\n-40% HP Regen",
+        "levelUpDescription": "Heal 0.5 HP/kill (cap 3 HP/s)\n-10 Max HP",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
@@ -1104,14 +1109,14 @@
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "hpRegenMultiplier",
-            "value": -0.4
+            "target": "maxHp",
+            "value": -10
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "Heal 1 HP/kill (cap 4 HP/s)\n-80% HP Regen",
+        "levelUpDescription": "Heal 1 HP/kill (cap 4 HP/s)\n-15 Max HP (-5)",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
@@ -1121,14 +1126,14 @@
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "hpRegenMultiplier",
-            "value": -0.4
+            "target": "maxHp",
+            "value": -5
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "Heal 1.5 HP/kill (cap 5 HP/s)\nHP Regen disabled",
+        "levelUpDescription": "Heal 1.5 HP/kill (cap 5 HP/s)\n-20 Max HP (-5)",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
@@ -1138,8 +1143,8 @@
           },
           {
             "type": "STAT_MODIFIER",
-            "target": "hpRegenMultiplier",
-            "value": -0.2
+            "target": "maxHp",
+            "value": -5
           }
         ]
       }
@@ -1260,7 +1265,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "Below 30% HP:\n+80% Dmg, +35% Speed, +20% Crit\n+1 Projectile",
+        "levelUpDescription": "Below 30% HP:\n+80% Dmg, +35% Speed, +20% Crit\n+25% Fire Rate",
         "effects": [
           {
             "type": "CONDITIONAL_BUFF",
@@ -1280,8 +1285,8 @@
                 "value": 0.2
               },
               {
-                "target": "projectileCount",
-                "value": 1
+                "target": "fireRateBonus",
+                "value": 0.25
               }
             ]
           }
@@ -1298,12 +1303,12 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Survive lethal hit at 20% HP\n2.5s invincibility\n100s cooldown",
+        "levelUpDescription": "Survive lethal hit at 15% HP\n2.5s invincibility\n100s cooldown",
         "effects": [
           {
             "type": "PASSIVE_TRIGGER",
             "effect": "CHEAT_DEATH",
-            "restoreHpPercent": 0.2,
+            "restoreHpPercent": 0.15,
             "invincibilityDuration": 2.5,
             "cooldown": 100.0
           }
@@ -1311,12 +1316,12 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "Survive lethal hit at 35% HP\n3s invincibility\n75s cooldown (-25s)",
+        "levelUpDescription": "Survive lethal hit at 20% HP\n3s invincibility\n75s cooldown (-25s)",
         "effects": [
           {
             "type": "PASSIVE_TRIGGER",
             "effect": "CHEAT_DEATH",
-            "restoreHpPercent": 0.35,
+            "restoreHpPercent": 0.2,
             "invincibilityDuration": 3.0,
             "cooldown": 75.0
           }
@@ -1324,12 +1329,12 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "Survive lethal hit at 50% HP\n3.5s invincibility\n55s cooldown (-20s)",
+        "levelUpDescription": "Survive lethal hit at 25% HP\n3.5s invincibility\n55s cooldown (-20s)",
         "effects": [
           {
             "type": "PASSIVE_TRIGGER",
             "effect": "CHEAT_DEATH",
-            "restoreHpPercent": 0.5,
+            "restoreHpPercent": 0.25,
             "invincibilityDuration": 3.5,
             "cooldown": 55.0
           }
@@ -1662,23 +1667,23 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "15% chance for blast kills\nto trigger another explosion",
+        "levelUpDescription": "10% chance for blast kills\nto trigger another explosion",
         "effects": [
           {
             "type": "ON_EXPLOSION_KILL",
             "effect": "TRIGGER_EXPLOSION",
-            "chance": 0.15
+            "chance": 0.1
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "22% chain blast chance (+7%)\n+15% Explosion Radius",
+        "levelUpDescription": "15% chain blast chance (+5%)\n+15% Explosion Radius",
         "effects": [
           {
             "type": "ON_EXPLOSION_KILL",
             "effect": "TRIGGER_EXPLOSION",
-            "chance": 0.22
+            "chance": 0.15
           },
           {
             "type": "STAT_MODIFIER",
@@ -1689,12 +1694,12 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "30% chain blast, +30% Radius\nBlasts deal 65% dmg (was 50%)",
+        "levelUpDescription": "20% chain blast, +30% Radius\nBlasts deal 65% dmg (was 50%)",
         "effects": [
           {
             "type": "ON_EXPLOSION_KILL",
             "effect": "TRIGGER_EXPLOSION",
-            "chance": 0.3
+            "chance": 0.2
           },
           {
             "type": "STAT_MODIFIER",
@@ -1775,12 +1780,12 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "35% on kill: 1 homing dart\n40% weapon damage",
+        "levelUpDescription": "20% on kill: 1 homing dart\n40% weapon damage",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
             "effect": "SPAWN_HOMING_DART",
-            "triggerChance": 0.35,
+            "triggerChance": 0.2,
             "dartCount": 1,
             "dartDamagePercent": 0.4,
             "dartInheritCrit": false
@@ -1789,12 +1794,12 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "40% on kill: 2 homing darts\n40% weapon damage",
+        "levelUpDescription": "25% on kill: 2 homing darts\n40% weapon damage",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
             "effect": "SPAWN_HOMING_DART",
-            "triggerChance": 0.4,
+            "triggerChance": 0.25,
             "dartCount": 2,
             "dartDamagePercent": 0.4,
             "dartInheritCrit": false
@@ -1803,12 +1808,12 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "45% on kill: 3 homing darts\n50% dmg; darts can Crit",
+        "levelUpDescription": "30% on kill: 3 homing darts\n50% dmg; darts can Crit",
         "effects": [
           {
             "type": "ON_KILL_EFFECT",
             "effect": "SPAWN_HOMING_DART",
-            "triggerChance": 0.45,
+            "triggerChance": 0.3,
             "dartCount": 3,
             "dartDamagePercent": 0.5,
             "dartInheritCrit": true
@@ -2067,88 +2072,112 @@
   {
     "id": "chaos_theory",
     "name": "Chaos Theory",
-    "description": "Hits fracture reality, triggering wild battlefield anomalies.",
+    "description": "Hits fracture spacetime into Gravity Singularities and Chrono Rifts that fuse into Paradoxes.",
     "rarity": "LEGENDARY",
     "maxLevel": 3,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "20% on hit (0.35s CD): Anomaly\nSingularity 110r | Bubble 55% slow\n2 Clones 60% dmg | Mark 100% boom",
+        "levelUpDescription": "22% on hit (0.38s CD): Singularity or Rift\nSingularity: pulls, absorbs 25% dmg -> 100% boom\nRift: 55% slow, +30% taken, shots +30% dmg\nOverlap -> Paradox (220% + 0.55s stun + echo)",
         "effects": [
           {
             "type": "CHAOS_ANOMALY",
-            "triggerChance": 0.2,
-            "internalCooldown": 0.35,
+            "triggerChance": 0.22,
+            "internalCooldown": 0.38,
             "maxZonesPerType": 3,
-            "singularityRadius": 110.0,
-            "singularityDuration": 0.65,
-            "singularityPullSpeed": 240.0,
-            "timeBubbleRadius": 95.0,
-            "timeBubbleDuration": 1.8,
+            "singularityRadius": 115.0,
+            "singularityDuration": 1.2,
+            "singularityPullSpeed": 280.0,
+            "singularityAbsorbRatio": 0.25,
+            "singularityBaseDamagePercent": 1.0,
+            "singularityMaxStoredMultiplier": 3.0,
+            "singularityCollapsePullImpulse": 240.0,
+            "timeBubbleRadius": 100.0,
+            "timeBubbleDuration": 2.2,
             "timeBubbleSlowPercent": 0.55,
-            "timeBubbleVulnerability": 0.25,
-            "cloneCount": 2,
-            "cloneDamagePercent": 0.6,
-            "cloneInheritCrit": false,
-            "cloneInheritPierce": false,
-            "quantumMarkDuration": 3.0,
-            "quantumRadius": 95.0,
-            "quantumDamagePercent": 1.0,
-            "quantumPullImpulse": 260.0
+            "timeBubbleVulnerability": 0.30,
+            "warpDamageBonus": 0.30,
+            "warpSpeedBonus": 0.25,
+            "warpCritChanceBonus": 0.0,
+            "warpBonusPierce": 0,
+            "paradoxBuildUpDuration": 0.22,
+            "paradoxRadius": 165.0,
+            "paradoxDamagePercent": 2.2,
+            "paradoxAbsorbMultiplier": 1.5,
+            "paradoxStunDuration": 0.55,
+            "paradoxEchoDelay": 0.18,
+            "paradoxEchoDamageRatio": 0.5,
+            "paradoxCooldown": 1.4
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "30% on hit (0.25s CD): Anomaly\nSingularity 130r | Bubble +35% taken\n2 Clones 75% (crit) | Mark 135%",
+        "levelUpDescription": "30% on hit (0.28s CD): Singularity or Rift\nSingularity: absorbs 32% dmg -> 135% boom\nRift: 60% slow, +40% taken, shots +45% +15% Crit\nOverlap -> Paradox (300% + 0.75s stun + echo)",
         "effects": [
           {
             "type": "CHAOS_ANOMALY",
-            "triggerChance": 0.3,
-            "internalCooldown": 0.25,
+            "triggerChance": 0.30,
+            "internalCooldown": 0.28,
             "maxZonesPerType": 3,
-            "singularityRadius": 130.0,
-            "singularityDuration": 0.8,
-            "singularityPullSpeed": 290.0,
-            "timeBubbleRadius": 115.0,
-            "timeBubbleDuration": 2.2,
-            "timeBubbleSlowPercent": 0.55,
-            "timeBubbleVulnerability": 0.35,
-            "cloneCount": 2,
-            "cloneDamagePercent": 0.75,
-            "cloneInheritCrit": true,
-            "cloneInheritPierce": false,
-            "quantumMarkDuration": 3.5,
-            "quantumRadius": 115.0,
-            "quantumDamagePercent": 1.35,
-            "quantumPullImpulse": 310.0
+            "singularityRadius": 135.0,
+            "singularityDuration": 1.35,
+            "singularityPullSpeed": 330.0,
+            "singularityAbsorbRatio": 0.32,
+            "singularityBaseDamagePercent": 1.35,
+            "singularityMaxStoredMultiplier": 4.5,
+            "singularityCollapsePullImpulse": 290.0,
+            "timeBubbleRadius": 120.0,
+            "timeBubbleDuration": 2.6,
+            "timeBubbleSlowPercent": 0.60,
+            "timeBubbleVulnerability": 0.40,
+            "warpDamageBonus": 0.45,
+            "warpSpeedBonus": 0.35,
+            "warpCritChanceBonus": 0.15,
+            "warpBonusPierce": 0,
+            "paradoxBuildUpDuration": 0.22,
+            "paradoxRadius": 195.0,
+            "paradoxDamagePercent": 3.0,
+            "paradoxAbsorbMultiplier": 1.5,
+            "paradoxStunDuration": 0.75,
+            "paradoxEchoDelay": 0.18,
+            "paradoxEchoDamageRatio": 0.5,
+            "paradoxCooldown": 1.1
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "40% on hit (0.18s CD): Anomaly\nSingularity 150r | Bubble +45% taken\n2 Clones 90% (pierce) | Mark 175%",
+        "levelUpDescription": "38% on hit (0.20s CD): Singularity or Rift\nSingularity: absorbs 40% dmg -> 175% boom\nRift: 65% slow, +50% taken, shots +60% +20% Crit +1 Pierce\nOverlap -> Paradox (390% + 0.95s stun + echo)",
         "effects": [
           {
             "type": "CHAOS_ANOMALY",
-            "triggerChance": 0.4,
-            "internalCooldown": 0.18,
+            "triggerChance": 0.38,
+            "internalCooldown": 0.20,
             "maxZonesPerType": 3,
-            "singularityRadius": 150.0,
-            "singularityDuration": 0.95,
-            "singularityPullSpeed": 340.0,
-            "timeBubbleRadius": 135.0,
-            "timeBubbleDuration": 2.6,
-            "timeBubbleSlowPercent": 0.55,
-            "timeBubbleVulnerability": 0.45,
-            "cloneCount": 2,
-            "cloneDamagePercent": 0.9,
-            "cloneInheritCrit": true,
-            "cloneInheritPierce": true,
-            "quantumMarkDuration": 4.0,
-            "quantumRadius": 135.0,
-            "quantumDamagePercent": 1.75,
-            "quantumPullImpulse": 360.0
+            "singularityRadius": 155.0,
+            "singularityDuration": 1.5,
+            "singularityPullSpeed": 380.0,
+            "singularityAbsorbRatio": 0.40,
+            "singularityBaseDamagePercent": 1.75,
+            "singularityMaxStoredMultiplier": 6.5,
+            "singularityCollapsePullImpulse": 340.0,
+            "timeBubbleRadius": 140.0,
+            "timeBubbleDuration": 3.0,
+            "timeBubbleSlowPercent": 0.65,
+            "timeBubbleVulnerability": 0.50,
+            "warpDamageBonus": 0.60,
+            "warpSpeedBonus": 0.45,
+            "warpCritChanceBonus": 0.20,
+            "warpBonusPierce": 1,
+            "paradoxBuildUpDuration": 0.22,
+            "paradoxRadius": 230.0,
+            "paradoxDamagePercent": 3.9,
+            "paradoxAbsorbMultiplier": 1.5,
+            "paradoxStunDuration": 0.95,
+            "paradoxEchoDelay": 0.18,
+            "paradoxEchoDamageRatio": 0.5,
+            "paradoxCooldown": 0.85
           }
         ]
       }
@@ -2449,7 +2478,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "-2 Min Damage\n+10 Max Damage\n+8 Luck",
+        "levelUpDescription": "-2 Min Damage\n+6 Max Damage\n+8 Luck",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -2459,7 +2488,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "maxDamage",
-            "value": 10.0
+            "value": 6.0
           },
           {
             "type": "STAT_MODIFIER",
@@ -2470,7 +2499,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "-4 Min Damage (-2)\n+22 Max Damage (+12)\n+18 Luck, +6% Crit Chance",
+        "levelUpDescription": "-4 Min Damage (-2)\n+12 Max Damage (+6)\n+18 Luck, +6% Crit Chance",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -2480,7 +2509,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "maxDamage",
-            "value": 12.0
+            "value": 6.0
           },
           {
             "type": "STAT_MODIFIER",
@@ -2496,7 +2525,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "-5 Min Damage (-1)\n+38 Max Dmg, +30 Luck\n+15% Crit, +35% Crit Mult",
+        "levelUpDescription": "-5 Min Damage (-1)\n+20 Max Dmg, +30 Luck\n+15% Crit, +35% Crit Mult",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -2506,7 +2535,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "maxDamage",
-            "value": 16.0
+            "value": 8.0
           },
           {
             "type": "STAT_MODIFIER",
@@ -2544,7 +2573,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "+2 Missiles, -25% Dmg, Homing (260r)\n+140 Range, arms at 80px (60% dud)\n+55 deg Fan, -270 Spd, 15% slower FR",
+        "levelUpDescription": "+2 Missiles, -25% Dmg, Homing (260r)\n+140 Range, arms at 80px (60% dud)\n+55 deg Fan, -270 Spd, 30% slower FR",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -2579,7 +2608,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.15
+            "value": 0.30
           },
           {
             "type": "STAT_MODIFIER",
@@ -2590,7 +2619,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "+3 Missiles, -28% Dmg, Homing (340r)\n+220 Range, arms at 80px (60% dud)\n+72 deg Fan, -320 Spd, 22% slower FR",
+        "levelUpDescription": "+3 Missiles, -28% Dmg, Homing (340r)\n+220 Range, arms at 80px (60% dud)\n+72 deg Fan, -320 Spd, 44% slower FR",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -2625,7 +2654,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.07
+            "value": 0.14
           },
           {
             "type": "STAT_MODIFIER",
@@ -2636,7 +2665,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "+4 Missiles, -30% Dmg, Homing (420r)\n+300 Range, arms at 80px (60% dud)\n+90 deg Fan, -370 Spd, 28% slower FR",
+        "levelUpDescription": "+4 Missiles, -30% Dmg, Homing (420r)\n+300 Range, arms at 80px (60% dud)\n+90 deg Fan, -370 Spd, 56% slower FR",
         "effects": [
           {
             "type": "STAT_MODIFIER",
@@ -2671,7 +2700,7 @@
           {
             "type": "STAT_MODIFIER",
             "target": "fireCooldownPenalty",
-            "value": 0.06
+            "value": 0.12
           },
           {
             "type": "STAT_MODIFIER",

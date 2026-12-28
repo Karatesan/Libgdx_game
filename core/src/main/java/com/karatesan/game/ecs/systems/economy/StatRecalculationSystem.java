@@ -195,6 +195,7 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         wpn.range = Math.max(50f, wb.range + d("range"));
 
         wpn.maxAmmo = 0;
+        wpn.shellReloadStartDelay = 0f;
         wpn.shellReloadInterval = 0f;
         wpn.chargeEnabled = false;
         wpn.chargeDuration = 0f;
@@ -209,8 +210,10 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
             int shotgunLvl = inv.getLevel("wall_of_lead");
             if (shotgunLvl > 0) {
                 wpn.maxAmmo = 6;
-                float baseReload = shotgunLvl == 1 ? 0.34f : (shotgunLvl == 2 ? 0.30f : 0.26f);
-                wpn.shellReloadInterval = baseReload / Math.max(0.5f, 1f + 0.5f * d("fireRateBonus"));
+                float reloadScale = Math.max(0.5f, 1f + 0.5f * d("fireRateBonus"));
+                wpn.shellReloadStartDelay = 0.35f / reloadScale;
+                float baseReload = shotgunLvl == 1 ? 0.30f : (shotgunLvl == 2 ? 0.26f : 0.22f);
+                wpn.shellReloadInterval = baseReload / reloadScale;
             }
             int railLvl = inv.getLevel("railgun_tech");
             if (railLvl > 0) {

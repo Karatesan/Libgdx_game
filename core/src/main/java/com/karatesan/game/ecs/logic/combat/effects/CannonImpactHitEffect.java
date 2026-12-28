@@ -2,6 +2,9 @@ package com.karatesan.game.ecs.logic.combat.effects;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.IntArray;
+import com.karatesan.game.audio.AudioService;
+import com.karatesan.game.audio.NoOpAudioService;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
@@ -23,11 +26,13 @@ public class CannonImpactHitEffect implements ProjectileHitEffect {
 
     private final EntityFactory factory;
     private final EnemySpatialGrid enemyGrid;
+    private final AudioService audio;
     private final IntArray candidates = new IntArray(64);
 
-    public CannonImpactHitEffect(EntityFactory factory, EnemySpatialGrid enemyGrid) {
+    public CannonImpactHitEffect(EntityFactory factory, EnemySpatialGrid enemyGrid, AudioService audio) {
         this.factory = factory;
         this.enemyGrid = enemyGrid;
+        this.audio = audio != null ? audio : NoOpAudioService.INSTANCE;
     }
 
     @Override
@@ -62,6 +67,8 @@ public class CannonImpactHitEffect implements ProjectileHitEffect {
         EnemyComponent hitEnemy = context.target != null ? Mappers.enemy.get(context.target) : null;
         int excludedId = hitEnemy != null ? hitEnemy.entityId : 0;
 
+        audio.playAt(audio.hasCue(SoundCue.SIEGE_CANNON_SHOCKWAVE)
+            ? SoundCue.SIEGE_CANNON_SHOCKWAVE : SoundCue.PERK_EXPLOSION, context.hit.x, context.hit.y);
         RadialPulseHelper.emitShockwave(factory, enemyGrid, candidates, context.hit.attacker,
             context.hit.x, context.hit.y, siege.cannonShockwaveRadius, dmg, 140f,
             HitSourceType.SIEGE, 1, excludedId, SHOCKWAVE_COLOR, 0.20f);

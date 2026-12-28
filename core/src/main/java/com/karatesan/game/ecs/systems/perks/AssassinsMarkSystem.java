@@ -4,6 +4,7 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.utils.IntArray;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.perks.AssassinsMarkComponent;
@@ -42,10 +43,6 @@ public class AssassinsMarkSystem extends EntitySystem implements PausableSystem 
             }
         }
 
-        if (mark.markCooldownTimer > 0f) {
-            mark.markCooldownTimer = Math.max(0f, mark.markCooldownTimer - deltaTime);
-        }
-
         if (mark.markedTarget != null) {
             Entity t = mark.markedTarget;
             EnemyComponent ec = Mappers.enemy.get(t);
@@ -65,6 +62,7 @@ public class AssassinsMarkSystem extends EntitySystem implements PausableSystem 
                     ec.isAssassinsMarked = false;
                     clearMark(mark);
                     mark.markCooldownTimer = mark.markExpireCooldown;
+                    context.getAudio().playAt(SoundCue.PERK_MARK_EXPIRE, tp.x, tp.y);
                 }
             } else {
                 if (ec != null && ec.entityId == mark.markedEntityId) {
@@ -109,6 +107,12 @@ public class AssassinsMarkSystem extends EntitySystem implements PausableSystem 
                 mark.markedTarget = best;
                 mark.markedEntityId = bestEc.entityId;
                 mark.markTimer = mark.markDuration;
+                TransformComponent bt = Mappers.transform.get(best);
+                if (bt != null) {
+                    context.getAudio().playAt(SoundCue.PERK_MARK_ACQUIRE, bt.x, bt.y);
+                } else {
+                    context.getAudio().play(SoundCue.PERK_MARK_ACQUIRE);
+                }
             }
         }
     }

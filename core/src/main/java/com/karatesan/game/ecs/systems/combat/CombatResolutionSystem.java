@@ -1,13 +1,17 @@
 package com.karatesan.game.ecs.systems.combat;
 
+import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
+import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.math.MathUtils;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.DamagePayloadComponent;
 import com.karatesan.game.ecs.components.combat.InvincibilityComponent;
+import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
+import com.karatesan.game.ecs.components.combat.projectile.AnomalyZoneComponent;
 import com.karatesan.game.ecs.components.event.DeathEventComponent;
 import com.karatesan.game.ecs.components.event.FatalDamageComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
@@ -15,9 +19,11 @@ import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
 import com.karatesan.game.ecs.components.combat.hit.ResolvedHitComponent;
 import com.karatesan.game.ecs.components.perks.AssassinsMarkComponent;
 import com.karatesan.game.ecs.components.perks.ReactiveArmorComponent;
+import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
+import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 
 /**
  * Resolves pending hits in order:
@@ -29,10 +35,18 @@ import com.karatesan.game.ecs.components.tag.EnemyComponent;
 public class CombatResolutionSystem extends IteratingSystem {
 
     private final GameConfig config;
+    private ImmutableArray<Entity> anomalyZones;
 
     public CombatResolutionSystem(GameConfig config) {
         super(Family.all(HitEventComponent.class).exclude(ResolvedHitComponent.class).get());
         this.config = config;
+    }
+
+    @Override
+    public void addedToEngine(Engine engine) {
+        super.addedToEngine(engine);
+        anomalyZones = engine.getEntitiesFor(Family.all(AnomalyZoneComponent.class, TransformComponent.class)
+            .exclude(PendingRemovalComponent.class).get());
     }
 
     @Override
@@ -91,7 +105,30 @@ public class CombatResolutionSystem extends IteratingSystem {
         hit.damageBeforeArmor = hit.finalDamage;
         applyArmor(hit, defense);
         applyHealthDamage(hit);
+        if (targetEnemy != null && hit.finalDamage > 0f && hit.sourceType != HitSourceType.CHAOS_IMPLOSION) {
+            feedSingularityAbsorption(hit.x, hit.y, hit.finalDamage);
+        }
         markResolved(eventEntity);
+    }
+
+    private void feedSingularityAbsorption(float hitX, float hitY, float damage) {
+        if (anomalyZones == null || anomalyZones.size() == 0) return;
+        for (int i = 0; i < anomalyZones.size(); i++) {
+            Entity ze = anomalyZones.get(i);
+            AnomalyZoneComponent zone = Mappers.anomalyZone.get(ze);
+            if (zone == null || zone.type != AnomalyZoneComponent.AnomalyType.GRAVITY_WELL || zone.absorbRatio <= 0f) {
+                continue;
+            }
+            TransformComponent zt = Mappers.transform.get(ze);
+            if (zt == null) continue;
+            float dx = hitX - zt.x;
+            float dy = hitY - zt.y;
+            float r = zone.radius + 14f;
+            if (dx * dx + dy * dy <= r * r) {
+                float added = damage * zone.absorbRatio;
+                zone.absorbedDamage = Math.min(zone.maxAbsorbedDamage, zone.absorbedDamage + added);
+            }
+        }
     }
 
     private boolean isValid(HitEventComponent hit) {

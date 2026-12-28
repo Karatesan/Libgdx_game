@@ -3,6 +3,7 @@ package com.karatesan.game.ecs.systems.combat;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.data.blueprints.EnemyBlueprint;
 import com.karatesan.game.ecs.Mappers;
@@ -61,8 +62,16 @@ public class OnDeathSystem extends IteratingSystem {
                     float blastRadius = bp != null ? bp.blastRadius : 95f;
                     float enemyDmg = maxHp * (bp != null ? bp.blastEnemyHpMult : 1.8f);
                     float playerDmg = (bp != null ? bp.blastPlayerDamage : 26f) * enemy.damageScale;
-                    entityFactory.createDelayedBoilerBlast(transform.x, transform.y, delay, blastRadius,
+                    entityFactory.effects().createDelayedBoilerBlast(transform.x, transform.y, delay, blastRadius,
                         playerDmg, enemyDmg, nextDepth, enemy.entityId, gameContext.getPlayer());
+                }
+            } else if (enemy.type != EnemyType.BOILER) {
+                if (enemy.type == EnemyType.TANK || enemy.type == EnemyType.CHARGER) {
+                    gameContext.getAudio().playAt(SoundCue.ENEMY_DEATH_HEAVY, transform.x, transform.y);
+                } else if (enemy.type == EnemyType.SWARMER) {
+                    gameContext.getAudio().playAt(SoundCue.ENEMY_DEATH_LIGHT, transform.x, transform.y, 1f, 0.08f);
+                } else {
+                    gameContext.getAudio().playAt(SoundCue.ENEMY_DEATH_LIGHT, transform.x, transform.y);
                 }
             }
 

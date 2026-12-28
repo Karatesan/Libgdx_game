@@ -42,6 +42,7 @@ public class WorldEffectsLayer {
     private final float[] decalB = new float[MAX_DECALS];
     private final float[] decalA = new float[MAX_DECALS];
     private final int[] decalVariant = new int[MAX_DECALS];
+    private final boolean[] decalIsScorch = new boolean[MAX_DECALS];
     private int decalCursor = 0;
 
     // Airborne ballistic blood droplets ring buffer
@@ -58,6 +59,7 @@ public class WorldEffectsLayer {
     private final boolean[] dropActive = new boolean[MAX_DROPLETS];
     private int dropCursor = 0;
     private int dropletsSpawnedThisFrame = 0;
+    private int explosionBurstsThisFrame = 0;
 
     // Soft smoke puffs ring buffer
     private final float[] smokeX = new float[MAX_SMOKE];
@@ -136,6 +138,7 @@ public class WorldEffectsLayer {
 
     public void update(float dt) {
         dropletsSpawnedThisFrame = 0;
+        explosionBurstsThisFrame = 0;
 
         if (damageFlash > 0f) {
             damageFlash = Math.max(0f, damageFlash - dt * 3.4f);
@@ -288,6 +291,76 @@ public class WorldEffectsLayer {
         decalB[idx] = MathUtils.clamp(BLOOD_B[colorIdx] * bright, 0f, 1f);
         decalA[idx] = heavy ? 0.88f : MathUtils.random(0.66f, 0.84f);
         decalVariant[idx] = MathUtils.random(3);
+        decalIsScorch[idx] = false;
+    }
+
+    public void spawnScorchMark(float x, float y, float blastRadius) {
+        int idx = decalCursor;
+        decalCursor = (decalCursor + 1) % MAX_DECALS;
+        float soot = MathUtils.random(0.13f, 0.18f);
+        decalX[idx] = x + MathUtils.random(-2.5f, 2.5f);
+        decalY[idx] = y + MathUtils.random(-2.5f, 2.5f);
+        decalScale[idx] = Math.max(28f, blastRadius * MathUtils.random(1.30f, 1.68f));
+        decalRot[idx] = MathUtils.random(360f);
+        decalAge[idx] = 0f;
+        decalMaxAge[idx] = MathUtils.random(7.5f, 10.5f);
+        decalR[idx] = soot + 0.02f;
+        decalG[idx] = soot;
+        decalB[idx] = soot + 0.01f;
+        decalA[idx] = MathUtils.random(0.42f, 0.54f);
+        decalIsScorch[idx] = true;
+    }
+
+    /** Spawns scorch mark, light, rising smoke, and 360° sparks scaled by {@code crowdAtten}. */
+    public void spawnExplosionBurst(float x, float y, float radius, float crowdAtten, int activeExplosionCount) {
+        float density = explosionBurstsThisFrame >= 5 ? crowdAtten * 0.45f : crowdAtten;
+        float radiusScale = MathUtils.clamp(radius / 80f, 0.65f, 1.85f);
+
+        if (explosionBurstsThisFrame < 3 && activeExplosionCount <= 6) {
+            spawnScorchMark(x, y, radius);
+        }
+        spawnGroundLight(x, y, radius * 1.65f, 1.0f, 0.54f, 0.16f, MathUtils.lerp(0.24f, 0.66f, density), 0.22f);
+        if (explosionBurstsThisFrame == 0) {
+            triggerChromaPulse(0.22f * crowdAtten, 0.12f);
+        }
+
+        int smokeCount = Math.round(MathUtils.lerp(1f, 5f, density));
+        for (int i = 0; i < smokeCount; i++) {
+            int idx = smokeCursor;
+            smokeCursor = (smokeCursor + 1) % MAX_SMOKE;
+            float angle = (i / (float) Math.max(1, smokeCount)) * MathUtils.PI2 + MathUtils.random(-0.55f, 0.55f);
+            float startDist = radius * MathUtils.random(0.10f, 0.34f);
+            float speed = radius * MathUtils.random(0.45f, 1.05f);
+            float shade = MathUtils.random(0.24f, 0.32f);
+            smokeX[idx] = x + MathUtils.cos(angle) * startDist;
+            smokeY[idx] = y + MathUtils.sin(angle) * startDist;
+            smokeZ[idx] = MathUtils.random(10f, 24f);
+            smokeVx[idx] = MathUtils.cos(angle) * speed;
+            smokeVy[idx] = MathUtils.sin(angle) * speed;
+            smokeVz[idx] = MathUtils.random(28f, 62f);
+            smokeSize[idx] = MathUtils.random(16f, 26f) * radiusScale;
+            smokeEndSize[idx] = MathUtils.random(36f, 56f) * radiusScale;
+            smokeAge[idx] = 0f;
+            smokeMaxAge[idx] = MathUtils.random(0.36f, 0.54f);
+            smokeR[idx] = shade + 0.03f;
+            smokeG[idx] = shade;
+            smokeB[idx] = shade;
+            smokeA[idx] = MathUtils.random(0.26f, 0.38f) * (0.65f + 0.35f * density);
+            smokeHeavy[idx] = false;
+        }
+
+        int sparkCount = Math.round(MathUtils.lerp(2f, 12f, density));
+        for (int i = 0; i < sparkCount; i++) {
+            float angle = MathUtils.random(MathUtils.PI2);
+            float speed = MathUtils.random(165f, 360f) * (0.72f + 0.28f * radiusScale);
+            float hot = MathUtils.random(0.25f, 0.85f);
+            addSpark(x + MathUtils.cos(angle) * 6f, y + MathUtils.sin(angle) * 6f, MathUtils.random(10f, 22f),
+                MathUtils.cos(angle) * speed, MathUtils.sin(angle) * speed, MathUtils.random(50f, 155f),
+                MathUtils.random(8f, 16f) * (0.85f + 0.15f * radiusScale), MathUtils.random(1.3f, 2.3f),
+                MathUtils.random(0.16f, 0.34f), 1.0f, MathUtils.lerp(0.62f, 0.96f, hot),
+                MathUtils.lerp(0.16f, 0.68f, hot), false);
+        }
+        explosionBurstsThisFrame++;
     }
 
     public void spawnHitBloodSpray(float x, float y, float startZ, float impactAngleRad, int count, boolean crit) {
@@ -668,7 +741,7 @@ public class WorldEffectsLayer {
             }
             if (alpha <= 0.01f) continue;
 
-            Texture tex = bank.splatterTextures[decalVariant[i] & 3];
+            Texture tex = decalIsScorch[i] ? bank.scorchTexture : bank.splatterTextures[decalVariant[i] & 3];
             float s = decalScale[i];
             float half = s * 0.5f;
             batch.setColor(decalR[i], decalG[i], decalB[i], alpha);

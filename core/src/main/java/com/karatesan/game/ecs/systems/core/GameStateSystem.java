@@ -4,8 +4,10 @@ import com.badlogic.ashley.core.*;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
+import com.karatesan.game.data.perk.PerkDirector;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.InvincibilityComponent;
 import com.karatesan.game.ecs.components.core.RunStatsComponent;
@@ -31,10 +33,12 @@ public class GameStateSystem extends EntitySystem {
 
     private final GameContext context;
     private final GameConfig config;
+    private final PerkDirector perkDirector;
 
-    public GameStateSystem(GameContext context, GameConfig config) {
+    public GameStateSystem(GameContext context, GameConfig config, PerkDirector perkDirector) {
         this.context = context;
         this.config = config;
+        this.perkDirector = perkDirector;
     }
 
     @Override
@@ -89,7 +93,20 @@ public class GameStateSystem extends EntitySystem {
     // ── State Transition ────────────────────────────────────────────
 
     private void transitionTo(State newState, SessionComponent session) {
+        State previousState = session.currentState;
         session.currentState = newState;
+
+        if (newState != previousState) {
+            if (newState == State.LEVEL_UP) {
+                context.getAudio().stopAllLoops();
+                context.getAudio().clearScheduled();
+                context.getAudio().play(SoundCue.LEVEL_UP);
+            } else if (newState == State.GAME_OVER) {
+                context.getAudio().stopAllLoops();
+                context.getAudio().clearScheduled();
+                context.getAudio().play(SoundCue.PLAYER_GAMEOVER);
+            }
+        }
 
         boolean shouldProcess = (newState == State.PLAYING);
         for (EntitySystem system : getEngine().getSystems()) {
@@ -102,6 +119,8 @@ public class GameStateSystem extends EntitySystem {
     // ── Run Reset ───────────────────────────────────────────────────
 
     private void resetRun(SessionComponent session) {
+        context.getAudio().stopAllLoops();
+        context.getAudio().clearScheduled();
         PooledEngine engine = (PooledEngine) getEngine();
         resetPlayer(context.getPlayer(), engine);
         resetSession(session);
@@ -152,6 +171,8 @@ public class GameStateSystem extends EntitySystem {
         TransformComponent transform = Mappers.transform.get(player);
         transform.x = config.viewportWidth / 2f;
         transform.y = config.viewportHeight / 2f;
+
+        perkDirector.applyDebugStartingPerks(player, engine);
     }
 
     private void resetSession(SessionComponent session) {

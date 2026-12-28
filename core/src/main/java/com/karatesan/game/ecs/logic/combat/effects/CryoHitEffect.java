@@ -1,6 +1,7 @@
 package com.karatesan.game.ecs.logic.combat.effects;
 
 import com.badlogic.gdx.math.MathUtils;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
@@ -40,11 +41,17 @@ public class CryoHitEffect implements ProjectileHitEffect {
         }
 
         StatusEffectHelper.applyChill(enemy, cryo.chillSlowPercent, cryo.chillDuration);
+        if (gameContext != null && context.hit.outcome == HitOutcome.DAMAGED) {
+            gameContext.getAudio().playAt(SoundCue.PERK_CRYO_CHILL, context.hit.x, context.hit.y);
+        }
 
         if (context.hit.outcome == HitOutcome.DAMAGED
             && cryo.freezeChance > 0f && cryo.freezeDuration > 0f
-            && MathUtils.random() < cryo.freezeChance) {
-            StatusEffectHelper.applyFreeze(enemy, cryo.freezeDuration, cryo.freezeImmunity, cryo.frozenCritMultBonus);
+            && MathUtils.random() < cryo.freezeChance
+            && StatusEffectHelper.applyFreeze(enemy, cryo.freezeDuration, cryo.freezeImmunity, cryo.frozenCritMultBonus)) {
+            if (gameContext != null) {
+                gameContext.getAudio().playAt(SoundCue.PERK_CRYO_FREEZE, context.hit.x, context.hit.y);
+            }
             RunStatsComponent stats = gameContext != null ? gameContext.getRunStats() : null;
             if (stats != null) {
                 stats.cryoFreezeProcs++;

@@ -21,6 +21,8 @@ public class BulletComponent implements Component, Poolable {
     public float unarmedDamageMultiplier = 1f;
     public boolean armed = true;
     public float armFlashTimer = 0f;
+    public boolean isSeekerMissile = false;
+    public boolean warpCharged = false;
 
     @Override
     public void reset() {
@@ -40,5 +42,7 @@ public class BulletComponent implements Component, Poolable {
         unarmedDamageMultiplier = 1f;
         armed = true;
         armFlashTimer = 0f;
+        isSeekerMissile = false;
+        warpCharged = false;
     }
 }

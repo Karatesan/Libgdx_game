@@ -3,36 +3,53 @@ package com.karatesan.game.ecs.components.perks;
 import com.badlogic.gdx.utils.Pool;
 
 /**
- * Stores Chaos Theory battlefield anomaly configuration and proc cooldown state.
+ * Stores Chaos Theory 2-pillar spacetime anomaly configuration and cooldown state.
  */
-public class ChaosTheoryComponent implements PerkComponent, Pool.Poolable {
+public class ChaosTheoryComponent implements PerkComponent, CooldownTickable, Pool.Poolable {
 
-    // Config
+    // Trigger config
     public float triggerChance;
     public float internalCooldown;
     public int maxZonesPerType;
 
+    // Pillar 1: Singularity (gravity pull + damage absorption -> collapse implosion)
     public float singularityRadius;
     public float singularityDuration;
     public float singularityPullSpeed;
+    public float singularityAbsorbRatio;
+    public float singularityBaseDamagePercent;
+    public float singularityMaxStoredMultiplier;
+    public float singularityCollapsePullImpulse;
 
+    // Pillar 2: Chrono Rift (slow + vulnerability + bullet Warp Charge)
     public float timeBubbleRadius;
     public float timeBubbleDuration;
     public float timeBubbleSlowPercent;
     public float timeBubbleVulnerability;
+    public float warpDamageBonus;
+    public float warpSpeedBonus;
+    public float warpCritChanceBonus;
+    public int warpBonusPierce;
 
-    public int cloneCount;
-    public float cloneDamagePercent;
-    public boolean cloneInheritCrit;
-    public boolean cloneInheritPierce;
-
-    public float quantumMarkDuration;
-    public float quantumRadius;
-    public float quantumDamagePercent;
-    public float quantumPullImpulse;
+    // Fusion: Paradox Detonation (Singularity + Chrono Rift overlap)
+    public float paradoxBuildUpDuration;
+    public float paradoxRadius;
+    public float paradoxDamagePercent;
+    public float paradoxAbsorbMultiplier;
+    public float paradoxStunDuration;
+    public float paradoxEchoDelay;
+    public float paradoxEchoDamageRatio;
+    public float paradoxCooldown;
 
     // Runtime
     public float cooldownTimer;
+    public float paradoxCooldownTimer;
+
+    @Override
+    public void tickCooldowns(float deltaTime) {
+        cooldownTimer = CooldownTickable.countdown(cooldownTimer, deltaTime);
+        paradoxCooldownTimer = CooldownTickable.countdown(paradoxCooldownTimer, deltaTime);
+    }
 
     @Override
     public void reset() {
@@ -43,22 +60,30 @@ public class ChaosTheoryComponent implements PerkComponent, Pool.Poolable {
         singularityRadius = 0f;
         singularityDuration = 0f;
         singularityPullSpeed = 0f;
+        singularityAbsorbRatio = 0f;
+        singularityBaseDamagePercent = 0f;
+        singularityMaxStoredMultiplier = 0f;
+        singularityCollapsePullImpulse = 0f;
 
         timeBubbleRadius = 0f;
         timeBubbleDuration = 0f;
         timeBubbleSlowPercent = 0f;
         timeBubbleVulnerability = 0f;
+        warpDamageBonus = 0f;
+        warpSpeedBonus = 0f;
+        warpCritChanceBonus = 0f;
+        warpBonusPierce = 0;
 
-        cloneCount = 0;
-        cloneDamagePercent = 0f;
-        cloneInheritCrit = false;
-        cloneInheritPierce = false;
-
-        quantumMarkDuration = 0f;
-        quantumRadius = 0f;
-        quantumDamagePercent = 0f;
-        quantumPullImpulse = 0f;
+        paradoxBuildUpDuration = 0f;
+        paradoxRadius = 0f;
+        paradoxDamagePercent = 0f;
+        paradoxAbsorbMultiplier = 0f;
+        paradoxStunDuration = 0f;
+        paradoxEchoDelay = 0f;
+        paradoxEchoDamageRatio = 0f;
+        paradoxCooldown = 0f;
 
         cooldownTimer = 0f;
+        paradoxCooldownTimer = 0f;
     }
 }

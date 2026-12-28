@@ -3,7 +3,7 @@ package com.karatesan.game.ecs.components.perks;
 import com.badlogic.gdx.utils.IntFloatMap;
 import com.badlogic.gdx.utils.Pool;
 
-public class JuggernautComponent implements PerkComponent, Pool.Poolable {
+public class JuggernautComponent implements PerkComponent, CooldownTickable, Pool.Poolable {
 
     public float minSpeedRatio;
     public float cooldown;
@@ -13,6 +13,11 @@ public class JuggernautComponent implements PerkComponent, Pool.Poolable {
 
     public float elapsedTime;
     public final IntFloatMap nextHitTimeByEnemyId = new IntFloatMap(64);
+
+    @Override
+    public void tickCooldowns(float deltaTime) {
+        elapsedTime += deltaTime;
+    }
 
     @Override
     public void reset() {

@@ -11,9 +11,6 @@ import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.hit.ResolvedHitComponent;
-import com.karatesan.game.ecs.components.perks.ChaosTheoryComponent;
-import com.karatesan.game.ecs.components.perks.LuckyStrikesComponent;
-import com.karatesan.game.ecs.components.perks.StaticOverloadComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.logic.combat.StatusEffectHelper;
 import com.karatesan.game.ecs.logic.combat.effects.CannonImpactHitEffect;
@@ -32,39 +29,18 @@ import com.karatesan.game.ecs.utility.PausableSystem;
  */
 public final class ProjectileAfterHitSystem extends IteratingSystem implements PausableSystem {
 
-    private final GameContext gameContext;
     private final Array<ProjectileHitEffect> hitEffects = new Array<>();
     private final ProjectileImpactContext context = new ProjectileImpactContext();
 
     public ProjectileAfterHitSystem(EntityFactory factory, GameContext context, EnemySpatialGrid enemyGrid) {
         super(Family.all(HitEventComponent.class, ResolvedHitComponent.class).get());
-        this.gameContext = context;
-        hitEffects.add(new ExplosionHitEffect(factory));
-        hitEffects.add(new LuckyStrikesHitEffect(factory));
+        var audio = context != null ? context.getAudio() : null;
+        hitEffects.add(new ExplosionHitEffect(factory, audio));
+        hitEffects.add(new LuckyStrikesHitEffect(factory, audio));
         hitEffects.add(new CryoHitEffect(context));
-        hitEffects.add(new ChainLightningHitEffect(factory, enemyGrid));
-        hitEffects.add(new CannonImpactHitEffect(factory, enemyGrid));
-        hitEffects.add(new ChaosAnomalyHitEffect(factory));
-    }
-
-    @Override
-    public void update(float deltaTime) {
-        Entity player = gameContext != null ? gameContext.getPlayer() : null;
-        if (player != null) {
-            LuckyStrikesComponent lucky = Mappers.luckyStrikes.get(player);
-            if (lucky != null && lucky.cooldownTimer > 0f) {
-                lucky.cooldownTimer = Math.max(0f, lucky.cooldownTimer - deltaTime);
-            }
-            StaticOverloadComponent bolt = Mappers.staticOverload.get(player);
-            if (bolt != null && bolt.cooldownTimer > 0f) {
-                bolt.cooldownTimer = Math.max(0f, bolt.cooldownTimer - deltaTime);
-            }
-            ChaosTheoryComponent chaos = Mappers.chaosTheory.get(player);
-            if (chaos != null && chaos.cooldownTimer > 0f) {
-                chaos.cooldownTimer = Math.max(0f, chaos.cooldownTimer - deltaTime);
-            }
-        }
-        super.update(deltaTime);
+        hitEffects.add(new ChainLightningHitEffect(factory, enemyGrid, audio));
+        hitEffects.add(new CannonImpactHitEffect(factory, enemyGrid, audio));
+        hitEffects.add(new ChaosAnomalyHitEffect(factory, audio));
     }
 
     @Override

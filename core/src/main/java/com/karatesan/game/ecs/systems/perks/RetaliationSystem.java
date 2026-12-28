@@ -6,6 +6,7 @@ import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.IntArray;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
@@ -24,8 +25,8 @@ import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 /**
- * Ticks Iron Plates recharge & Shrapnel Carapace cooldowns, emits knockback pulses
- * when Iron Plates blocks a hit, fires Shrapnel Aegis bursts, and charges Pain Engine.
+ * Handles player hit-reaction perks: emits knockback pulses when Iron Plates blocks a hit,
+ * fires Shrapnel Aegis bursts on damage taken, and charges Pain Engine.
  */
 public class RetaliationSystem extends IteratingSystem implements PausableSystem {
 
@@ -54,25 +55,6 @@ public class RetaliationSystem extends IteratingSystem implements PausableSystem
         ShrapnelCarapaceComponent carapace = Mappers.shrapnelCarapace.get(player);
         if (reactive == null && pain == null && carapace == null) return;
 
-        if (reactive != null && reactive.currentPlates < reactive.maxPlates && reactive.cooldown > 0f) {
-            reactive.plateRechargeElapsed += deltaTime;
-            reactive.remainingCooldown -= deltaTime;
-            if (reactive.remainingCooldown <= 0f) {
-                reactive.currentPlates++;
-                if (reactive.currentPlates < reactive.maxPlates) {
-                    reactive.remainingCooldown = reactive.cooldown;
-                    reactive.plateRechargeElapsed = 0f;
-                } else {
-                    reactive.remainingCooldown = 0f;
-                    reactive.plateRechargeElapsed = 0f;
-                }
-            }
-        }
-
-        if (carapace != null && carapace.cooldownTimer > 0f) {
-            carapace.cooldownTimer = Math.max(0f, carapace.cooldownTimer - deltaTime);
-        }
-
         super.update(deltaTime);
     }
 
@@ -93,6 +75,7 @@ public class RetaliationSystem extends IteratingSystem implements PausableSystem
         if (isBlocked) {
             ReactiveArmorComponent reactive = Mappers.reactiveArmor.get(player);
             if (reactive != null && reactive.shockwaveRadius > 0f) {
+                context.getAudio().play(SoundCue.PERK_IRON_PLATES);
                 emitKnockbackPulse(player, reactive.shockwaveRadius, reactive.shockwaveKnockback);
             }
         }
@@ -112,7 +95,16 @@ public class RetaliationSystem extends IteratingSystem implements PausableSystem
                 absorbed = Math.max(0f, hit.damageBeforeArmor - hit.finalDamage);
             }
             if (absorbed > 0f) {
+                float prevCharge = pain.storedCharge;
                 pain.storedCharge = Math.min(pain.maxCharge, pain.storedCharge + absorbed);
+                if (pain.storedCharge > prevCharge) {
+                    if (prevCharge < pain.minTriggerCharge && pain.storedCharge >= pain.minTriggerCharge) {
+                        context.getAudio().play(SoundCue.PERK_PAIN_ENGINE_ARMED);
+                    } else {
+                        float ratio = pain.storedCharge / pain.maxCharge;
+                        context.getAudio().play(SoundCue.PERK_PAIN_ENGINE_CHARGE, 1f, MathUtils.lerp(-0.08f, 0.20f, ratio));
+                    }
+                }
             }
         }
     }
@@ -125,13 +117,14 @@ public class RetaliationSystem extends IteratingSystem implements PausableSystem
         float armor = def != null ? Math.max(0f, def.armor) : 0f;
         float damage = carapace.baseDamage + armor * carapace.armorScaling;
         if (damage <= 0f) return;
+        context.getAudio().playAt(SoundCue.PERK_SHRAPNEL_CARAPACE_BURST, playerPos.x, playerPos.y);
 
         int count = carapace.projectileCount;
         float baseAngle = MathUtils.random(0f, 360f);
         float step = 360f / count;
         for (int i = 0; i < count; i++) {
             float angle = baseAngle + i * step;
-            factory.createFlatSecondaryBullet(player, playerPos.x, playerPos.y, angle, damage,
+            factory.projectiles().createFlatSecondaryBullet(player, playerPos.x, playerPos.y, angle, damage,
                 carapace.procDepth, true, true, true, 0.85f, SHRAPNEL_COLOR, ProjectileOrigin.SHRAPNEL);
         }
     }

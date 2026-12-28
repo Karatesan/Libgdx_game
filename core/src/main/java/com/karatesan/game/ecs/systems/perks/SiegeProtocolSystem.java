@@ -8,6 +8,7 @@ import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.IntArray;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
@@ -67,12 +68,7 @@ public class SiegeProtocolSystem extends EntitySystem implements PausableSystem 
         SiegeProtocolComponent siege = Mappers.siegeProtocol.get(player);
         if (siege == null) return;
 
-        if (siege.repulseCooldownTimer > 0f) {
-            siege.repulseCooldownTimer = Math.max(0f, siege.repulseCooldownTimer - deltaTime);
-        }
-        if (siege.mineSpawnTimer > 0f) {
-            siege.mineSpawnTimer = Math.max(0f, siege.mineSpawnTimer - deltaTime);
-        }
+        // Visual deploy-squash animation timer (kept out of CooldownTickable)
         if (siege.deployAnimTimer > 0f) {
             siege.deployAnimTimer = Math.max(0f, siege.deployAnimTimer - deltaTime);
         }
@@ -90,6 +86,7 @@ public class SiegeProtocolSystem extends EntitySystem implements PausableSystem 
                 siege.deployAnimDuration = 0f;
                 siege.deploySmokePending = false;
                 siege.undeploySmokePending = true;
+                context.getAudio().play(SoundCue.SIEGE_UNDEPLOY);
                 RuntimeBuffHelper.clearSource(player, SiegeProtocolComponent.SOURCE_ID, getEngine());
             }
             return;
@@ -106,11 +103,13 @@ public class SiegeProtocolSystem extends EntitySystem implements PausableSystem 
                 siege.deployAnimTimer = SiegeProtocolComponent.DEPLOY_ANIM_DURATION;
                 siege.deploySmokePending = true;
                 siege.undeploySmokePending = false;
+                context.getAudio().play(SoundCue.SIEGE_DEPLOY);
                 RuntimeBuffHelper.replaceSource(player, SiegeProtocolComponent.SOURCE_ID, siege.stationaryBuffs, 1f,
                     getEngine());
                 siege.mineSpawnTimer = Math.max(siege.mineSpawnTimer, 0.35f);
 
                 if (siege.repulseCooldownTimer <= 0f && siege.repulseRadius > 0f) {
+                    context.getAudio().playAt(SoundCue.SIEGE_REPULSE, pt.x, pt.y);
                     WeaponComponent wpn = Mappers.weapon.get(player);
                     OffensiveStatsComponent off = Mappers.offense.get(player);
                     float repulseDmg = (wpn != null && off != null) ? WeaponComponent.averageDamage(wpn, off) : 10f;
@@ -135,9 +134,10 @@ public class SiegeProtocolSystem extends EntitySystem implements PausableSystem 
                 float avgDmg = (wpn != null && off != null) ? WeaponComponent.averageDamage(wpn, off) : 10f;
                 float mineDmg = avgDmg * siege.mineDamagePercent;
 
-                factory.createProximityMine(player, mx, my, siege.mineTriggerRadius, siege.mineBlastRadius,
+                factory.effects().createProximityMine(player, mx, my, siege.mineTriggerRadius, siege.mineBlastRadius,
                     mineDmg, siege.mineKnockback, siege.mineSlowPercent, siege.mineSlowDuration,
                     MINE_ARM_DELAY, siege.mineLifetime);
+                context.getAudio().playAt(SoundCue.SIEGE_MINE_DEPLOY, mx, my);
                 siege.mineSpawnTimer = siege.mineInterval;
             }
         }
@@ -161,6 +161,7 @@ public class SiegeProtocolSystem extends EntitySystem implements PausableSystem 
             if (mt == null) continue;
 
             if (RadialPulseHelper.collectInCircle(enemyGrid, mt.x, mt.y, mine.triggerRadius, 0, queryCandidates) > 0) {
+                context.getAudio().playAt(SoundCue.SIEGE_MINE_EXPLODE, mt.x, mt.y);
                 RadialPulseHelper.emitShockwave(factory, enemyGrid, queryCandidates, mine.owner, mt.x, mt.y,
                     mine.blastRadius, mine.damage, mine.knockbackForce, HitSourceType.SIEGE, 1, 0,
                     MINE_BLAST_COLOR, 0.24f);

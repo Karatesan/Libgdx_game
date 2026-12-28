@@ -315,10 +315,6 @@ public final class PerkPickers {
             }
         }
 
-        if (level.scalingEffects != null && level.scalingEffects.size > 0) {
-            score += 35f * level.scalingEffects.size;
-        }
-
         return score;
     }
 

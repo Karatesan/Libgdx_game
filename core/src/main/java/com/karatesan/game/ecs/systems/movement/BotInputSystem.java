@@ -516,7 +516,7 @@ public class BotInputSystem extends EntitySystem implements PausableSystem {
                     botCoolingGatling = false;
                 }
                 if (weapon.maxAmmo > 0) {
-                    int minReady = nearestEnemyDistSq <= EMERGENCY_DIST_SQ ? 1 : 3;
+                    int minReady = nearestEnemyDistSq <= EMERGENCY_DIST_SQ ? 1 : 4;
                     if (ws.ammoInitialized && ws.currentAmmo == 0) {
                         botReloadingShotgun = true;
                     } else if (botReloadingShotgun && ws.currentAmmo >= minReady) {

@@ -19,6 +19,9 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
+import com.karatesan.game.audio.AudioService;
+import com.karatesan.game.audio.NoOpAudioService;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.data.perk.PerkDirector;
 import com.karatesan.game.data.perk.PerkOffer;
@@ -48,6 +51,7 @@ public class LevelUpUIBuilder implements Disposable {
     private final PerkDirector perkDirector;
     private final PerkSelectionListener callback;
     private final GameConfig config;
+    private final AudioService audio;
     private final PerkCardArtBank artBank = new PerkCardArtBank();
 
     private Array<PerkOffer> currentOffers;
@@ -64,7 +68,7 @@ public class LevelUpUIBuilder implements Disposable {
 
     public LevelUpUIBuilder(BitmapFont titleFont, BitmapFont bodyFont, BitmapFont smallFont,
                             ShapeDrawer shapeDrawer, Stage stage, PerkDirector perkDirector,
-                            PerkSelectionListener callback, GameConfig config) {
+                            PerkSelectionListener callback, GameConfig config, AudioService audio) {
         this.titleFont = titleFont;
         this.bodyFont = bodyFont;
         this.smallFont = smallFont;
@@ -74,6 +78,7 @@ public class LevelUpUIBuilder implements Disposable {
         this.callback = callback;
         this.perkDirector = perkDirector;
         this.config = config;
+        this.audio = audio != null ? audio : NoOpAudioService.INSTANCE;
     }
 
     public boolean buildPerkUI(float luck, int offerCount, int currentWave, PerkInventoryComponent inventory) {
@@ -248,6 +253,7 @@ public class LevelUpUIBuilder implements Disposable {
     private void startPickCelebration(int index) {
         if (celebrating || index < 0 || index >= cardWidgets.size) return;
         celebrating = true;
+        audio.play(SoundCue.PERK_SELECT);
 
         PerkCardWidget selectedCard = cardWidgets.get(index);
         PerkOffer selectedOffer = selectedCard.getOffer();
@@ -273,6 +279,7 @@ public class LevelUpUIBuilder implements Disposable {
 
     private void onRerollClicked() {
         if (celebrating || currentInventory.rerolls <= 0) return;
+        audio.play(SoundCue.UI_PERK_REROLL);
         currentInventory.rerolls--;
         currentOffers = perkDirector.generateOffers(
             currentInventory, currentOfferCount, currentLuck, currentWave, currentOffers);
@@ -285,6 +292,7 @@ public class LevelUpUIBuilder implements Disposable {
 
     private void onBanishClicked(int index, PerkOffer offer) {
         if (celebrating || currentInventory.banishes <= 0) return;
+        audio.play(SoundCue.UI_PERK_BANISH);
         currentInventory.banished.add(offer.definition.id);
         currentInventory.banishes--;
         Array<PerkOffer> replacement = perkDirector.generateOffers(

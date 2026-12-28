@@ -52,7 +52,7 @@ public class UISystem extends EntitySystem {
         this.hudRenderer = new HudRenderer(batch, font, shapeDrawer);
         this.levelUpController = new LevelUpController(
             new LevelUpUIBuilder(cardTitleFont, cardBodyFont, cardSmallFont, shapeDrawer, stage, perkDirector,
-                perkSelectionCallback, config),
+                perkSelectionCallback, config, context.getAudio()),
             stage);
         this.batch = batch;
         this.viewport = viewport;

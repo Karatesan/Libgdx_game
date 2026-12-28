@@ -2,13 +2,23 @@ package com.karatesan.game.ecs.components.perks;
 
 import com.badlogic.gdx.utils.Pool;
 
-public class LifeStealComponent implements PerkComponent, Pool.Poolable {
+public class LifeStealComponent implements PerkComponent, CooldownTickable, Pool.Poolable {
     public float flatHpPerHit;
     public float flatHpPerKill;
     public float percentageOfDamageDealtHeal;
     public float maxHealPerSecond;
-    public float windowStartTime = -1f;
+    public float windowTimer;
     public float healedInWindow;
+
+    @Override
+    public void tickCooldowns(float deltaTime) {
+        if (windowTimer > 0f) {
+            windowTimer = CooldownTickable.countdown(windowTimer, deltaTime);
+            if (windowTimer <= 0f) {
+                healedInWindow = 0f;
+            }
+        }
+    }
 
     @Override
     public void reset() {
@@ -16,7 +26,7 @@ public class LifeStealComponent implements PerkComponent, Pool.Poolable {
         flatHpPerKill = 0f;
         percentageOfDamageDealtHeal = 0f;
         maxHealPerSecond = 0f;
-        windowStartTime = -1f;
+        windowTimer = 0f;
         healedInWindow = 0f;
     }
 }

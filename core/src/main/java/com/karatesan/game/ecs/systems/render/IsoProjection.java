@@ -2,6 +2,8 @@ package com.karatesan.game.ecs.systems.render;
 
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector2;
+import com.karatesan.game.ecs.components.physics.InputComponent;
 import com.karatesan.game.ecs.components.render.WeaponVisualType;
 
 /**
@@ -23,11 +25,11 @@ public final class IsoProjection {
     /** Height above the player's ground contact where the deployed Siege weapon barrel sits and fires. */
     public static final float SIEGE_WEAPON_HOVER_Z = 22.2f;
 
-    /** Fallback world-space orbit radius of the held weapon around the player center. */
-    public static final float WEAPON_ORBIT_RADIUS = 11f;
-
     /** World units corresponding to 1.0 baked Blender meter (~1.5x previous 38.67 scale). */
     public static final float WORLD_UNITS_PER_METER = 58.0f;
+
+    /** Visual scale multiplier for character sprites when no baked pxPerMeter metadata applies. */
+    public static final float CHAR_SPRITE_SCALE = 1.65f;
 
     /** Visual scale multiplier for player-attached ground rings so they frame the 1.5x hero cleanly. */
     public static final float PLAYER_VISUAL_RING_SCALE = 1.45f;
@@ -63,6 +65,19 @@ public final class IsoProjection {
         return siegeDeployed ? SIEGE_WEAPON_HOVER_Z : WEAPON_HOVER_Z;
     }
 
+    public static float resolveTargetDispX(InputComponent input) {
+        return input.hasMouseDisp ? input.mouseDispX : input.aimX;
+    }
+
+    public static float resolveTargetDispY(InputComponent input, boolean siegeDeployed) {
+        return input.hasMouseDisp
+            ? input.mouseDispY
+            : worldToDisplayY(input.aimY) + activeHoverZ(siegeDeployed);
+    }
+
+    /** Minimum forward distance along aim before applying 3D cursor convergence. */
+    static final float CONVERGED_AIM_MIN_FORWARD_DIST = 20f;
+
     /**
      * Converts a display-space muzzle -> target ray into the exact constant-muzzleZ world-space
      * firing angle so projectiles and sightlines pass straight through the cursor with zero parallax.
@@ -73,13 +88,34 @@ public final class IsoProjection {
         float muzzleDispY = worldToDisplayY(muzzleY) + muzzleZ;
         float rayWorldX = targetDispX - muzzleX;
         float rayWorldY = displayToWorldY(targetDispY - muzzleDispY);
-        float aimDirX = MathUtils.cosDeg(playerRotDeg);
-        float aimDirY = MathUtils.sinDeg(playerRotDeg);
-        float forwardDist = rayWorldX * aimDirX + rayWorldY * aimDirY;
-        if (forwardDist > 20f) {
+        float forwardDist = rayWorldX * MathUtils.cosDeg(playerRotDeg)
+            + rayWorldY * MathUtils.sinDeg(playerRotDeg);
+        if (forwardDist > CONVERGED_AIM_MIN_FORWARD_DIST) {
             return MathUtils.atan2(rayWorldY, rayWorldX) * MathUtils.radiansToDegrees;
         }
         return playerRotDeg;
+    }
+
+    /**
+     * Computes converged aim angle ({@code outAimAndDist.x}) and clamped world ray distance
+     * ({@code outAimAndDist.y}) from the same display-space muzzle -> target ray.
+     */
+    static void resolveConvergedAimAndDist(float playerRotDeg,
+                                           float muzzleX, float muzzleY, float muzzleZ,
+                                           float targetDispX, float targetDispY,
+                                           float defaultDist, float maxDist, Vector2 outAimAndDist) {
+        float muzzleDispY = worldToDisplayY(muzzleY) + muzzleZ;
+        float rayWorldX = targetDispX - muzzleX;
+        float rayWorldY = displayToWorldY(targetDispY - muzzleDispY);
+        float forwardDist = rayWorldX * MathUtils.cosDeg(playerRotDeg)
+            + rayWorldY * MathUtils.sinDeg(playerRotDeg);
+        if (forwardDist > CONVERGED_AIM_MIN_FORWARD_DIST) {
+            outAimAndDist.set(
+                MathUtils.atan2(rayWorldY, rayWorldX) * MathUtils.radiansToDegrees,
+                Math.min((float) Math.sqrt(rayWorldX * rayWorldX + rayWorldY * rayWorldY), maxDist));
+        } else {
+            outAimAndDist.set(playerRotDeg, defaultDist);
+        }
     }
 
     public static float worldToDisplayY(float worldY) {

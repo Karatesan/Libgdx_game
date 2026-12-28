@@ -10,6 +10,7 @@ public class DeathBlossomComponent implements PerkComponent, Pool.Poolable {
     public boolean inheritPierce;
     public float timer;
     public float angleOffset;
+    public boolean windupPlayed;
 
     @Override
     public void reset() {
@@ -20,5 +21,6 @@ public class DeathBlossomComponent implements PerkComponent, Pool.Poolable {
         inheritPierce = false;
         timer = 0f;
         angleOffset = 0f;
+        windupPlayed = false;
     }
 }

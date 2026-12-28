@@ -3,7 +3,7 @@ package com.karatesan.game.ecs.components.perks;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.utils.Pool;
 
-public class AssassinsMarkComponent implements PerkComponent, Pool.Poolable {
+public class AssassinsMarkComponent implements PerkComponent, CooldownTickable, Pool.Poolable {
 
     public static final String SOURCE_ID = "assassins_mark";
     public float markDuration;
@@ -21,6 +21,11 @@ public class AssassinsMarkComponent implements PerkComponent, Pool.Poolable {
     public float markTimer;
     public float markCooldownTimer;
     public float focusTimer;
+
+    @Override
+    public void tickCooldowns(float deltaTime) {
+        markCooldownTimer = CooldownTickable.countdown(markCooldownTimer, deltaTime);
+    }
 
     @Override
     public void reset() {

@@ -1,6 +1,7 @@
 package com.karatesan.game.ecs.systems.core;
 
 import com.badlogic.ashley.core.EntitySystem;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
@@ -32,6 +33,7 @@ public class SessionTimerSystem extends EntitySystem implements PausableSystem {
         if (calculatedWave > session.currentWave) {
             session.currentWave = calculatedWave;
             session.waveTextTimer = config.waveTextDuration;
+            context.getAudio().play(SoundCue.WAVE_START);
         }
     }
 }

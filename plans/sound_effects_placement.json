@@ -1,0 +1,428 @@
+{
+  "basic_rifle": {
+    "how_to_combine": "Layer both clips on every shot with independent random pitch so each shot sounds slightly unique.",
+    "sound_effects": [
+      {
+        "name": "gun_basic_mech",
+        "trigger": "WeaponSystem.fireSingleShot (BASIC)",
+        "timing": "t = 0ms (immediate)",
+        "volume": 0.85,
+        "pitch_range": [0.95, 1.05],
+        "description": "Mechanical rifle bolt click played at the exact moment of firing for crisp transient attack."
+      },
+      {
+        "name": "gun_basic_steam",
+        "trigger": "WeaponSystem.fireSingleShot (BASIC)",
+        "timing": "t = +10ms to +20ms (or simultaneous)",
+        "volume": 0.80,
+        "pitch_range": [0.92, 1.08],
+        "description": "Pressurized steam/crack body layered right behind the bolt click to give the shot punch and steampunk character."
+      }
+    ]
+  },
+  "wall_of_lead_shotgun": {
+    "how_to_combine": "Play once per trigger pull (never multiply by projectileCount). Blast provides the boom; mech provides the heavy action clunk.",
+    "sound_effects": [
+      {
+        "name": "gun_shotgun_blast",
+        "trigger": "WeaponSystem.fireSingleShot (SHOTGUN)",
+        "timing": "t = 0ms (immediate)",
+        "volume": 1.0,
+        "pitch_range": [0.93, 1.03],
+        "description": "Main heavy scatter blast; optionally nudge pitch -0.03 per Wall of Lead level so higher pellet counts feel heavier."
+      },
+      {
+        "name": "gun_shotgun_mech",
+        "trigger": "WeaponSystem.fireSingleShot (SHOTGUN)",
+        "timing": "t = +80ms to +120ms after blast (or t = 0ms for tighter click)",
+        "volume": 0.65,
+        "pitch_range": [0.96, 1.04],
+        "description": "Heavy steel breech action layered slightly after the blast as a tactile recoil/chamber snap."
+      }
+    ]
+  },
+  "gatling_core_minigun": {
+    "how_to_combine": "Throttle shot SFX during rapid fire so high RPM stays crisp; start/stop the overheat loop on state transitions.",
+    "sound_effects": [
+      {
+        "name": "gun_minigun_shot",
+        "trigger": "WeaponSystem.fireSingleShot (MINIGUN)",
+        "timing": "t = 0ms, minimum interval 55-70ms",
+        "volume": 0.70,
+        "pitch_range": [0.95, 1.06],
+        "description": "Tight rapid cannon shot; raise base pitch by +0.08 while inRedline is true so the player hears overdriven fire rate."
+      },
+      {
+        "name": "gun_minigun_overheat_loop",
+        "trigger": "WeaponSystem overheat state transition",
+        "timing": "Loop while weaponState.overheated == true; stop/fade out when false",
+        "volume": 0.75,
+        "pitch_range": [1.0, 1.0],
+        "description": "Continuous pressurized steam vent warning that the weapon is locked out and cooling; stop immediately on LEVEL_UP or GAME_OVER."
+      }
+    ]
+  },
+  "railgun_tech": {
+    "how_to_combine": "Play charge ramp while holding LMB. On release, immediately stop charge and fire crack + ring together, scaling both with chargeProgress (0..1).",
+    "sound_effects": [
+      {
+        "name": "gun_railgun_charge_loop",
+        "trigger": "WeaponSystem while weaponState.isCharging == true",
+        "timing": "Start when isCharging turns true; stop immediately on fire, cancel, LEVEL_UP, or GAME_OVER",
+        "volume": 0.65,
+        "pitch_range": [0.90, 1.15],
+        "description": "Rising electromagnetic coil hum while holding trigger; modulate pitch smoothly from 0.90 to 1.15 as chargeProgress goes 0.0 -> 1.0."
+      },
+      {
+        "name": "gun_railgun_crack",
+        "trigger": "WeaponSystem.fireSingleShot (RAILGUN)",
+        "timing": "t = 0ms on trigger release",
+        "volume": 1.0,
+        "pitch_range": [0.95, 1.04],
+        "description": "Primary supersonic electric whip crack; scale volume from 0.65 (tap shot) up to 1.0 (fullCharge >= 0.999)."
+      },
+      {
+        "name": "gun_railgun_ring",
+        "trigger": "WeaponSystem.fireSingleShot (RAILGUN)",
+        "timing": "t = +15ms to +30ms layered with gun_railgun_crack",
+        "volume": 0.65,
+        "pitch_range": [0.97, 1.03],
+        "description": "Shimmering copper/crystal harmonic tail layered behind the crack; keep quieter (0.35) on partial shots and fuller (0.70) on fullCharge."
+      }
+    ]
+  },
+  "seeker_barrage": {
+    "how_to_combine": "Do not play all missiles on the same millisecond; stagger one single launch clip per missile so salvo size is audible.",
+    "sound_effects": [
+      {
+        "name": "gun_seeker_launch",
+        "trigger": "WeaponSystem.fireSingleShot (when seeker_barrage level > 0)",
+        "timing": "1st missile at t = 0ms, then every +30ms to +40ms per missile (cap at 5 plays per volley)",
+        "volume": 0.72,
+        "pitch_range": [0.94, 1.12],
+        "description": "Single pneumatic micro-rocket pop-and-fizz stepped slightly upward in pitch across the staggered salvo ripple."
+      }
+    ]
+  },
+  "siege_protocol": {
+    "how_to_combine": "Deploy plays on anchor lock; cannon shots layer boom + slightly delayed heavy recoil; mines play independently on detonation.",
+    "sound_effects": [
+      {
+        "name": "siege_deploy_repulse",
+        "trigger": "SiegeProtocolSystem when siege.deployed transitions false -> true",
+        "timing": "t = 0ms on deploy lock",
+        "volume": 0.90,
+        "pitch_range": [0.97, 1.03],
+        "description": "Tripod slam and outward steam repulse shockwave confirming fortified Siege Mode is active."
+      },
+      {
+        "name": "gun_siege_boom",
+        "trigger": "WeaponSystem.fireSingleShot (when siegeDeployedShot == true)",
+        "timing": "t = 0ms (immediate)",
+        "volume": 1.0,
+        "pitch_range": [0.94, 1.02],
+        "description": "Primary deep artillery concussion boom for deployed siege cannon shots."
+      },
+      {
+        "name": "gun_siege_recoil",
+        "trigger": "WeaponSystem.fireSingleShot (when siegeDeployedShot == true)",
+        "timing": "t = +40ms to +70ms after gun_siege_boom",
+        "volume": 0.75,
+        "pitch_range": [0.95, 1.05],
+        "description": "Heavy hydraulic breech slam and steam exhaust layered slightly behind the boom to convey massive cannon recoil."
+      },
+      {
+        "name": "siege_mine_explode",
+        "trigger": "SiegeProtocolSystem when a proximity mine detonates",
+        "timing": "t = 0ms, minimum interval 60ms",
+        "volume": 0.85,
+        "pitch_range": [0.92, 1.08],
+        "description": "Sharp shrapnel landmine blast when an enemy triggers a planted Siege mine."
+      }
+    ]
+  },
+  "enemy_hit": {
+    "how_to_combine": "Pick light vs heavy by EnemyType; strictly throttle and keep volume modest so dense bullet hits sit cleanly under weapon fire.",
+    "sound_effects": [
+      {
+        "name": "enemy_hit_light",
+        "trigger": "CombatFeedbackSystem on enemy DAMAGED (STANDARD, SWARMER, BOILER, GUNNER)",
+        "timing": "t = 0ms, minimum interval 45-60ms",
+        "volume": 0.38,
+        "pitch_range": [0.90, 1.12],
+        "description": "Crisp brass bullet ping confirming hits on light and medium clockwork robots."
+      },
+      {
+        "name": "enemy_hit_heavy",
+        "trigger": "CombatFeedbackSystem on enemy DAMAGED (TANK, CHARGER)",
+        "timing": "t = 0ms, minimum interval 55-70ms",
+        "volume": 0.50,
+        "pitch_range": [0.92, 1.06],
+        "description": "Dense dull iron clang giving tactile feedback that you are hitting heavily armored machines."
+      }
+    ]
+  },
+  "enemy_death": {
+    "how_to_combine": "Pick light vs heavy by EnemyType (Boiler uses its own explosion instead); cap concurrency to ~2-3 voices during AoE wipes.",
+    "sound_effects": [
+      {
+        "name": "enemy_death_light",
+        "trigger": "OnDeathSystem / CombatFeedbackSystem on KILLED (STANDARD, SWARMER, GUNNER)",
+        "timing": "t = 0ms, minimum interval 55-75ms",
+        "volume": 0.62,
+        "pitch_range": [0.92, 1.15],
+        "description": "Clockwork spring/gear shatter + steam puff; use upper pitch range (1.05-1.15) for Swarmers so tiny bots sound lighter."
+      },
+      {
+        "name": "enemy_death_heavy",
+        "trigger": "OnDeathSystem / CombatFeedbackSystem on KILLED (TANK, CHARGER)",
+        "timing": "t = 0ms, minimum interval 90ms",
+        "volume": 0.80,
+        "pitch_range": [0.92, 1.04],
+        "description": "Heavy iron chassis collapse and gear grind rewarding the takedown of tough Tanks and Chargers."
+      }
+    ]
+  },
+  "enemy_boiler": {
+    "how_to_combine": "Fuse telegraph warns the player to dodge; explosion replaces normal death sound when the boiler blows up.",
+    "sound_effects": [
+      {
+        "name": "enemy_boiler_fuse",
+        "trigger": "EnemySystem.processBoiler when proximity fuse ignites",
+        "timing": "t = 0ms on fuse start, minimum interval 150ms",
+        "volume": 0.78,
+        "pitch_range": [0.96, 1.06],
+        "description": "Rising kettle whistle warning that a Boiler is about to detonate in 0.65s."
+      },
+      {
+        "name": "enemy_boiler_explode",
+        "trigger": "BoilerDetonationSystem / OnDeathSystem on Boiler detonation",
+        "timing": "t = 0ms, minimum interval 60ms",
+        "volume": 0.88,
+        "pitch_range": [0.90, 1.08],
+        "description": "Rupturing iron boiler steam explosion; handles both single blasts and 0.10s domino chain detonations."
+      }
+    ]
+  },
+  "enemy_gunner": {
+    "how_to_combine": "Single distinct low-pitched shot so the player can hear enemy fire separately from their own weapon.",
+    "sound_effects": [
+      {
+        "name": "enemy_gunner_fire",
+        "trigger": "EnemySystem.processGunner when projectile spawns",
+        "timing": "t = 0ms, minimum interval 90ms",
+        "volume": 0.60,
+        "pitch_range": [0.92, 1.08],
+        "description": "Hollow pneumatic mortar thump signaling an incoming Gunner projectile."
+      }
+    ]
+  },
+  "enemy_charger": {
+    "how_to_combine": "Single high-priority telegraph during windup so the player gets audio warning before the high-speed bull rush.",
+    "sound_effects": [
+      {
+        "name": "enemy_charger_windup",
+        "trigger": "EnemySystem.processCharger when entering charge windup",
+        "timing": "t = 0ms on windup start, minimum interval 180ms",
+        "volume": 0.78,
+        "pitch_range": [0.95, 1.05],
+        "description": "Steam-locomotive piston clanks and pressure rev warning of an imminent Charger rush."
+      }
+    ]
+  },
+  "combat_crit": {
+    "how_to_combine": "Layer directly on top of enemy_hit_light or enemy_hit_heavy whenever a hit crits.",
+    "sound_effects": [
+      {
+        "name": "combat_crit",
+        "trigger": "CombatFeedbackSystem when HitOutcome == CRIT",
+        "timing": "t = 0ms alongside enemy hit sound, minimum interval 65ms",
+        "volume": 0.55,
+        "pitch_range": [0.96, 1.08],
+        "description": "Bright high-pitched brass/crystal zing layered over normal impact to spotlight critical hits."
+      }
+    ]
+  },
+  "combat_ricochet": {
+    "how_to_combine": "Single sound per bounce; escalate pitch with consecutive bounce count for Pinball Wizard feedback.",
+    "sound_effects": [
+      {
+        "name": "combat_ricochet",
+        "trigger": "RicochetContinuationRule / ProjectileImpactSystem on bullet bounce",
+        "timing": "t = 0ms on bounce, minimum interval 45ms",
+        "volume": 0.58,
+        "pitch_range": [0.98, 1.35],
+        "description": "Twanging metallic ricochet ping; compute pitch as min(1.35, 0.98 + bounceCount * 0.06) so chains climb musically."
+      }
+    ]
+  },
+  "player_hurt": {
+    "how_to_combine": "Standalone high-priority player feedback; do NOT play if the hit was blocked by Iron Plates, dodged, or saved by Cheat Death.",
+    "sound_effects": [
+      {
+        "name": "player_hurt",
+        "trigger": "CombatFeedbackSystem when player takes unblocked HP damage",
+        "timing": "t = 0ms (never throttled by enemy SFX)",
+        "volume": 0.92,
+        "pitch_range": [0.95, 1.05],
+        "description": "Heavy blunt impact on leather and brass armor alerting the player they just lost HP."
+      }
+    ]
+  },
+  "player_dodge": {
+    "how_to_combine": "Standalone cue replacing player_hurt whenever Phase Shift / dodgeChance negates an attack.",
+    "sound_effects": [
+      {
+        "name": "player_dodge",
+        "trigger": "CombatFeedbackSystem when player HitOutcome == DODGED",
+        "timing": "t = 0ms, minimum interval 80ms",
+        "volume": 0.75,
+        "pitch_range": [0.95, 1.08],
+        "description": "Crisp airy phase-whoosh confirming an enemy attack missed via dodge."
+      }
+    ]
+  },
+  "player_gameover": {
+    "how_to_combine": "Stop all continuous loops (overheat, railgun charge) first, then play once on death transition.",
+    "sound_effects": [
+      {
+        "name": "player_gameover",
+        "trigger": "GameStateSystem when transitioning to State.GAME_OVER",
+        "timing": "t = 0ms on death transition",
+        "volume": 1.0,
+        "pitch_range": [1.0, 1.0],
+        "description": "Clockwork winding down into a somber brass gong marking the end of the run."
+      }
+    ]
+  },
+  "perk_explosion": {
+    "how_to_combine": "Shared detonation sound for Explosive Rounds, Chain Reaction, and Cannon AoE; throttle tightly during chain wipes.",
+    "sound_effects": [
+      {
+        "name": "perk_explosion",
+        "trigger": "ExplosionHitEffect / OnKillSystem (Chain Reaction) / CannonImpactHitEffect",
+        "timing": "t = 0ms, minimum interval 55ms",
+        "volume": 0.80,
+        "pitch_range": [0.90, 1.08],
+        "description": "Punchy black-powder concussion boom for player-triggered AoE explosions and cascading chain reactions."
+      }
+    ]
+  },
+  "perk_lightning": {
+    "how_to_combine": "Play ONCE per chain-lightning trigger (not once per arc jump) so multi-bounce chains stay crisp.",
+    "sound_effects": [
+      {
+        "name": "perk_lightning",
+        "trigger": "ChainLightningHitEffect when Static Overload arcs",
+        "timing": "t = 0ms once per chain proc, minimum interval 65ms",
+        "volume": 0.68,
+        "pitch_range": [0.92, 1.12],
+        "description": "Snappy Tesla-coil zap crackling across packed metal robots."
+      }
+    ]
+  },
+  "perk_cryo_shatter": {
+    "how_to_combine": "Play on frozen-enemy shatter kills (can layer over or replace enemy_death_light for crystal clarity).",
+    "sound_effects": [
+      {
+        "name": "perk_cryo_shatter",
+        "trigger": "OnKillSystem when a chilled/frozen enemy triggers Cryo Shatter",
+        "timing": "t = 0ms, minimum interval 65ms",
+        "volume": 0.78,
+        "pitch_range": [0.92, 1.10],
+        "description": "Explosive shattering ice burst signaling Cryo Shatter AoE damage and chill spread."
+      }
+    ]
+  },
+  "perk_overcharge": {
+    "how_to_combine": "Layer directly ON TOP of whatever weapon archetype just fired whenever Overcharge procs.",
+    "sound_effects": [
+      {
+        "name": "perk_overcharge",
+        "trigger": "WeaponSystem.fireSingleShot when triggeredOvercharge != null",
+        "timing": "t = 0ms layered with active weapon fire sound",
+        "volume": 0.85,
+        "pitch_range": [0.96, 1.04],
+        "description": "Heavy electrical capacitor discharge layered over the normal weapon shot every Nth round."
+      }
+    ]
+  },
+  "perk_iron_plates": {
+    "how_to_combine": "Standalone cue replacing player_hurt when an ablative plate absorbs a hit and emits its repulse shockwave.",
+    "sound_effects": [
+      {
+        "name": "perk_iron_plates",
+        "trigger": "RetaliationSystem when Iron Plates blocks a hit and triggers pulse",
+        "timing": "t = 0ms",
+        "volume": 0.90,
+        "pitch_range": [0.96, 1.04],
+        "description": "Resonant iron shield clang + pneumatic repulse thump confirming the hit was absorbed."
+      }
+    ]
+  },
+  "perk_cheat_death": {
+    "how_to_combine": "Top-priority standalone cue replacing player_hurt and player_gameover when the failsafe saves the player.",
+    "sound_effects": [
+      {
+        "name": "perk_cheat_death",
+        "trigger": "CheatDeathSystem when fatal damage is negated and player revives",
+        "timing": "t = 0ms (top priority, never throttled)",
+        "volume": 1.0,
+        "pitch_range": [1.0, 1.0],
+        "description": "Dramatic metallic parry shattering into a triumphant bell chime signaling Cheat Death saved the run."
+      }
+    ]
+  },
+  "xp_pickup": {
+    "how_to_combine": "Single short chime; maintain a 0.5s pickup streak counter to smoothly pitch-step upward during magnet sweeps.",
+    "sound_effects": [
+      {
+        "name": "xp_pickup",
+        "trigger": "PickupSystem when an XP orb is collected",
+        "timing": "t = 0ms, minimum interval 45ms",
+        "volume": 0.45,
+        "pitch_range": [0.95, 1.35],
+        "description": "Tiny bright crystal/brass ping that climbs in pitch across rapid streaks and resets after 0.5s without pickups."
+      }
+    ]
+  },
+  "level_up": {
+    "how_to_combine": "Stop active continuous weapon loops (overheat, railgun charge) before playing so the draft screen feels clean.",
+    "sound_effects": [
+      {
+        "name": "level_up",
+        "trigger": "LevelUpSystem when entering State.LEVEL_UP",
+        "timing": "t = 0ms on level-up pause",
+        "volume": 0.95,
+        "pitch_range": [1.0, 1.0],
+        "description": "Winding clockwork gears, steam puff, and warm brass bell announcing a level-up perk draft."
+      }
+    ]
+  },
+  "wave_start": {
+    "how_to_combine": "Standalone announcement cue played above combat mix when wave timer advances or a major burst wave triggers.",
+    "sound_effects": [
+      {
+        "name": "wave_start",
+        "trigger": "SessionTimerSystem (wave advance) / WaveSpawnerSystem (burst wave)",
+        "timing": "t = 0ms on wave banner appear",
+        "volume": 0.85,
+        "pitch_range": [1.0, 1.0],
+        "description": "Deep Victorian factory steam whistle signaling an escalating wave or burst threat."
+      }
+    ]
+  },
+  "perk_select": {
+    "how_to_combine": "Standalone UI confirmation played on perk card click or hotkey 1-5.",
+    "sound_effects": [
+      {
+        "name": "perk_select",
+        "trigger": "LevelUpUIBuilder / UISystem when a perk card is chosen",
+        "timing": "t = 0ms on click or hotkey confirm",
+        "volume": 0.85,
+        "pitch_range": [1.0, 1.0],
+        "description": "Crisp brass toggle-lock click + warm chime confirming the selected perk."
+      }
+    ]
+  }
+}

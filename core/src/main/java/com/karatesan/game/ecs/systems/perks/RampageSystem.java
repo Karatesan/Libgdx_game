@@ -3,6 +3,7 @@ package com.karatesan.game.ecs.systems.perks;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.perks.RampageComponent;
@@ -30,6 +31,7 @@ public class RampageSystem extends EntitySystem implements PausableSystem {
             rampage.currentStacks = 0;
             rampage.decayTimer = 0f;
             syncBuffs(player, rampage, getEngine());
+            context.getAudio().play(SoundCue.PERK_RAMPAGE_EXPIRE);
         }
     }
 

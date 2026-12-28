@@ -2,7 +2,7 @@ package com.karatesan.game.ecs.components.perks;
 
 import com.badlogic.gdx.utils.Pool;
 
-public class ShrapnelCarapaceComponent implements PerkComponent, Pool.Poolable {
+public class ShrapnelCarapaceComponent implements PerkComponent, CooldownTickable, Pool.Poolable {
 
     public float internalCooldown;
     public int projectileCount;
@@ -11,6 +11,11 @@ public class ShrapnelCarapaceComponent implements PerkComponent, Pool.Poolable {
     public int procDepth = 1;
 
     public float cooldownTimer;
+
+    @Override
+    public void tickCooldowns(float deltaTime) {
+        cooldownTimer = CooldownTickable.countdown(cooldownTimer, deltaTime);
+    }
 
     @Override
     public void reset() {

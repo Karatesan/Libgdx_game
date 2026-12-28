@@ -9,6 +9,8 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.karatesan.game.audio.AudioService;
+import com.karatesan.game.audio.LibGdxAudioService;
 import com.karatesan.game.balance.WatchBotController;
 import com.karatesan.game.data.perk.PerkDirector;
 import com.karatesan.game.data.registry.BlueprintRegistry;
@@ -18,38 +20,17 @@ import com.karatesan.game.data.registry.PerkRegistry;
 import com.karatesan.game.debug.FrameProfiler;
 import com.karatesan.game.debug.ProfileBoundarySystem;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.SimulationSystemsRegistrar;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
-import com.karatesan.game.ecs.systems.combat.*;
-import com.karatesan.game.ecs.systems.combat.CombatEventFinalizationSystem;
-import com.karatesan.game.ecs.systems.combat.CombatResolutionSystem;
-import com.karatesan.game.ecs.systems.feedback.CombatFeedbackSystem;
-import com.karatesan.game.ecs.systems.combat.ProjectileAfterHitSystem;
-import com.karatesan.game.ecs.systems.perks.AssassinsMarkSystem;
-import com.karatesan.game.ecs.systems.perks.DeathBlossomSystem;
-import com.karatesan.game.ecs.systems.perks.LastStandPerkSystem;
-import com.karatesan.game.ecs.systems.perks.OmegaProtocolSystem;
-import com.karatesan.game.ecs.systems.perks.RampageSystem;
-import com.karatesan.game.ecs.systems.perks.RetaliationSystem;
-import com.karatesan.game.ecs.systems.perks.SiegeProtocolSystem;
-import com.karatesan.game.ecs.systems.perks.HpRegenSystem;
-import com.karatesan.game.ecs.systems.core.*;
+import com.karatesan.game.ecs.systems.feedback.AudioSystem;
 import com.karatesan.game.ecs.systems.debug.DebugDisplaySystem;
-import com.karatesan.game.ecs.systems.economy.*;
-import com.karatesan.game.ecs.systems.movement.BotInputSystem;
-import com.karatesan.game.ecs.systems.movement.EnemySeparationSystem;
-import com.karatesan.game.ecs.systems.movement.EnemySystem;
-import com.karatesan.game.ecs.systems.movement.HomingSystem;
-import com.karatesan.game.ecs.systems.movement.MovementSystem;
-import com.karatesan.game.ecs.systems.movement.PlayerAimSystem;
-import com.karatesan.game.ecs.systems.movement.PlayerInputSystem;
 import com.karatesan.game.ecs.systems.render.IsoProjection;
 import com.karatesan.game.ecs.systems.render.RenderSystem;
 import com.karatesan.game.ecs.systems.render.SpriteBank;
 import com.karatesan.game.ecs.systems.render.UISystem;
 import com.karatesan.game.ecs.systems.render.WorldEffectsLayer;
-import com.karatesan.game.ecs.systems.spawning.WaveSpawnerSystem;
 
 /**
  * First screen of the application. Displayed after the application is created.
@@ -72,6 +53,7 @@ public class FirstScreen implements Screen {
     private RenderSystem renderSystem;
     private UISystem uiSystem;
     private DebugDisplaySystem debugDisplaySystem;
+    private AudioService audioService;
 
 
     // The heart of our new architecture
@@ -95,6 +77,12 @@ public class FirstScreen implements Screen {
 
         context = new GameContext();
         context.registerListeners(engine);
+
+        if (audioService != null) {
+            audioService.dispose();
+        }
+        audioService = new LibGdxAudioService();
+        context.setAudio(audioService);
 
         BlueprintRegistry blueprintRegistry = new BlueprintRegistry();
         blueprintRegistry.load();
@@ -121,7 +109,6 @@ public class FirstScreen implements Screen {
         //ECS -----------------------------------------------------
 
         EntityFactory entityFactory = new EntityFactory(engine, config, blueprintRegistry, context);
-        entityFactory.setSpriteBank(spriteBank);
 
         entityFactory.createPlayer(config.viewportWidth / 2f, config.viewportHeight / 2f);
         entityFactory.createSession();
@@ -130,81 +117,21 @@ public class FirstScreen implements Screen {
 
         FrameProfiler.reset();
 
+        SimulationSystemsRegistrar.SimulationDeps simDeps = new SimulationSystemsRegistrar.SimulationDeps(
+            engine, context, config, blueprintRegistry, perkRegistry, perkDirector, entityFactory, enemyGrid);
+        SimulationSystemsRegistrar.ClientHooks clientHooks = new SimulationSystemsRegistrar.ClientHooks(
+            viewport, camera, spriteBank, worldEffectsLayer);
         if (watchBot != null) {
-            engine.addSystem(new BotInputSystem(context));
+            SimulationSystemsRegistrar.registerClient(simDeps, clientHooks,
+                new SimulationSystemsRegistrar.BotOptions(
+                    watchBot.getPreset().picker(), watchBot.getPreset().suppressSkipHeal()));
         } else {
-            engine.addSystem(new PlayerInputSystem(viewport, context));
+            SimulationSystemsRegistrar.registerClient(simDeps, clientHooks);
         }
-        engine.addSystem(new HpRegenSystem(context));
-        engine.addSystem(new InvincibilitySystem());
-        engine.addSystem(new ProfileBoundarySystem("Input"));
 
-        engine.addSystem(new EnemySystem(context, entityFactory));
-        engine.addSystem(new ProfileBoundarySystem("EnemyAI"));
+        perkDirector.applyDebugStartingPerks(context.getPlayer(), engine);
 
-        engine.addSystem(new EnemySeparationSystem(config, enemyGrid));
-        engine.addSystem(new ProfileBoundarySystem("Sep"));
-
-        engine.addSystem(new HomingSystem(enemyGrid));
-        engine.addSystem(new MovementSystem());
-        engine.addSystem(new CameraSystem(camera, context));
-        if (watchBot == null) {
-            engine.addSystem(new PlayerAimSystem(viewport, context));
-        }
-        WeaponSystem weaponSystem = new WeaponSystem(entityFactory, context, worldEffectsLayer);
-        weaponSystem.setSpriteBank(spriteBank);
-        weaponSystem.setCameraSystem(engine.getSystem(CameraSystem.class));
-        engine.addSystem(weaponSystem);
-        engine.addSystem(new DeathBlossomSystem(entityFactory, context));
-        engine.addSystem(new ProfileBoundarySystem("Move+Cam+Wpn"));
-
-        engine.addSystem(new WaveSpawnerSystem(entityFactory, context, config));
-        engine.addSystem(new ProfileBoundarySystem("Spawner"));
-
-        engine.addSystem(new BoilerDetonationSystem(context, entityFactory, enemyGrid,
-            engine.getSystem(CameraSystem.class), worldEffectsLayer));
-        engine.addSystem(new CollisionSystem(context, entityFactory, enemyGrid));
-        engine.addSystem(new TrailZoneSystem(entityFactory, enemyGrid, context));
-        engine.addSystem(new SiegeProtocolSystem(entityFactory, context, enemyGrid));
-        engine.addSystem(new AnomalyZoneSystem(enemyGrid));
-        engine.addSystem(new OmegaProtocolSystem(entityFactory, context, enemyGrid));
-        engine.addSystem(new ProfileBoundarySystem("Collision"));
-
-        engine.addSystem(new ProjectileImpactSystem(config, enemyGrid));
-        engine.addSystem(new CombatResolutionSystem(config));
-        engine.addSystem(new RunStatsSystem(context));
-        engine.addSystem(new CheatDeathSystem(context));
-        engine.addSystem(new RetaliationSystem(entityFactory, context, enemyGrid));
-        engine.addSystem(new ProjectileAfterHitSystem(entityFactory, context, enemyGrid));
-        engine.addSystem(new BulletRangeSystem());
-        engine.addSystem(new CombatFeedbackSystem(entityFactory, engine.getSystem(CameraSystem.class),
-            worldEffectsLayer));
-        engine.addSystem(new OnKillSystem(entityFactory, context, enemyGrid));
-        engine.addSystem(new OnDeathSystem(entityFactory, context));
-        engine.addSystem(new CombatEventFinalizationSystem());
-        engine.addSystem(new ProfileBoundarySystem("Combat"));
-
-        engine.addSystem(new LastStandPerkSystem(context));
-        engine.addSystem(new RampageSystem(context));
-        engine.addSystem(new AssassinsMarkSystem(context, enemyGrid));
-        engine.addSystem(new MagnetSystem(context, config));
-        engine.addSystem(new PickupSystem(context));
-        engine.addSystem(new XpProcessingSystem(context));
-        engine.addSystem(new XpConsolidationSystem(context, config));
-        engine.addSystem(new LevelUpSystem(context, config, perkDirector));
-        if (watchBot != null) {
-            engine.addSystem(new BotPerkSelectionSystem(
-                context, config, perkDirector, watchBot.getPreset().picker(), watchBot.getPreset().suppressSkipHeal()));
-        }
-        engine.addSystem(new PerkApplicationSystem(perkDirector, context, config));
-        engine.addSystem(new GameStateSystem(context, config));
-        engine.addSystem(new StatRecalculationSystem(context, config, blueprintRegistry, perkRegistry));
-        engine.addSystem(new SessionTimerSystem(config, context));
-        engine.addSystem(new LifeTimeSystem());
-        engine.addSystem(new ProfileBoundarySystem("Econ+Sys"));
-
-        engine.addSystem(new CleanupSystem());
-        engine.addSystem(new ProfileBoundarySystem("Cleanup"));
+        engine.addSystem(new AudioSystem(context, camera, viewport));
 
         renderSystem = new RenderSystem(game.spriteBatch, game.shapeDrawer, game.uiFont, camera,
             spriteBank, worldEffectsLayer);
@@ -253,16 +180,33 @@ public class FirstScreen implements Screen {
     }
 
     @Override
-    public void pause() {}
+    public void pause() {
+        if (audioService != null) {
+            audioService.pauseAll();
+        }
+    }
 
     @Override
-    public void resume() {}
+    public void resume() {
+        if (audioService != null) {
+            audioService.resumeAll();
+        }
+    }
 
     @Override
-    public void hide() {}
+    public void hide() {
+        if (audioService != null) {
+            audioService.pauseAll();
+        }
+    }
 
     @Override
     public void dispose() {
+        if (audioService != null) {
+            audioService.dispose();
+            audioService = null;
+        }
+        context.setAudio(null);
         if (renderSystem != null) {
             renderSystem.dispose();
             renderSystem = null;

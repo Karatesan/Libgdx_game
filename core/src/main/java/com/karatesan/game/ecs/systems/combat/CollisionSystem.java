@@ -4,7 +4,10 @@ import com.badlogic.ashley.core.*;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.FloatArray;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.IntArray;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.*;
@@ -13,6 +16,9 @@ import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.combat.projectile.EnemyProjectileComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ExplosionComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileHitHistoryComponent;
+import com.karatesan.game.ecs.components.combat.projectile.ProjectileOrigin;
+import com.karatesan.game.ecs.components.core.RunStatsComponent;
+import com.karatesan.game.ecs.components.perks.ShrapnelBurstComponent;
 import com.karatesan.game.ecs.components.physics.HitboxComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
@@ -25,6 +31,9 @@ import com.karatesan.game.ecs.systems.render.IsoProjection;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 public class CollisionSystem extends EntitySystem implements PausableSystem {
+
+    private static final Color SHRAPNEL_COLOR = new Color(1f, 0.72f, 0.25f, 1f);
+    private static final int MAX_SHRAPNEL_PROC_DEPTH = 12;
 
     // We define the two groups we want to compare
     private final Family bulletFamily = Family.all(BulletComponent.class, TransformComponent.class,
@@ -68,20 +77,19 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
     @Override
     public void update(float deltaTime) {
         grid.rebuild(enemies);
-        checkBulldoze(deltaTime);
+        checkBulldoze();
         checkPlayerEnemyCollisions();
         checkEnemyProjectileCollisions();
         checkBulletEnemyCollisions();
         checkExplosionEnemyCollisions();
     }
 
-    private void checkBulldoze(float deltaTime) {
+    private void checkBulldoze() {
         Entity player = context.getPlayer();
         if (player == null || grid.size == 0) return;
 
         var jug = Mappers.juggernaut.get(player);
         if (jug == null) return;
-        jug.elapsedTime += deltaTime;
 
         var pVel = Mappers.velocity.get(player);
         var pMov = Mappers.movement.get(player);
@@ -123,7 +131,10 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
                     enemyComp, pPos.x, pPos.y, ex, ey, jug.knockbackForce);
             }
             if (damage > 0f) {
-                factory.createHitEvent(enemy, player, player, HitSourceType.BULLDOZE, damage, ex, ey, 0);
+                factory.effects().createHitEvent(enemy, player, player, HitSourceType.BULLDOZE, damage, ex, ey, 0);
+                if (context != null) {
+                    context.getAudio().playAt(SoundCue.PERK_JUGGERNAUT_RAM, ex, ey);
+                }
             }
         }
     }
@@ -189,7 +200,7 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
             for (int k = 0; k < sweptHitEnemies.size; k++) {
                 Entity enemy = sweptHitEnemies.get(k);
                 TransformComponent ePos = Mappers.transform.get(enemy);
-                factory.createHitEvent(enemy, bullet, payload.owner, HitSourceType.PROJECTILE, payload.currentDamage,
+                factory.effects().createHitEvent(enemy, bullet, payload.owner, HitSourceType.PROJECTILE, payload.currentDamage,
                     ePos.x, ePos.y, payload.procDepth);
             }
         }
@@ -323,12 +334,43 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
                 float ex = grid.posX[idx];
                 float ey = grid.posY[idx];
                 if (checkCollision(exPos.x, exPos.y, ex, ey, exBox.radius, grid.radius[idx])) {
-                    factory.createHitEvent(grid.entities[idx], explosion, payload.owner, HitSourceType.EXPLOSION,
+                    factory.effects().createHitEvent(grid.entities[idx], explosion, payload.owner, HitSourceType.EXPLOSION,
                         payload.currentDamage, ex, ey, payload.procDepth);
                 }
             }
 
             explosionComponent.damageApplied = true;
+            spawnExplosionShrapnel(payload.owner, exPos.x, exPos.y,
+                explosionComponent.procDepth - 1, explosionComponent.excludedTargetId);
+        }
+    }
+
+    private void spawnExplosionShrapnel(Entity owner, float x, float y, int parentProcDepth, int excludedEnemyId) {
+        if (owner == null || parentProcDepth > MAX_SHRAPNEL_PROC_DEPTH) return;
+        ShrapnelBurstComponent shrapnel = Mappers.shrapnelBurst.get(owner);
+        if (shrapnel == null || shrapnel.fragmentCount <= 0) return;
+
+        RunStatsComponent stats = context != null ? context.getRunStats() : null;
+        if (stats != null) {
+            stats.shrapnelProcs++;
+        }
+        if (context != null) {
+            context.getAudio().playAt(SoundCue.PERK_SHRAPNEL_BURST, x, y);
+        }
+        float baseAngle = MathUtils.random(360f);
+        float step = 360f / shrapnel.fragmentCount;
+        int fragProcDepth = parentProcDepth + 1;
+        for (int i = 0; i < shrapnel.fragmentCount; i++) {
+            Entity fragment = factory.projectiles().createSecondaryBullet(owner, x, y, baseAngle + i * step,
+                shrapnel.fragmentDamagePercent, fragProcDepth,
+                shrapnel.inheritCrit, shrapnel.inheritPierce, 0.7f, SHRAPNEL_COLOR,
+                ProjectileOrigin.SHRAPNEL);
+            if (fragment != null && excludedEnemyId != 0) {
+                ProjectileHitHistoryComponent history = Mappers.hitHistory.get(fragment);
+                if (history != null) {
+                    history.hitTargetIds.add(excludedEnemyId);
+                }
+            }
         }
     }
 
@@ -360,7 +402,7 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
                 pPos.x, pPos.y, pBox.radius + pb.radius) >= 0f) {
                 proj.add(getEngine().createComponent(PendingRemovalComponent.class));
                 if (!playerImmune && ep.damage > 0f) {
-                    factory.createHitEvent(player, proj, ep.sourceEnemy, HitSourceType.ENEMY_PROJECTILE,
+                    factory.effects().createHitEvent(player, proj, ep.sourceEnemy, HitSourceType.ENEMY_PROJECTILE,
                         ep.damage, pPos.x, pPos.y, 0);
                     playerImmune = true; // consume player hit cleanly for this frame
                 }
@@ -387,7 +429,7 @@ public class CollisionSystem extends EntitySystem implements PausableSystem {
             float ex = grid.posX[idx];
             float ey = grid.posY[idx];
             if (checkCollision(pPos.x, pPos.y, ex, ey, pBox.radius, grid.radius[idx])) {
-                factory.createHitEvent(player, enemy, enemy, HitSourceType.ENEMY_CONTACT, contact.damage, ex, ey, 0);
+                factory.effects().createHitEvent(player, enemy, enemy, HitSourceType.ENEMY_CONTACT, contact.damage, ex, ey, 0);
                 break;
             }
         }

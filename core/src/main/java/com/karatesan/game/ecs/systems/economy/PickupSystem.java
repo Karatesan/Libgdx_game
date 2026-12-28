@@ -56,6 +56,8 @@ public class PickupSystem extends IteratingSystem implements PausableSystem {
 
             // 2. Remove Collectible so it's not picked up again (Ashley applies component changes after this system's update)
             item.remove(CollectibleComponent.class);
+
+            context.getAudio().playXpPickup();
         }
     }
 }

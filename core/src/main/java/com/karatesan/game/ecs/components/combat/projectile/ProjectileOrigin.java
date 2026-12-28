@@ -7,6 +7,5 @@ public enum ProjectileOrigin {
     SOUL_HARVEST,
     SHRAPNEL,
     BONUS_SHOT,
-    CHAOS_CLONE,
     OMEGA_PRISM
 }

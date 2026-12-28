@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.IntArray;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.DelayedBoilerBlastComponent;
@@ -62,7 +63,8 @@ public class BoilerDetonationSystem extends IteratingSystem implements PausableS
         float r = blast.blastRadius;
 
         // Visual shockwave & feedback
-        factory.createVfx(VfxType.SHOCKWAVE_RING, tx, ty, 0f, r, 0.28f, BLAST_COLOR, 1);
+        context.getAudio().playAt(SoundCue.ENEMY_BOILER_EXPLODE, tx, ty);
+        factory.effects().createVfx(VfxType.SHOCKWAVE_RING, tx, ty, 0f, r, 0.28f, BLAST_COLOR, 1);
         if (effectsLayer != null) {
             effectsLayer.spawnDeathGoreBurst(tx, ty, 44f);
             effectsLayer.spawnGroundLight(tx, ty, r * 1.45f, 1.0f, 0.45f, 0.12f, 0.45f, 0.28f);
@@ -89,7 +91,7 @@ public class BoilerDetonationSystem extends IteratingSystem implements PausableS
                 float dx = ex - tx;
                 float dy = ey - ty;
                 if (dx * dx + dy * dy <= maxR * maxR) {
-                    factory.createHitEvent(target, entity, blast.creditAttacker, HitSourceType.BOILER_BLAST,
+                    factory.effects().createHitEvent(target, entity, blast.creditAttacker, HitSourceType.BOILER_BLAST,
                         blast.enemyDamage, ex, ey, blast.chainDepth);
                     EnemyComponent targetEnemy = Mappers.enemy.get(target);
                     if (targetEnemy != null) {
@@ -109,7 +111,7 @@ public class BoilerDetonationSystem extends IteratingSystem implements PausableS
                 float dy = pPos.y - ty;
                 float maxR = r + pBox.radius;
                 if (dx * dx + dy * dy <= maxR * maxR) {
-                    factory.createHitEvent(player, entity, entity, HitSourceType.ENEMY_EXPLOSION,
+                    factory.effects().createHitEvent(player, entity, entity, HitSourceType.ENEMY_EXPLOSION,
                         blast.playerDamage, tx, ty, 0);
                 }
             }

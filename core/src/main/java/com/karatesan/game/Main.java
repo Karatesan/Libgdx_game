@@ -12,7 +12,7 @@ import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import space.earlygrey.shapedrawer.ShapeDrawer;
 
 /**
- * {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms.
+ * Desktop {@link com.badlogic.gdx.ApplicationListener} entry point.
  */
 public class Main extends Game {
 
@@ -24,7 +24,6 @@ public class Main extends Game {
     public BitmapFont cardTitleFont;
     public BitmapFont cardBodyFont;
     public BitmapFont cardSmallFont;
-    public Texture floorTexture;
 
     @Override
     public void create() {
@@ -38,10 +37,6 @@ public class Main extends Game {
         this.textureRegion = new TextureRegion(texture);
         pixmap.dispose();
         this.shapeDrawer = new ShapeDrawer(spriteBatch, textureRegion);
-
-        //Ground
-        floorTexture = new Texture(Gdx.files.internal("ui/Floor.jpg"));
-        floorTexture.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat);
 
         //Font
         FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.internal("ui/Font.ttf"));
@@ -103,6 +98,5 @@ public class Main extends Game {
         cardTitleFont.dispose();
         cardBodyFont.dispose();
         cardSmallFont.dispose();
-        floorTexture.dispose();
     }
 }

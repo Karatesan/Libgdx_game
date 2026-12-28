@@ -5,6 +5,9 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
+import com.karatesan.game.audio.AudioService;
+import com.karatesan.game.audio.NoOpAudioService;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
@@ -14,6 +17,8 @@ import com.karatesan.game.ecs.components.physics.VelocityComponent;
 import com.karatesan.game.ecs.components.render.VfxType;
 import com.karatesan.game.ecs.components.render.VisualComponent;
 import com.karatesan.game.ecs.components.render.VisualId;
+import com.karatesan.game.ecs.components.tag.EnemyComponent;
+import com.karatesan.game.ecs.factory.EnemyType;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.factory.FloatingTextStyle;
 import com.karatesan.game.ecs.systems.core.CameraSystem;
@@ -36,24 +41,21 @@ public class CombatFeedbackSystem extends IteratingSystem {
     private final EntityFactory factory;
     private final CameraSystem cameraSystem;
     private final WorldEffectsLayer effectsLayer;
+    private final AudioService audio;
     private int deathVfxSpawnedThisFrame = 0;
-    private boolean explosionFeedbackThisFrame = false;
 
-    public CombatFeedbackSystem(EntityFactory factory, CameraSystem cameraSystem) {
-        this(factory, cameraSystem, null);
-    }
-
-    public CombatFeedbackSystem(EntityFactory factory, CameraSystem cameraSystem, WorldEffectsLayer effectsLayer) {
+    public CombatFeedbackSystem(EntityFactory factory, CameraSystem cameraSystem, WorldEffectsLayer effectsLayer,
+                                AudioService audio) {
         super(Family.all(HitEventComponent.class, ResolvedHitComponent.class).get());
         this.factory = factory;
         this.cameraSystem = cameraSystem;
         this.effectsLayer = effectsLayer;
+        this.audio = audio != null ? audio : NoOpAudioService.INSTANCE;
     }
 
     @Override
     public void update(float deltaTime) {
         deathVfxSpawnedThisFrame = 0;
-        explosionFeedbackThisFrame = false;
         super.update(deltaTime);
     }
 
@@ -61,10 +63,15 @@ public class CombatFeedbackSystem extends IteratingSystem {
     protected void processEntity(Entity entity, float deltaTime) {
         HitEventComponent hit = Mappers.hitEvent.get(entity);
 
-        float zOffset = (hit.target != null && Mappers.player.has(hit.target)) ? 54f : 26f;
+        boolean isPlayer = hit.target != null && Mappers.player.has(hit.target);
+        EnemyComponent enemy = (!isPlayer && hit.target != null) ? Mappers.enemy.get(hit.target) : null;
+        float zOffset = isPlayer ? 54f : 26f;
         switch (hit.outcome) {
             case DODGED:
                 factory.createFloatingText(hit.x, hit.y, "DODGE", FloatingTextStyle.DODGE, zOffset);
+                if (isPlayer) {
+                    audio.play(SoundCue.PLAYER_DODGE);
+                }
                 break;
             case BLOCKED:
                 factory.createFloatingText(hit.x, hit.y, "BLOCKED", FloatingTextStyle.ARMORED, zOffset);
@@ -74,7 +81,10 @@ public class CombatFeedbackSystem extends IteratingSystem {
                 break;
             case KILLED:
                 spawnDamageText(hit);
-                if (Mappers.enemy.has(hit.target)) {
+                if (enemy != null) {
+                    if (hit.crit) {
+                        audio.playAt(SoundCue.COMBAT_CRIT, hit.x, hit.y);
+                    }
                     spawnEnemyDeathVfx(hit.target);
                 } else {
                     triggerHitVisuals(hit);
@@ -82,6 +92,17 @@ public class CombatFeedbackSystem extends IteratingSystem {
                 break;
             case DAMAGED:
                 spawnDamageText(hit);
+                if (isPlayer && hit.finalDamage > 0f) {
+                    audio.play(SoundCue.PLAYER_HURT);
+                } else if (enemy != null) {
+                    SoundCue hitCue = (enemy.type == EnemyType.TANK || enemy.type == EnemyType.CHARGER)
+                        ? SoundCue.ENEMY_HIT_HEAVY
+                        : SoundCue.ENEMY_HIT_LIGHT;
+                    audio.playAt(hitCue, hit.x, hit.y);
+                    if (hit.crit) {
+                        audio.playAt(SoundCue.COMBAT_CRIT, hit.x, hit.y);
+                    }
+                }
                 triggerHitVisuals(hit);
                 break;
             default:
@@ -148,17 +169,6 @@ public class CombatFeedbackSystem extends IteratingSystem {
             }
         }
 
-        if (hit.sourceType == HitSourceType.EXPLOSION && !explosionFeedbackThisFrame) {
-            explosionFeedbackThisFrame = true;
-            if (cameraSystem != null) {
-                cameraSystem.triggerShake(0.18f, 5.5f);
-            }
-            if (effectsLayer != null) {
-                effectsLayer.triggerChromaPulse(0.32f, 0.14f);
-                effectsLayer.spawnGroundLight(hit.x, hit.y, 130f, 1.0f, 0.52f, 0.14f, 0.65f, 0.18f);
-            }
-        }
-
         if (isPlayer) {
             if (effectsLayer != null) {
                 effectsLayer.triggerDamageScreenPulse(0.85f);
@@ -200,7 +210,7 @@ public class CombatFeedbackSystem extends IteratingSystem {
 
         VisualComponent visual = Mappers.visual.get(enemy);
         Color tint = visual != null ? visual.tint : Color.RED;
-        factory.createVfx(VfxType.ENEMY_DEATH, t.x, t.y, 0f, t.size, DEATH_VFX_DURATION, tint, 1);
+        factory.effects().createVfx(VfxType.ENEMY_DEATH, t.x, t.y, 0f, t.size, DEATH_VFX_DURATION, tint, 1);
         if (effectsLayer != null) {
             effectsLayer.spawnDeathGoreBurst(t.x, t.y, t.size);
         }

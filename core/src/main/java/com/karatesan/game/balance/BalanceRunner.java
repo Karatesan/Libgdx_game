@@ -16,6 +16,7 @@ import com.karatesan.game.data.perk.PerkPickers;
 import com.karatesan.game.data.registry.BlueprintRegistry;
 import com.karatesan.game.data.registry.PerkRegistry;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.SimulationSystemsRegistrar;
 import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ExplosionComponent;
 import com.karatesan.game.ecs.components.core.RunStatsComponent;
@@ -30,47 +31,7 @@ import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
-import com.karatesan.game.ecs.systems.combat.AnomalyZoneSystem;
-import com.karatesan.game.ecs.systems.combat.BoilerDetonationSystem;
-import com.karatesan.game.ecs.systems.combat.BulletRangeSystem;
-import com.karatesan.game.ecs.systems.combat.CheatDeathSystem;
-import com.karatesan.game.ecs.systems.combat.CollisionSystem;
-import com.karatesan.game.ecs.systems.combat.CombatEventFinalizationSystem;
-import com.karatesan.game.ecs.systems.combat.CombatResolutionSystem;
-import com.karatesan.game.ecs.systems.combat.InvincibilitySystem;
-import com.karatesan.game.ecs.systems.combat.OnDeathSystem;
-import com.karatesan.game.ecs.systems.combat.OnKillSystem;
-import com.karatesan.game.ecs.systems.combat.ProjectileAfterHitSystem;
-import com.karatesan.game.ecs.systems.combat.ProjectileImpactSystem;
-import com.karatesan.game.ecs.systems.combat.TrailZoneSystem;
-import com.karatesan.game.ecs.systems.combat.WeaponSystem;
-import com.karatesan.game.ecs.systems.core.CleanupSystem;
-import com.karatesan.game.ecs.systems.core.GameStateSystem;
-import com.karatesan.game.ecs.systems.core.LifeTimeSystem;
-import com.karatesan.game.ecs.systems.core.RunStatsSystem;
-import com.karatesan.game.ecs.systems.core.SessionTimerSystem;
-import com.karatesan.game.ecs.systems.economy.BotPerkSelectionSystem;
-import com.karatesan.game.ecs.systems.economy.LevelUpSystem;
-import com.karatesan.game.ecs.systems.economy.MagnetSystem;
-import com.karatesan.game.ecs.systems.economy.PerkApplicationSystem;
-import com.karatesan.game.ecs.systems.economy.PickupSystem;
 import com.karatesan.game.ecs.systems.economy.StatRecalculationSystem;
-import com.karatesan.game.ecs.systems.economy.XpConsolidationSystem;
-import com.karatesan.game.ecs.systems.economy.XpProcessingSystem;
-import com.karatesan.game.ecs.systems.movement.BotInputSystem;
-import com.karatesan.game.ecs.systems.movement.EnemySeparationSystem;
-import com.karatesan.game.ecs.systems.movement.EnemySystem;
-import com.karatesan.game.ecs.systems.movement.HomingSystem;
-import com.karatesan.game.ecs.systems.movement.MovementSystem;
-import com.karatesan.game.ecs.systems.perks.AssassinsMarkSystem;
-import com.karatesan.game.ecs.systems.perks.DeathBlossomSystem;
-import com.karatesan.game.ecs.systems.perks.HpRegenSystem;
-import com.karatesan.game.ecs.systems.perks.LastStandPerkSystem;
-import com.karatesan.game.ecs.systems.perks.OmegaProtocolSystem;
-import com.karatesan.game.ecs.systems.perks.RampageSystem;
-import com.karatesan.game.ecs.systems.perks.RetaliationSystem;
-import com.karatesan.game.ecs.systems.perks.SiegeProtocolSystem;
-import com.karatesan.game.ecs.systems.spawning.WaveSpawnerSystem;
 import com.karatesan.game.ecs.utility.State;
 import java.io.BufferedWriter;
 import java.io.File;
@@ -102,18 +63,24 @@ public class BalanceRunner {
         "EXPLOSION_CHAIN=explosive_rounds,chain_reaction,shrapnel_burst",
         "RAILGUN_CRIT=railgun_tech,lucky_strikes,assassins_mark",
         "RAILGUN_RICOCHET=railgun_tech,bouncing_chaos,pinball_wizard",
+        "RAILGUN_DICE_OVERCHARGE=railgun_tech,loaded_dice,overcharge",
         "SHOTGUN_OVERCHARGE=wall_of_lead,overcharge,bullet_hose",
         "SHOTGUN_TRAIL=wall_of_lead,bullet_trail,bullet_hose",
         "SHOTGUN_CHOKE=wall_of_lead,choke_tube,heavy_ordnance",
         "TANK_BLOODTHIRST=juggernaut,iron_plates,bloodthirst,phase_shift",
         "TANK_SUITE=shrapnel_carapace,juggernaut,iron_plates,pain_engine,second_wind",
-        "BLOODTHIRST_REGEN_ANTI=bloodthirst,second_wind",
         "SOUL_DEATH_PROCS=soul_harvest,death_blossom,rampage",
         "CHAOS_OMEGA=chaos_theory,omega_protocol",
         "GATLING_PROCS=gatling_core,static_overload,cryo_shatter,lucky_strikes",
         "GATLING_DICE=gatling_core,loaded_dice,extended_barrel", // tests flat min/max dmg interaction
+        "GATLING_BULLET_HOSE=gatling_core,bullet_hose",
         "SEEKER_HOMING_BOOM=seeker_barrage,homing_instinct,explosive_rounds",
         "SIEGE_FORTRESS=siege_protocol,juggernaut,iron_plates,pain_engine",
+        "SIEGE_PROCS=siege_protocol,death_blossom,omega_protocol",
+        "SIEGE_SOUL=siege_protocol,soul_harvest,death_blossom",
+        "CD_LAST_STAND_GATLING=gatling_core,cheat_death,last_stand",
+        "CD_LAST_STAND_RAILGUN=railgun_tech,cheat_death,last_stand",
+        "CD_LAST_STAND_SIEGE=siege_protocol,cheat_death,last_stand",
         "THORNS_TANK=juggernaut,thick_skin,iron_plates,pain_engine",
         "CRYO_CRIT=cryo_shatter,surgical_precision,assassins_mark,loaded_dice",
         "LUCK_CRIT=jackpot,loaded_dice,lucky_strikes,chaos_theory"
@@ -676,51 +643,12 @@ public class BalanceRunner {
 
         EnemySpatialGrid enemyGrid = new EnemySpatialGrid();
 
-        engine.addSystem(new BotInputSystem(context));
-        engine.addSystem(new HpRegenSystem(context));
-        engine.addSystem(new WeaponSystem(entityFactory, context));
-        engine.addSystem(new DeathBlossomSystem(entityFactory, context));
-        engine.addSystem(new InvincibilitySystem());
-
-        engine.addSystem(new EnemySystem(context, entityFactory));
-        engine.addSystem(new EnemySeparationSystem(config, enemyGrid));
-        engine.addSystem(new HomingSystem(enemyGrid));
-        engine.addSystem(new MovementSystem());
-        engine.addSystem(new WaveSpawnerSystem(entityFactory, context, config));
-
-        engine.addSystem(new BoilerDetonationSystem(context, entityFactory, enemyGrid, null, null));
-        engine.addSystem(new CollisionSystem(context, entityFactory, enemyGrid));
-        engine.addSystem(new TrailZoneSystem(entityFactory, enemyGrid, context));
-        engine.addSystem(new SiegeProtocolSystem(entityFactory, context, enemyGrid));
-        engine.addSystem(new AnomalyZoneSystem(enemyGrid));
-        engine.addSystem(new OmegaProtocolSystem(entityFactory, context, enemyGrid));
-        engine.addSystem(new ProjectileImpactSystem(config, enemyGrid));
-        engine.addSystem(new CombatResolutionSystem(config));
-        engine.addSystem(new RunStatsSystem(context));
-        engine.addSystem(new CheatDeathSystem(context));
-        engine.addSystem(new RetaliationSystem(entityFactory, context, enemyGrid));
-        engine.addSystem(new ProjectileAfterHitSystem(entityFactory, context, enemyGrid));
-        engine.addSystem(new BulletRangeSystem());
-        engine.addSystem(new OnKillSystem(entityFactory, context, enemyGrid));
-        engine.addSystem(new OnDeathSystem(entityFactory, context));
-        engine.addSystem(new CombatEventFinalizationSystem());
-
-        engine.addSystem(new LastStandPerkSystem(context));
-        engine.addSystem(new RampageSystem(context));
-        engine.addSystem(new AssassinsMarkSystem(context, enemyGrid));
-        engine.addSystem(new MagnetSystem(context, config));
-        engine.addSystem(new PickupSystem(context));
-        engine.addSystem(new XpProcessingSystem(context));
-        engine.addSystem(new XpConsolidationSystem(context, config));
-        engine.addSystem(new LevelUpSystem(context, config, perkDirector));
-        engine.addSystem(new BotPerkSelectionSystem(context, config, perkDirector, recordingPicker, suppressSkipHeal));
-        engine.addSystem(new PerkApplicationSystem(perkDirector, context, config));
-        engine.addSystem(new GameStateSystem(context, config));
-        StatRecalculationSystem statRecalc = new StatRecalculationSystem(context, config, blueprints, perkRegistry);
-        engine.addSystem(statRecalc);
-        engine.addSystem(new SessionTimerSystem(config, context));
-        engine.addSystem(new LifeTimeSystem());
-        engine.addSystem(new CleanupSystem());
+        StatRecalculationSystem statRecalc = SimulationSystemsRegistrar.registerHeadless(
+            new SimulationSystemsRegistrar.SimulationDeps(
+                engine, context, config, blueprints, perkRegistry, perkDirector,
+                entityFactory, enemyGrid),
+            new SimulationSystemsRegistrar.BotOptions(recordingPicker, suppressSkipHeal)
+        );
 
         if (!scenario.startingPerks().isEmpty()) {
             applyStartingPerks(player, scenario.startingPerks(), perkRegistry, perkDirector, statRecalc, engine, metrics);

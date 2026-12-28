@@ -4,6 +4,7 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.math.MathUtils;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.data.blueprints.EnemyBlueprint;
 import com.karatesan.game.ecs.Mappers;
@@ -100,9 +101,6 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
                 enemy.vulnerabilityTimer = 0f;
                 enemy.vulnerabilityBonus = 0f;
             }
-        }
-        if (enemy.quantumMarkTimer > 0f) {
-            enemy.quantumMarkTimer = Math.max(0f, enemy.quantumMarkTimer - deltaTime);
         }
 
         TransformComponent enemyPos = Mappers.transform.get(entity);
@@ -203,7 +201,7 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
                 float blastRadius = bp != null ? bp.blastRadius : 95f;
                 float enemyDmg = maxHp * (bp != null ? bp.blastEnemyHpMult : 1.8f);
                 float playerDmg = (bp != null ? bp.blastPlayerDamage : 26f) * enemy.damageScale;
-                entityFactory.createDelayedBoilerBlast(enemyPos.x, enemyPos.y, 0f, blastRadius,
+                entityFactory.effects().createDelayedBoilerBlast(enemyPos.x, enemyPos.y, 0f, blastRadius,
                     playerDmg, enemyDmg, 1, enemy.entityId, null);
                 entity.add(getEngine().createComponent(PendingRemovalComponent.class));
             }
@@ -219,6 +217,7 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
             enemy.stateDuration = fuseDuration;
             enemyVel.x = 0f;
             enemyVel.y = 0f;
+            context.getAudio().playAt(SoundCue.ENEMY_BOILER_FUSE, enemyPos.x, enemyPos.y);
             return true;
         }
         chasePlayer(enemy, enemyPos, enemyVel, effectiveSpeed);
@@ -248,8 +247,9 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
             if (enemy.stateTimer >= enemy.stateDuration) {
                 float sx = enemyPos.x + enemy.aimDirX * 18f;
                 float sy = enemyPos.y + enemy.aimDirY * 18f;
-                entityFactory.createEnemyProjectile(sx, sy, enemy.aimDirX, enemy.aimDirY,
+                entityFactory.projectiles().createEnemyProjectile(sx, sy, enemy.aimDirX, enemy.aimDirY,
                     projSpeed, projDmg, projRadius, projRange, EnemyType.GUNNER, entity);
+                context.getAudio().playAt(SoundCue.ENEMY_GUNNER_FIRE, sx, sy);
                 enemy.behaviorState = EnemyBehaviorState.CHASE;
                 enemy.stateTimer = 0f;
                 enemy.actionCooldown = fireCd;
@@ -361,6 +361,7 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
                     enemy.stateDuration = windup;
                     enemyVel.x = 0f;
                     enemyVel.y = 0f;
+                    context.getAudio().playAt(SoundCue.ENEMY_CHARGER_WINDUP, enemyPos.x, enemyPos.y);
                     return true;
                 }
                 chasePlayer(enemy, enemyPos, enemyVel, effectiveSpeed);

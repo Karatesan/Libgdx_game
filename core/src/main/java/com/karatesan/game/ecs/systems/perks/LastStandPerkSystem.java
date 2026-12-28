@@ -2,6 +2,7 @@ package com.karatesan.game.ecs.systems.perks;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.perks.LastStandComponent;
@@ -43,8 +44,10 @@ public class LastStandPerkSystem extends EntitySystem implements PausableSystem 
         //state changed
         if (lastStand.isActive) {
             RuntimeBuffHelper.replaceSource(player, lastStand.sourceId, lastStand.buffs, 1f, getEngine());
+            context.getAudio().play(SoundCue.PERK_LAST_STAND_ENTER);
         } else {
             RuntimeBuffHelper.clearSource(player, lastStand.sourceId, getEngine());
+            context.getAudio().play(SoundCue.PERK_LAST_STAND_EXIT);
         }
     }
 }

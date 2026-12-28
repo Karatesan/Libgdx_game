@@ -1,32 +1,31 @@
 package com.karatesan.game.ecs.logic.combat.effects;
 
 import com.badlogic.ashley.core.Entity;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
+import com.karatesan.game.audio.AudioService;
+import com.karatesan.game.audio.NoOpAudioService;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
 import com.karatesan.game.ecs.components.combat.projectile.AnomalyZoneComponent;
-import com.karatesan.game.ecs.components.combat.projectile.ProjectileHitHistoryComponent;
-import com.karatesan.game.ecs.components.combat.projectile.ProjectileOrigin;
 import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.perks.ChaosTheoryComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
-import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.logic.combat.projectile.ProjectileImpactContext;
 
 /**
- * Triggers one of four Chaos Theory battlefield anomalies on primary projectile hits.
+ * Triggers Chaos Theory's 2-pillar spacetime anomalies (Singularity or Chrono Rift) on primary hits,
+ * fusing overlapping opposite anomalies into a Paradox Collapse detonation.
  */
 public class ChaosAnomalyHitEffect implements ProjectileHitEffect {
 
-    private static final Color CLONE_COLOR = new Color(0.95f, 0.35f, 1f, 1f);
-    private static final float CLONE_FAN_OFFSET_DEG = 65f;
-
     private final EntityFactory factory;
+    private final AudioService audio;
 
-    public ChaosAnomalyHitEffect(EntityFactory factory) {
+    public ChaosAnomalyHitEffect(EntityFactory factory, AudioService audio) {
         this.factory = factory;
+        this.audio = audio != null ? audio : NoOpAudioService.INSTANCE;
     }
 
     @Override
@@ -49,64 +48,40 @@ public class ChaosAnomalyHitEffect implements ProjectileHitEffect {
             return;
         }
 
-        EnemyComponent targetEnemy = context.target != null ? Mappers.enemy.get(context.target) : null;
-        boolean canQuantumMark = targetEnemy != null && chaos.quantumMarkDuration > 0f
-            && !targetEnemy.isQuantumMarked();
-        int roll = MathUtils.random(canQuantumMark ? 3 : 2);
-        switch (roll) {
-            case 0 -> factory.createAnomalyZone(
-                AnomalyZoneComponent.AnomalyType.GRAVITY_WELL,
-                context.hit.x, context.hit.y,
-                chaos.singularityRadius, chaos.singularityDuration,
-                chaos.singularityPullSpeed, 0f, 0f, chaos.maxZonesPerType);
-            case 1 -> factory.createAnomalyZone(
-                AnomalyZoneComponent.AnomalyType.TIME_BUBBLE,
-                context.hit.x, context.hit.y,
-                chaos.timeBubbleRadius, chaos.timeBubbleDuration,
-                0f, chaos.timeBubbleSlowPercent, chaos.timeBubbleVulnerability, chaos.maxZonesPerType);
-            case 2 -> spawnPhaseClones(context, chaos);
-            case 3 -> targetEnemy.quantumMarkTimer = chaos.quantumMarkDuration;
+        boolean spawnGravity = MathUtils.randomBoolean();
+        AnomalyZoneComponent.AnomalyType type = spawnGravity
+            ? AnomalyZoneComponent.AnomalyType.GRAVITY_WELL
+            : AnomalyZoneComponent.AnomalyType.TIME_BUBBLE;
+        AnomalyZoneComponent.AnomalyType opposite = spawnGravity
+            ? AnomalyZoneComponent.AnomalyType.TIME_BUBBLE
+            : AnomalyZoneComponent.AnomalyType.GRAVITY_WELL;
+        float newRadius = spawnGravity ? chaos.singularityRadius : chaos.timeBubbleRadius;
+
+        Entity overlapping = (chaos.paradoxCooldownTimer <= 0f && chaos.paradoxRadius > 0f)
+            ? factory.effects().findOverlappingAnomaly(opposite, context.hit.x, context.hit.y, newRadius)
+            : null;
+
+        if (overlapping != null) {
+            TransformComponent ot = Mappers.transform.get(overlapping);
+            AnomalyZoneComponent oz = Mappers.anomalyZone.get(overlapping);
+            float mx = (context.hit.x + ot.x) * 0.5f;
+            float my = (context.hit.y + ot.y) * 0.5f;
+            float carriedAbsorb = (oz != null ? oz.absorbedDamage : 0f) * chaos.paradoxAbsorbMultiplier;
+            factory.markPendingRemoval(overlapping);
+            factory.effects().createAnomalyZone(context.hit.attacker,
+                AnomalyZoneComponent.AnomalyType.PARADOX_COLLAPSE, mx, my, chaos, carriedAbsorb);
+            chaos.paradoxCooldownTimer = chaos.paradoxCooldown;
+            audio.playAt(SoundCue.PERK_CHAOS_PARADOX, mx, my);
+        } else {
+            factory.effects().createAnomalyZone(context.hit.attacker, type, context.hit.x, context.hit.y, chaos, 0f);
+            audio.playAt(spawnGravity ? SoundCue.PERK_CHAOS_SINGULARITY : SoundCue.PERK_CHAOS_RIFT,
+                context.hit.x, context.hit.y);
         }
 
         chaos.cooldownTimer = chaos.internalCooldown;
         RunStatsComponent stats = factory.getRunStats();
         if (stats != null) {
             stats.chaosAnomalyProcs++;
-        }
-    }
-
-    private void spawnPhaseClones(ProjectileImpactContext context, ChaosTheoryComponent chaos) {
-        if (chaos.cloneCount <= 0 || chaos.cloneDamagePercent <= 0f) {
-            return;
-        }
-
-        TransformComponent bulletTransform = context.bullet != null ? Mappers.transform.get(context.bullet) : null;
-        float baseAngle = bulletTransform != null ? bulletTransform.rotation : MathUtils.random(360f);
-        EnemyComponent hitEnemy = context.target != null ? Mappers.enemy.get(context.target) : null;
-        int hitEnemyId = hitEnemy != null ? hitEnemy.entityId : 0;
-
-        int count = chaos.cloneCount;
-        for (int i = 0; i < count; i++) {
-            float angle;
-            if (count == 2) {
-                angle = baseAngle + (i == 0 ? -CLONE_FAN_OFFSET_DEG : CLONE_FAN_OFFSET_DEG);
-            } else if (count == 1) {
-                angle = baseAngle;
-            } else {
-                float t = (float) i / (count - 1);
-                angle = baseAngle + (t - 0.5f) * (CLONE_FAN_OFFSET_DEG * 2f);
-            }
-
-            Entity clone = factory.createSecondaryBullet(
-                context.hit.attacker, context.hit.x, context.hit.y, angle,
-                chaos.cloneDamagePercent, 1, chaos.cloneInheritCrit, chaos.cloneInheritPierce,
-                0.85f, CLONE_COLOR, ProjectileOrigin.CHAOS_CLONE);
-            if (clone != null && hitEnemyId != 0) {
-                ProjectileHitHistoryComponent history = Mappers.hitHistory.get(clone);
-                if (history != null) {
-                    history.hitTargetIds.add(hitEnemyId);
-                }
-            }
         }
     }
 }

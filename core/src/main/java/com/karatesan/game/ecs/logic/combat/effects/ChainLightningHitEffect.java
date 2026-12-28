@@ -4,6 +4,9 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.IntArray;
+import com.karatesan.game.audio.AudioService;
+import com.karatesan.game.audio.NoOpAudioService;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
@@ -27,12 +30,14 @@ public class ChainLightningHitEffect implements ProjectileHitEffect {
 
     private final EntityFactory factory;
     private final EnemySpatialGrid enemyGrid;
+    private final AudioService audio;
     private final IntArray candidates = new IntArray(64);
     private final IntArray visitedIds = new IntArray(8);
 
-    public ChainLightningHitEffect(EntityFactory factory, EnemySpatialGrid enemyGrid) {
+    public ChainLightningHitEffect(EntityFactory factory, EnemySpatialGrid enemyGrid, AudioService audio) {
         this.factory = factory;
         this.enemyGrid = enemyGrid;
+        this.audio = audio != null ? audio : NoOpAudioService.INSTANCE;
     }
 
     @Override
@@ -77,6 +82,9 @@ public class ChainLightningHitEffect implements ProjectileHitEffect {
         float curX = context.hit.x;
         float curY = context.hit.y;
         int hops = 0;
+        boolean stunnedAny = false;
+        float stunX = 0f;
+        float stunY = 0f;
 
         for (int h = 0; h < bolt.chainTargets; h++) {
             enemyGrid.queryCircle(curX, curY, bolt.chainRange, candidates);
@@ -115,12 +123,15 @@ public class ChainLightningHitEffect implements ProjectileHitEffect {
             }
 
             visitedIds.add(bestId);
-            factory.createHitEvent(bestTarget, null, context.hit.attacker, HitSourceType.LIGHTNING,
+            factory.effects().createHitEvent(bestTarget, null, context.hit.attacker, HitSourceType.LIGHTNING,
                 chainDmg, bestX, bestY, 1);
-            if (bolt.stunDuration > 0f) {
-                StatusEffectHelper.applyStun(Mappers.enemy.get(bestTarget), bolt.stunDuration, bolt.stunImmunity);
+            if (bolt.stunDuration > 0f
+                && StatusEffectHelper.applyStun(Mappers.enemy.get(bestTarget), bolt.stunDuration, bolt.stunImmunity)) {
+                stunnedAny = true;
+                stunX = bestX;
+                stunY = bestY;
             }
-            factory.createLineVfx(VfxType.LIGHTNING_ARC, curX, curY, bestX, bestY, 2.4f, 0.14f, LIGHTNING_COLOR, 1);
+            factory.effects().createLineVfx(VfxType.LIGHTNING_ARC, curX, curY, bestX, bestY, 2.4f, 0.14f, LIGHTNING_COLOR, 1);
 
             curX = bestX;
             curY = bestY;
@@ -129,6 +140,11 @@ public class ChainLightningHitEffect implements ProjectileHitEffect {
 
         if (hops > 0) {
             bolt.cooldownTimer = bolt.internalCooldown;
+            float hopPitch = Math.min(0.18f, (hops - 1) * 0.04f);
+            audio.playAt(SoundCue.PERK_LIGHTNING, context.hit.x, context.hit.y, 1f, hopPitch);
+            if (stunnedAny) {
+                audio.playAt(SoundCue.PERK_LIGHTNING_STUN, stunX, stunY);
+            }
             RunStatsComponent stats = factory.getRunStats();
             if (stats != null) {
                 stats.chainLightningProcs++;

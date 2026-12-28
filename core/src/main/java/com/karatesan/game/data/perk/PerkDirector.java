@@ -34,7 +34,11 @@ import com.karatesan.game.data.perk.handlers.SoulHarvestPerkHandler;
 import com.karatesan.game.data.perk.handlers.StaticOverloadPerkHandler;
 import com.karatesan.game.data.registry.BlueprintRegistry;
 import com.karatesan.game.data.registry.PerkRegistry;
+import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.event.StatsRecalculationFlag;
 import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
+import com.karatesan.game.ecs.components.stats.HealthComponent;
+import com.karatesan.game.ecs.systems.economy.StatRecalculationSystem;
 
 /**
  * Handles runtime perk interactions: active pools, eligibility, offer generation, and behavioral handler dispatch.
@@ -58,6 +62,9 @@ public class PerkDirector {
     // Debug-only filter: leave empty for normal play, or add perk IDs to test only those perks.
     private final String[] archetype_weapons = {"wall_of_lead", "gatling_core", "railgun_tech", "siege_protocol"};
     private final ObjectSet<String> debugFilter = ObjectSet.with();
+    // Debug-only starting perks: leave empty for normal play.
+    // Entries use "perk_id" (level 1) or "perk_id:level", e.g. {"bloodthirst", "railgun_tech:2"}.
+    private final String[] debugStartingPerks = {};
 
     public PerkDirector(PerkRegistry registry, BlueprintRegistry blueprints, GameConfig config) {
         if (config.waves.size <= 0) {
@@ -164,6 +171,41 @@ public class PerkDirector {
             throw new GdxRuntimeException("Missing PerkHandler for behavioral perk: '" + perkId + "'");
         }
         handler.onAcquire(player, lvl, engine);
+    }
+
+    public void applyDebugStartingPerks(Entity player, Engine engine) {
+        if (debugStartingPerks.length == 0) return;
+
+        PerkInventoryComponent inventory = Mappers.perks.get(player);
+        for (String entry : debugStartingPerks) {
+            String trimmed = entry.trim();
+            if (trimmed.isEmpty()) continue;
+
+            int colon = trimmed.indexOf(':');
+            String perkId = colon >= 0 ? trimmed.substring(0, colon).trim() : trimmed;
+            int requestedLevel = colon >= 0 ? Integer.parseInt(trimmed.substring(colon + 1).trim()) : 1;
+
+            PerkDefinition def = registry.get(perkId);
+            int targetLevel = Math.max(1, Math.min(requestedLevel, def.maxLevel));
+            for (int lvl = 1; lvl <= targetLevel; lvl++) {
+                grantLevel(player, inventory, def, lvl, engine);
+            }
+            if (Gdx.app != null) {
+                Gdx.app.log("PerkDirector", "Applied debug starting perk: " + def.id + " (lvl " + targetLevel + ")");
+            }
+        }
+
+        if (!Mappers.recalcFlag.has(player)) {
+            player.add(engine.createComponent(StatsRecalculationFlag.class));
+        }
+        StatRecalculationSystem recalc = engine.getSystem(StatRecalculationSystem.class);
+        if (recalc != null) {
+            recalc.recalculateIfFlagged(player);
+        }
+        HealthComponent health = Mappers.health.get(player);
+        if (health != null) {
+            health.currentHp = health.maxHp;
+        }
     }
 
     public static boolean areIncompatible(PerkDefinition a, PerkDefinition b) {

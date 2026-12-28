@@ -13,7 +13,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 
 /**
  * Selective emissive bloom + reactive screen-edge post-processing pipeline.
- * Desktop (LWJGL3) and Android (GLES 2.0/3.0) safe, zero per-frame allocations,
+ * Targets desktop (LWJGL3) with zero per-frame allocations,
  * and gracefully degrades to direct backbuffer rendering if FBO/shader init fails.
  */
 public class PostProcessPipeline implements Disposable {

@@ -8,6 +8,9 @@ import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.IntFloatMap;
 import com.badlogic.gdx.utils.ObjectSet;
+import com.karatesan.game.audio.AudioService;
+import com.karatesan.game.audio.NoOpAudioService;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.DamagePayloadComponent;
@@ -15,6 +18,7 @@ import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.hit.ResolvedHitComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileHitHistoryComponent;
+import com.karatesan.game.ecs.components.combat.projectile.ProjectileOrigin;
 import com.karatesan.game.ecs.components.stats.DefenseStatsComponent;
 import com.karatesan.game.ecs.components.stats.HealthComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
@@ -40,6 +44,7 @@ public final class ProjectileImpactSystem extends EntitySystem {
     private final ProjectileImpactContext context = new ProjectileImpactContext();
     private final ProjectileTargetingHelper targetingHelper;
     private final GameConfig config;
+    private final AudioService audio;
 
     private final ObjectSet<Entity> stoppedBullets = new ObjectSet<>();
     private final Array<Entity> cancelledEvents = new Array<>(16);
@@ -47,11 +52,12 @@ public final class ProjectileImpactSystem extends EntitySystem {
 
     private ImmutableArray<Entity> hitEvents;
 
-    public ProjectileImpactSystem(GameConfig config, EnemySpatialGrid grid) {
+    public ProjectileImpactSystem(GameConfig config, EnemySpatialGrid grid, AudioService audio) {
         this.config = config;
+        this.audio = audio != null ? audio : NoOpAudioService.INSTANCE;
         this.targetingHelper = new ProjectileTargetingHelper(grid);
-        continuationRules.add(new RicochetContinuationRule(targetingHelper, config.ricochetMaxBounceRange));
-        continuationRules.add(new PierceContinuationRule());
+        continuationRules.add(new RicochetContinuationRule(targetingHelper, config.ricochetMaxBounceRange, this.audio));
+        continuationRules.add(new PierceContinuationRule(this.audio));
     }
 
     @Override
@@ -116,6 +122,11 @@ public final class ProjectileImpactSystem extends EntitySystem {
             hit.finalDamage = payload.currentDamage;
 
             var bulletComp = Mappers.bullet.get(bullet);
+            if (bulletComp != null && bulletComp.isSeekerMissile) {
+                audio.playAt(bulletComp.armed ? SoundCue.SEEKER_IMPACT : SoundCue.SEEKER_DUD_IMPACT, hit.x, hit.y);
+            } else if (bulletComp != null && bulletComp.origin == ProjectileOrigin.SOUL_HARVEST) {
+                audio.playAt(SoundCue.PERK_SOUL_HARVEST_HIT, hit.x, hit.y);
+            }
             if (bulletComp != null && !bulletComp.armed) {
                 hit.rawDamage *= bulletComp.unarmedDamageMultiplier;
                 hit.finalDamage *= bulletComp.unarmedDamageMultiplier;

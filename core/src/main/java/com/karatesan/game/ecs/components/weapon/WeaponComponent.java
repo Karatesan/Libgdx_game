@@ -16,6 +16,7 @@ public class WeaponComponent implements Component, Poolable {
 
     // Archetype mechanic configs (populated by StatRecalculationSystem)
     public int maxAmmo = 0;
+    public float shellReloadStartDelay = 0f;
     public float shellReloadInterval = 0f;
     public boolean chargeEnabled = false;
     public float chargeDuration = 0f;
@@ -42,6 +43,7 @@ public class WeaponComponent implements Component, Poolable {
         projectileSpeed = 0f;
         range = 0f;
         maxAmmo = 0;
+        shellReloadStartDelay = 0f;
         shellReloadInterval = 0f;
         chargeEnabled = false;
         chargeDuration = 0f;

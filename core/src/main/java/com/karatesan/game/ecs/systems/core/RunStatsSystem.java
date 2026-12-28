@@ -201,7 +201,6 @@ public class RunStatsSystem extends IteratingSystem implements PausableSystem {
                 case SHRAPNEL -> stats.shrapnelDamage += dmg;
                 case OVERCHARGE -> stats.overchargeDamage += dmg;
                 case BONUS_SHOT -> stats.bonusShotDamage += dmg;
-                case CHAOS_CLONE -> stats.chaosAnomalyDamage += dmg;
                 case OMEGA_PRISM -> stats.omegaProtocolDamage += dmg;
                 case PRIMARY -> {
                     if (hit.fromRicochet) {

@@ -2,6 +2,7 @@ package com.karatesan.game.ecs.systems.combat;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.InvincibilityComponent;
@@ -22,11 +23,10 @@ public class CheatDeathSystem extends EntitySystem implements PausableSystem {
     @Override
     public void update(float deltaTime) {
         Entity player = gameContext.getPlayer();
+        if (player == null) return;
 
         CheatDeathComponent cheatDeathComponent = Mappers.cheatDeath.get(player);
-        if (cheatDeathComponent == null) return;
-        cheatDeathComponent.remainingCooldown = Math.max(0, cheatDeathComponent.remainingCooldown - deltaTime);
-        if (cheatDeathComponent.remainingCooldown > 0) return;
+        if (cheatDeathComponent == null || cheatDeathComponent.remainingCooldown > 0f) return;
 
         //check if player got hit to death
         if (!Mappers.fatalDamage.has(player)) return;
@@ -41,7 +41,9 @@ public class CheatDeathSystem extends EntitySystem implements PausableSystem {
         float restored = Math.max(cheatDeathComponent.restoreHpPercent * healthComponent.maxHp, 1);
         healthComponent.currentHp = restored;
         cheatDeathComponent.remainingCooldown = cheatDeathComponent.cooldown;
+        cheatDeathComponent.invincibilityActive = true;
         player.remove(FatalDamageComponent.class);
+        gameContext.getAudio().play(SoundCue.PERK_CHEAT_DEATH);
 
         RunStatsComponent stats = gameContext.getRunStats();
         if (stats != null) {

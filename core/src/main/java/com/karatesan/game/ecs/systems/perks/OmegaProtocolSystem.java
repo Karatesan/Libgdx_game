@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.IntArray;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
@@ -95,6 +96,7 @@ public class OmegaProtocolSystem extends EntitySystem implements PausableSystem 
                 omega.active = false;
                 omega.stateTimer = omega.cooldownDuration;
                 omega.tickTimer = 0f;
+                context.getAudio().play(SoundCue.PERK_OMEGA_MODE_OFF);
             }
         } else {
             omega.stateTimer -= deltaTime;
@@ -102,6 +104,7 @@ public class OmegaProtocolSystem extends EntitySystem implements PausableSystem 
                 omega.active = true;
                 omega.stateTimer = omega.activeDuration;
                 omega.tickTimer = (omega.currentMode == OmegaMode.LANCE) ? LANCE_INITIAL_DELAY : 0f;
+                context.getAudio().play(SoundCue.PERK_OMEGA_MODE_ON);
             }
         }
     }
@@ -138,13 +141,14 @@ public class OmegaProtocolSystem extends EntitySystem implements PausableSystem 
 
         float baseDmg = WeaponComponent.averageDamage(weapon, offense) * omega.lanceDamagePercent;
 
-        factory.createVfx(VfxType.OMEGA_LANCE_BEAM, bestX, bestY, 0f, omega.lanceRadius, 0.36f,
+        factory.effects().createVfx(VfxType.OMEGA_LANCE_BEAM, bestX, bestY, 0f, omega.lanceRadius, 0.36f,
             LANCE_BEAM_COLOR, omega.lanceCanCrit ? 3 : 1);
+        context.getAudio().playAt(SoundCue.PERK_OMEGA_LANCE_STRIKE, bestX, bestY);
 
         for (int i = 0; i < hitCount; i++) {
             int tIdx = clusterScratch.get(i);
             Entity target = enemyGrid.entities[tIdx];
-            HitEventComponent hit = factory.createHitEvent(target, null, player, HitSourceType.OMEGA_LANCE,
+            HitEventComponent hit = factory.effects().createHitEvent(target, null, player, HitSourceType.OMEGA_LANCE,
                 baseDmg, enemyGrid.posX[tIdx], enemyGrid.posY[tIdx], 1);
 
             if (omega.lanceCanCrit) {
@@ -168,7 +172,7 @@ public class OmegaProtocolSystem extends EntitySystem implements PausableSystem 
 
         for (int i = 0; i < count; i++) {
             int idx = candidates.get(i);
-            factory.createHitEvent(enemyGrid.entities[idx], null, player, HitSourceType.OMEGA_REACTOR,
+            factory.effects().createHitEvent(enemyGrid.entities[idx], null, player, HitSourceType.OMEGA_REACTOR,
                 tickDmg, enemyGrid.posX[idx], enemyGrid.posY[idx], 1);
         }
     }
@@ -183,6 +187,7 @@ public class OmegaProtocolSystem extends EntitySystem implements PausableSystem 
         RadialPulseHelper.emitShockwave(factory, enemyGrid, candidates, player, pt.x, pt.y,
             omega.reactorNovaRadius, novaDmg, omega.reactorNovaKnockback, HitSourceType.OMEGA_REACTOR, 1, 0,
             REACTOR_NOVA_COLOR, 0.32f);
+        context.getAudio().playAt(SoundCue.PERK_OMEGA_REACTOR_NOVA, pt.x, pt.y);
 
         if (omega.reactorNovaStunDuration > 0f) {
             if (novaDmg <= 0f && omega.reactorNovaKnockback <= 0f) {

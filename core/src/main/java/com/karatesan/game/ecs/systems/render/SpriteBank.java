@@ -75,6 +75,7 @@ public class SpriteBank implements Disposable {
     public final ShaderProgram silhouetteShadowShader;
     public final ShaderProgram hitFlashShader;
     public final Texture[] splatterTextures;
+    public final Texture scorchTexture;
     public final Texture floorTexture;
     public final Texture floorMacroWashTexture;
     public final Texture groundAccentAtlas;
@@ -96,6 +97,7 @@ public class SpriteBank implements Disposable {
         for (int i = 0; i < splatterTextures.length; i++) {
             splatterTextures[i] = buildSplatterTexture(64, 1337L + i * 7919L);
         }
+        this.scorchTexture = buildScorchTexture(64, 9011L);
         this.floorTexture = loadOrBuildFloorTexture();
         this.floorMacroWashTexture = buildMacroWashTexture(256);
         this.groundAccentAtlas = buildGroundAccentAtlas(512);
@@ -412,6 +414,38 @@ public class SpriteBank implements Disposable {
                     a = inv * inv * (3f - 2f * inv);
                 }
                 pm.drawPixel(x, y, Color.rgba8888(1f, 1f, 1f, a));
+            }
+        }
+        Texture tex = new Texture(pm);
+        tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        pm.dispose();
+        return tex;
+    }
+
+    private Texture buildScorchTexture(int size, long seed) {
+        Random rng = new Random(seed);
+        Pixmap pm = new Pixmap(size, size, Pixmap.Format.RGBA8888);
+        float half = (size - 1) * 0.5f;
+        float invR = 1f / (size * 0.48f);
+        float p1 = rng.nextFloat() * MathUtils.PI2;
+        float p2 = rng.nextFloat() * MathUtils.PI2;
+        float rayPhase = rng.nextFloat() * MathUtils.PI2;
+
+        for (int y = 0; y < size; y++) {
+            float ny = (y - half) * invR;
+            for (int x = 0; x < size; x++) {
+                float nx = (x - half) * invR;
+                float r = (float) Math.sqrt(nx * nx + ny * ny);
+                if (r >= 1.05f) continue;
+                float ang = MathUtils.atan2(ny, nx);
+                float ray = 0.5f + 0.5f * MathUtils.sin(ang * 9f + rayPhase);
+                float edge = 0.78f + 0.14f * MathUtils.sin(ang * 3f + p1) + 0.08f * MathUtils.sin(ang * 5f + p2) + ray * ray * 0.22f;
+                float norm = r / Math.max(0.35f, edge);
+                if (norm >= 1f) continue;
+                float inv = 1f - norm;
+                float alpha = MathUtils.clamp((float) Math.exp(-norm * norm * 2.6f) * 0.85f + inv * inv * 0.35f, 0f, 1f);
+                float shade = MathUtils.lerp(0.68f, 1.0f, norm);
+                pm.drawPixel(x, y, Color.rgba8888(shade, shade, shade, alpha));
             }
         }
         Texture tex = new Texture(pm);
@@ -971,6 +1005,7 @@ public class SpriteBank implements Disposable {
         for (Texture t : splatterTextures) {
             if (t != null) t.dispose();
         }
+        scorchTexture.dispose();
         floorTexture.dispose();
         floorMacroWashTexture.dispose();
         groundAccentAtlas.dispose();

@@ -4,6 +4,8 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
+import com.karatesan.game.audio.AudioService;
+import com.karatesan.game.audio.NoOpAudioService;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.core.SessionComponent;
@@ -13,6 +15,15 @@ public class GameContext {
 
     private Entity playerEntity;
     private Entity sessionEntity;
+    private AudioService audio = NoOpAudioService.INSTANCE;
+
+    public AudioService getAudio() {
+        return audio;
+    }
+
+    public void setAudio(AudioService audio) {
+        this.audio = audio != null ? audio : NoOpAudioService.INSTANCE;
+    }
 
     public Entity getPlayer() {
         return playerEntity;

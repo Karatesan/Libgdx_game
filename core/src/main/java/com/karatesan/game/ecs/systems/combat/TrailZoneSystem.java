@@ -7,6 +7,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.IntArray;
+import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.DamagePayloadComponent;
@@ -72,6 +73,7 @@ public class TrailZoneSystem extends EntitySystem implements PausableSystem {
             return;
         }
 
+        boolean playedTickAudio = false;
         for (int j = 0; j < segments.size(); j++) {
             Entity segEntity = segments.get(j);
             TrailSegmentComponent seg = Mappers.trailSegment.get(segEntity);
@@ -100,15 +102,20 @@ public class TrailZoneSystem extends EntitySystem implements PausableSystem {
                     StatusEffectHelper.applySlow(enemyComp, seg.slowPercent, TRAIL_SLOW_DURATION);
                 }
                 if (enemyComp.trailDamageCooldown <= 0f && seg.dps > 0f) {
-                    factory.createHitEvent(enemy, segEntity, seg.owner, HitSourceType.TRAIL,
+                    factory.effects().createHitEvent(enemy, segEntity, seg.owner, HitSourceType.TRAIL,
                         seg.dps * TRAIL_TICK_INTERVAL, ex, ey, 1);
                     enemyComp.trailDamageCooldown = TRAIL_TICK_INTERVAL;
+                    if (!playedTickAudio && context != null) {
+                        context.getAudio().playAt(SoundCue.PERK_BULLET_TRAIL_TICK, ex, ey);
+                        playedTickAudio = true;
+                    }
                 }
             }
         }
     }
 
     private void emitSegments() {
+        boolean playedIgniteAudio = false;
         for (int i = 0; i < emitters.size(); i++) {
             Entity bullet = emitters.get(i);
             TrailEmitterComponent emitter = Mappers.trailEmitter.get(bullet);
@@ -118,8 +125,12 @@ public class TrailZoneSystem extends EntitySystem implements PausableSystem {
             if (dx * dx + dy * dy >= MIN_SEGMENT_LEN_SQ) {
                 if (segments.size() < MAX_ACTIVE_SEGMENTS) {
                     Entity owner = Mappers.damage.get(bullet).owner;
-                    factory.createTrailSegment(owner, emitter.lastEmitX, emitter.lastEmitY, t.x, t.y,
+                    factory.effects().createTrailSegment(owner, emitter.lastEmitX, emitter.lastEmitY, t.x, t.y,
                         TRAIL_RADIUS, emitter.duration, emitter.dps, emitter.slowPercent);
+                    if (!playedIgniteAudio && context != null) {
+                        context.getAudio().playAt(SoundCue.PERK_BULLET_TRAIL_IGNITE, t.x, t.y);
+                        playedIgniteAudio = true;
+                    }
                 } else if (context != null) {
                     RunStatsComponent stats = context.getRunStats();
                     if (stats != null) {
