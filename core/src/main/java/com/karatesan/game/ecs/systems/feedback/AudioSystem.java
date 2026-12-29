@@ -172,14 +172,23 @@ public class AudioSystem extends EntitySystem {
 
         MusicController music = audio.getMusic();
         SoundConfig.MusicSettings ms = audio.getMusicSettings();
-        if (music == null || ms == null || ms.gameplayTrack == null || ms.gameplayTrack.isEmpty()) {
+        if (music == null || ms == null) {
+            return;
+        }
+        boolean hasPlaylist = ms.gameplayTracks != null && ms.gameplayTracks.size > 0;
+        boolean hasTrack = ms.gameplayTrack != null && !ms.gameplayTrack.isEmpty();
+        if (!hasPlaylist && !hasTrack) {
             return;
         }
 
         if (currentState == State.PLAYING) {
             music.setTrackVolume(ms.gameplayVolume);
             music.setDucking(1f);
-            music.playTrack(ms.gameplayTrack, true, ms.fadeInSeconds);
+            if (hasPlaylist) {
+                music.playPlaylist(ms.gameplayTracks, ms.fadeInSeconds);
+            } else {
+                music.playTrack(ms.gameplayTrack, true, ms.fadeInSeconds);
+            }
         } else if (currentState == State.LEVEL_UP) {
             music.setDucking(ms.levelUpDuck);
         } else if (currentState == State.GAME_OVER) {

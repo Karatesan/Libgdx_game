@@ -73,16 +73,8 @@ final class PerkVfxRenderer {
             if (visual.id == VisualId.ENEMY) {
                 EnemyComponent enemy = Mappers.enemy.get(entity);
                 if (enemy != null) {
-                    if (enemy.isFrozen()) {
-                        shapeDrawer.setColor(0.70f, 0.96f, 1.0f, 0.88f);
-                        shapeDrawer.circle(transform.x, transform.y, transform.size * 0.5f + 2f, 2f);
-                    }
                     if (enemy.isAssassinsMarked) {
                         renderAssassinsMark(transform, visual.stateTime);
-                    }
-                    if (enemy.isVulnerable()) {
-                        shapeDrawer.setColor(0.48f, 0.86f, 0.96f, 0.68f);
-                        shapeDrawer.circle(transform.x, transform.y, transform.size * 0.5f + 3.5f, 1.5f);
                     }
                 }
                 continue;
@@ -297,27 +289,27 @@ final class PerkVfxRenderer {
     }
 
     private void drawRunicFrostRing(float cx, float cy, float r, float rotRad, float alpha,
-                                    float warpFlash, boolean compact, boolean emissivePass) {
+                                    float pulseFlash, boolean compact, boolean emissivePass) {
         if (alpha <= 0.01f || r <= 6f) return;
         float rInner = compact ? r * 0.84f : r * 0.78f;
 
         if (!emissivePass) {
-            c1.set(0.92f, 0.98f, 1.00f, (0.84f + 0.14f * warpFlash) * alpha);
+            c1.set(0.92f, 0.98f, 1.00f, (0.84f + 0.14f * pulseFlash) * alpha);
             shapeDrawer.setColor(c1);
-            shapeDrawer.circle(cx, cy, r, (compact ? 1.9f : 2.1f) + 0.8f * warpFlash);
+            shapeDrawer.circle(cx, cy, r, (compact ? 1.9f : 2.1f) + 0.8f * pulseFlash);
 
-            c2.set(0.74f, 0.94f, 1.00f, (0.64f + 0.24f * warpFlash) * alpha);
+            c2.set(0.74f, 0.94f, 1.00f, (0.64f + 0.24f * pulseFlash) * alpha);
             shapeDrawer.setColor(c2);
             if (!compact) {
                 shapeDrawer.circle(cx, cy, r * 0.955f, 1.25f);
             }
 
-            c1.set(0.92f, 0.98f, 1.00f, (0.72f + 0.20f * warpFlash) * alpha);
+            c1.set(0.92f, 0.98f, 1.00f, (0.72f + 0.20f * pulseFlash) * alpha);
             shapeDrawer.setColor(c1);
-            shapeDrawer.circle(cx, cy, rInner, (compact ? 1.4f : 1.6f) + 0.6f * warpFlash);
+            shapeDrawer.circle(cx, cy, rInner, (compact ? 1.4f : 1.6f) + 0.6f * pulseFlash);
 
             if (!compact) {
-                c2.set(0.74f, 0.94f, 1.00f, (0.36f + 0.22f * warpFlash) * alpha);
+                c2.set(0.74f, 0.94f, 1.00f, (0.36f + 0.22f * pulseFlash) * alpha);
                 shapeDrawer.setColor(c2);
                 shapeDrawer.circle(cx, cy, rInner * 0.94f, 1.0f);
             }
@@ -327,7 +319,7 @@ final class PerkVfxRenderer {
                 float rGlyph = compact ? r * 0.92f : r * 0.865f;
                 float glyphSize = compact ? Math.min(4.8f, r * 0.052f) : 5.1f;
                 float step = MathUtils.PI2 / slots;
-                c1.set(0.92f, 0.98f, 1.00f, (0.78f + 0.20f * warpFlash) * alpha);
+                c1.set(0.92f, 0.98f, 1.00f, (0.78f + 0.20f * pulseFlash) * alpha);
                 c2.set(0.74f, 0.94f, 1.00f, 0.85f * alpha);
                 for (int i = 0; i < slots; i++) {
                     float ang = rotRad + i * step;
@@ -347,20 +339,13 @@ final class PerkVfxRenderer {
                 }
             }
         } else {
-            c1.set(0.44f, 0.84f, 0.96f, (0.55f + 0.36f * warpFlash) * alpha);
+            c1.set(0.44f, 0.84f, 0.96f, (0.55f + 0.36f * pulseFlash) * alpha);
             shapeDrawer.setColor(c1);
-            shapeDrawer.circle(cx, cy, r, (compact ? 4.8f : 5.8f) + 3.0f * warpFlash);
+            shapeDrawer.circle(cx, cy, r, (compact ? 4.8f : 5.8f) + 3.0f * pulseFlash);
 
-            c2.set(0.74f, 0.94f, 1.00f, (0.48f + 0.34f * warpFlash) * alpha);
+            c2.set(0.74f, 0.94f, 1.00f, (0.48f + 0.34f * pulseFlash) * alpha);
             shapeDrawer.setColor(c2);
-            shapeDrawer.circle(cx, cy, rInner, (compact ? 2.4f : 3.0f) + 1.8f * warpFlash);
-
-            if (warpFlash > 0.04f && !compact) {
-                float br = r * (0.28f + 0.72f * (1f - warpFlash));
-                c3.set(0.92f, 0.98f, 1.00f, 0.78f * warpFlash * alpha);
-                shapeDrawer.setColor(c3);
-                shapeDrawer.circle(cx, cy, br, 2.8f * warpFlash + 1f);
-            }
+            shapeDrawer.circle(cx, cy, rInner, (compact ? 2.4f : 3.0f) + 1.8f * pulseFlash);
         }
     }
 
@@ -484,7 +469,7 @@ final class PerkVfxRenderer {
 
         switch (zone.type) {
             case GRAVITY_WELL -> renderSingularityZone(soft, wispy, cx, cy, radius, zone, progress, spawnIn, stateTime, emissivePass);
-            case TIME_BUBBLE -> renderChronoRiftZone(soft, wispy, cx, cy, radius, zone, life, spawnIn, stateTime, emissivePass);
+            case FROST_RING -> renderFrostRingZone(soft, wispy, cx, cy, radius, life, spawnIn, stateTime, emissivePass);
             case PARADOX_COLLAPSE -> renderParadoxCollapseZone(soft, wispy, cx, cy, radius, zone, progress, stateTime, emissivePass);
         }
     }
@@ -532,38 +517,37 @@ final class PerkVfxRenderer {
         drawSingularityCore(soft, cx, cy, baseCoreR, charge, pinch, spawnIn, stateTime, emissivePass);
     }
 
-    private void renderChronoRiftZone(Texture soft, Texture wispy, float cx, float cy, float radius,
-                                      AnomalyZoneComponent zone, LifeTimeComponent life, float spawnIn,
-                                      float stateTime, boolean emissivePass) {
+    private void renderFrostRingZone(Texture soft, Texture wispy, float cx, float cy, float radius,
+                                     LifeTimeComponent life, float spawnIn,
+                                     float stateTime, boolean emissivePass) {
         float fadeOut = (life != null && life.maxTime > 0f)
             ? MathUtils.clamp(life.timer / Math.min(0.35f, life.maxTime), 0f, 1f)
             : 1f;
         float alpha = spawnIn * fadeOut;
-        float warpFlash = MathUtils.clamp(zone.warpFlashTimer / 0.22f, 0f, 1f);
         float rotOuter = stateTime * 0.14f;
 
         if (!emissivePass) {
             c2.set(0.44f, 0.84f, 0.96f, 1f);
             c3.set(0.18f, 0.56f, 0.78f, 1f);
             drawGroundMistRing(wispy, cx, cy, radius * 0.96f, stateTime * 0.12f,
-                c2, c3, 10, 94f, (0.28f + 0.12f * warpFlash) * alpha, stateTime);
+                c2, c3, 10, 94f, 0.28f * alpha, stateTime);
             drawGroundMistRing(wispy, cx, cy, radius * 0.68f, -stateTime * 0.10f,
                 c3, c2, 6, 76f, 0.15f * alpha, stateTime);
 
             if (soft != null) {
                 float d = radius * 1.95f;
-                batch.setColor(0.18f, 0.56f, 0.78f, (0.20f + 0.12f * warpFlash) * alpha);
+                batch.setColor(0.18f, 0.56f, 0.78f, 0.20f * alpha);
                 batch.draw(soft, cx - d * 0.5f, cy - d * 0.5f, d, d);
                 batch.setColor(Color.WHITE);
             }
         } else if (soft != null) {
-            float d = radius * (1.05f + 0.25f * warpFlash);
-            batch.setColor(0.18f, 0.56f, 0.78f, (0.20f + 0.26f * warpFlash) * alpha);
+            float d = radius * 1.05f;
+            batch.setColor(0.18f, 0.56f, 0.78f, 0.20f * alpha);
             batch.draw(soft, cx - d * 0.5f, cy - d * 0.5f, d, d);
             batch.setColor(Color.WHITE);
         }
 
-        drawRunicFrostRing(cx, cy, radius, rotOuter, alpha, warpFlash, false, emissivePass);
+        drawRunicFrostRing(cx, cy, radius, rotOuter, alpha, 0f, false, emissivePass);
 
         if (!emissivePass) {
             c4.set(0.92f, 0.98f, 1.00f, 1f);
@@ -749,27 +733,6 @@ final class PerkVfxRenderer {
             shapeDrawer.line(cx, cy - fl * 0.75f, cx, cy + fl * 0.75f, w, false, c4, c4);
         }
     }
-
-    void renderWarpBulletOverlay(TransformComponent transform, BulletComponent bullet, boolean emissivePass) {
-        if (bullet == null || !bullet.warpCharged) return;
-        float rad = transform.rotation * MathUtils.degreesToRadians;
-        float cos = MathUtils.cos(rad);
-        float sin = MathUtils.sin(rad);
-        float tailLen = Math.max(18f, transform.size * 2.6f);
-        float w = Math.max(2.2f, transform.size * (emissivePass ? 0.42f : 0.30f));
-
-        c1.set(0.68f, 0.94f, 1.00f, emissivePass ? 0.84f : 0.78f);
-        c2.set(0.56f, 0.42f, 0.92f, 0.0f);
-        shapeDrawer.line(transform.x, transform.y,
-            transform.x - cos * tailLen, transform.y - sin * tailLen, w, false, c1, c2);
-
-        if (emissivePass) {
-            c3.set(0.94f, 0.99f, 1.00f, 0.92f);
-            shapeDrawer.setColor(c3);
-            shapeDrawer.filledCircle(transform.x, transform.y, Math.max(2.6f, transform.size * 0.35f));
-        }
-    }
-
 
     /**
      * Renders ground-plane Omega Protocol effects (orbital track & turret contact shadows,

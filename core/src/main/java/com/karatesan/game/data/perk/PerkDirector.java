@@ -14,7 +14,8 @@ import com.karatesan.game.data.perk.handlers.AssassinsMarkPerkHandler;
 import com.karatesan.game.data.perk.handlers.BloodthirstPerkHandler;
 import com.karatesan.game.data.perk.handlers.BulletTrailPerkHandler;
 import com.karatesan.game.data.perk.handlers.ChainReactionPerkHandler;
-import com.karatesan.game.data.perk.handlers.ChaosTheoryPerkHandler;
+import com.karatesan.game.data.perk.handlers.CryoSingularityPerkHandler;
+import com.karatesan.game.data.perk.handlers.GravityWellPerkHandler;
 import com.karatesan.game.data.perk.handlers.CheatDeathHandler;
 import com.karatesan.game.data.perk.handlers.CryoShatterPerkHandler;
 import com.karatesan.game.data.perk.handlers.DeathBlossomPerkHandler;
@@ -64,7 +65,7 @@ public class PerkDirector {
     private final ObjectSet<String> debugFilter = ObjectSet.with();
     // Debug-only starting perks: leave empty for normal play.
     // Entries use "perk_id" (level 1) or "perk_id:level", e.g. {"bloodthirst", "railgun_tech:2"}.
-    private final String[] debugStartingPerks = {"chaos_theory"};
+    private final String[] debugStartingPerks = {"gravity_well", "cryo_shatter", "cryo_singularity"};
 
     public PerkDirector(PerkRegistry registry, BlueprintRegistry blueprints, GameConfig config) {
         if (config.waves.size <= 0) {
@@ -84,7 +85,8 @@ public class PerkDirector {
         handlers.put("rampage", new RampagePerkHandler());
         handlers.put("omega_protocol", new OmegaProtocolPerkHandler());
         handlers.put("overcharge", new OverchargePerkHandler());
-        handlers.put("chaos_theory", new ChaosTheoryPerkHandler());
+        handlers.put("gravity_well", new GravityWellPerkHandler());
+        handlers.put("cryo_singularity", new CryoSingularityPerkHandler());
         handlers.put("death_blossom", new DeathBlossomPerkHandler());
         handlers.put("shrapnel_burst", new ShrapnelBurstPerkHandler());
         handlers.put("soul_harvest", new SoulHarvestPerkHandler());

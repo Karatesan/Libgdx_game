@@ -17,19 +17,22 @@ public class CryoShatterPerkHandler implements PerkHandler {
             player.add(comp);
         }
 
-        if (currentLevel.behavioralConfig == null) return;
-        for (JsonValue effectNode = currentLevel.behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
-            if (!"CRYO_SHATTER_EFFECT".equals(effectNode.getString("type", ""))) continue;
+        if (currentLevel.behavioralConfig != null) {
+            for (JsonValue effectNode = currentLevel.behavioralConfig.child; effectNode != null; effectNode = effectNode.next) {
+                if (!"CRYO_SHATTER_EFFECT".equals(effectNode.getString("type", ""))) continue;
 
-            comp.chillSlowPercent = effectNode.getFloat("chillSlowPercent", 0f);
-            comp.chillDuration = effectNode.getFloat("chillDuration", 0f);
-            comp.freezeChance = effectNode.getFloat("freezeChance", 0f);
-            comp.freezeDuration = effectNode.getFloat("freezeDuration", 0f);
-            comp.freezeImmunity = effectNode.getFloat("freezeImmunity", 3.5f);
-            comp.frozenCritMultBonus = effectNode.getFloat("frozenCritMultBonus", 0f);
-            comp.shatterRadius = effectNode.getFloat("shatterRadius", 0f);
-            comp.shatterDamagePercent = effectNode.getFloat("shatterDamagePercent", 0f);
-            comp.shatterSpreadsChill = effectNode.getBoolean("shatterSpreadsChill", false);
+                comp.triggerChance = effectNode.getFloat("triggerChance", 0f);
+                comp.internalCooldown = effectNode.getFloat("internalCooldown", 0f);
+                comp.maxZones = effectNode.getInt("maxZones", 0);
+                comp.frostRingRadius = effectNode.getFloat("frostRingRadius", 0f);
+                comp.frostRingDuration = effectNode.getFloat("frostRingDuration", 0f);
+                comp.chillSlowPercent = effectNode.getFloat("chillSlowPercent", 0f);
+                comp.chillDuration = effectNode.getFloat("chillDuration", 0f);
+                comp.shatterRadius = effectNode.getFloat("shatterRadius", 0f);
+                comp.shatterDamagePercent = effectNode.getFloat("shatterDamagePercent", 0f);
+                comp.shatterSpreadsChill = effectNode.getBoolean("shatterSpreadsChill", false);
+            }
         }
+        comp.cooldownTimer = Math.min(comp.cooldownTimer, comp.internalCooldown);
     }
 }

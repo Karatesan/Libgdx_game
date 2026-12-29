@@ -99,9 +99,6 @@ public class CombatResolutionSystem extends IteratingSystem {
 
         applyCrit(hit);
         EnemyComponent targetEnemy = Mappers.enemy.get(hit.target);
-        if (targetEnemy != null && targetEnemy.isVulnerable()) {
-            hit.finalDamage *= (1f + targetEnemy.vulnerabilityBonus);
-        }
         hit.damageBeforeArmor = hit.finalDamage;
         applyArmor(hit, defense);
         applyHealthDamage(hit);
@@ -158,9 +155,6 @@ public class CombatResolutionSystem extends IteratingSystem {
 
         if (critChance >= 1.0f || MathUtils.random() < critChance) {
             hit.crit = true;
-            if (targetEnemy != null && targetEnemy.isFrozen()) {
-                critMult += targetEnemy.frozenCritMultBonus;
-            }
             hit.finalDamage *= critMult;
         }
     }

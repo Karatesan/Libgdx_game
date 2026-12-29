@@ -67,7 +67,6 @@ public class RunStatsComponent implements Component {
     public int maxProcDepth;
     public int trailCapHits;
     public int chainLightningProcs;
-    public int cryoFreezeProcs;
     public int chaosAnomalyProcs;
     public int bonusShotProcs;
     public int markKills;
@@ -224,7 +223,6 @@ public class RunStatsComponent implements Component {
         maxProcDepth = 0;
         trailCapHits = 0;
         chainLightningProcs = 0;
-        cryoFreezeProcs = 0;
         chaosAnomalyProcs = 0;
         bonusShotProcs = 0;
         markKills = 0;

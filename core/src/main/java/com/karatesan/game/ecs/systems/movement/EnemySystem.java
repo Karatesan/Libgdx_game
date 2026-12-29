@@ -79,32 +79,15 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
         if (activeSlow > 0f) {
             effectiveSpeed *= Math.max(1f - StatusEffectHelper.MAX_SLOW_PERCENT, 1f - activeSlow);
         }
-        if (enemy.freezeTimer > 0f) {
-            enemy.freezeTimer -= deltaTime;
-            if (enemy.freezeTimer <= 0f) {
-                enemy.freezeTimer = 0f;
-                enemy.frozenCritMultBonus = 0f;
-            }
-        }
-        if (enemy.freezeImmunityTimer > 0f) {
-            enemy.freezeImmunityTimer = Math.max(0f, enemy.freezeImmunityTimer - deltaTime);
-        }
         if (enemy.stunTimer > 0f) {
             enemy.stunTimer = Math.max(0f, enemy.stunTimer - deltaTime);
         }
         if (enemy.stunImmunityTimer > 0f) {
             enemy.stunImmunityTimer = Math.max(0f, enemy.stunImmunityTimer - deltaTime);
         }
-        if (enemy.vulnerabilityTimer > 0f) {
-            enemy.vulnerabilityTimer -= deltaTime;
-            if (enemy.vulnerabilityTimer <= 0f) {
-                enemy.vulnerabilityTimer = 0f;
-                enemy.vulnerabilityBonus = 0f;
-            }
-        }
 
         TransformComponent enemyPos = Mappers.transform.get(entity);
-        boolean ccLocked = enemy.isFrozen() || enemy.isStunned();
+        boolean ccLocked = enemy.isStunned();
         boolean lockFacing = false;
         boolean skipKnockback = false;
 
@@ -125,7 +108,7 @@ public class EnemySystem extends IteratingSystem implements PausableSystem {
                 if (contact != null) contact.damage = enemy.baseContactDamage;
                 enemy.actionCooldown = bp != null ? bp.chargeCooldown * 0.65f : 1.6f;
             }
-            // Boiler proximity fuse pauses automatically while frozen/stunned
+            // Boiler proximity fuse pauses automatically while stunned
         } else if (enemy.isStampede) {
             enemyVel.x = enemy.stampedeDirX * effectiveSpeed;
             enemyVel.y = enemy.stampedeDirY * effectiveSpeed;

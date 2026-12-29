@@ -513,6 +513,7 @@ public class LibGdxAudioService implements AudioService {
             atten = outAtten;
             if (atten <= 0.001f) return false;
         }
+        if (!hasGlobalBudget(def.priority)) return false;
 
         boolean triggeredAny = false;
         for (int i = 0; i < def.layers.size; i++) {
@@ -535,6 +536,9 @@ public class LibGdxAudioService implements AudioService {
 
         if (triggeredAny) {
             cueLastPlayMs[cue.ordinal()] = elapsedMs;
+            if (!bypassesGlobalBudget(def.priority)) {
+                recordGlobalPlay();
+            }
         }
         return triggeredAny;
     }
@@ -552,8 +556,6 @@ public class LibGdxAudioService implements AudioService {
 
     private boolean playClipNow(int cueOrdinal, int layerIndex, String clipId, AudioChannel channel, SoundPriority priority,
                                 float pan, float atten, float baseVolume, float pitch) {
-        if (!hasGlobalBudget(priority)) return false;
-
         AudioChannel ch = channel != null ? channel : AudioChannel.SFX;
         float channelVol = settings.effectiveVolume(ch);
         if (channelVol <= 0.001f) return false;
@@ -576,12 +578,15 @@ public class LibGdxAudioService implements AudioService {
         if (ring != null) {
             ring.store(slotIdx, sound, streamId);
         }
-        recordGlobalPlay();
         return true;
     }
 
+    private static boolean bypassesGlobalBudget(SoundPriority priority) {
+        return priority == SoundPriority.HIGH || priority == SoundPriority.CRITICAL;
+    }
+
     private boolean hasGlobalBudget(SoundPriority priority) {
-        if (priority == SoundPriority.HIGH || priority == SoundPriority.CRITICAL) {
+        if (bypassesGlobalBudget(priority)) {
             return true;
         }
         int limit = mix.globalMaxPlaysPerWindow;

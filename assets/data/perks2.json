@@ -2070,108 +2070,126 @@
     ]
   },
   {
-    "id": "chaos_theory",
-    "name": "Chaos Theory",
-    "description": "Hits fracture spacetime into Gravity Singularities and Chrono Rifts that fuse into Paradoxes.",
-    "rarity": "LEGENDARY",
+    "id": "gravity_well",
+    "name": "Gravity Well",
+    "description": "Hits tear open Gravity Wells that pull foes in, absorb damage, and collapse.",
+    "rarity": "UNCOMMON",
     "maxLevel": 3,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "22% on hit (0.38s CD): Singularity or Rift\nSingularity: pulls, absorbs 25% dmg -> 100% boom\nRift: 55% slow, +30% taken, shots +30% dmg\nOverlap -> Paradox (220% + 0.55s stun)",
+        "levelUpDescription": "22% on hit (0.38s CD): Gravity Well\nPulls foes, absorbs 25% dmg\nCollapses for 100% weapon dmg",
         "effects": [
           {
-            "type": "CHAOS_ANOMALY",
+            "type": "GRAVITY_WELL_EFFECT",
             "triggerChance": 0.22,
             "internalCooldown": 0.38,
-            "maxZonesPerType": 3,
-            "singularityRadius": 115.0,
-            "singularityDuration": 1.2,
-            "singularityPullSpeed": 280.0,
-            "singularityAbsorbRatio": 0.25,
-            "singularityBaseDamagePercent": 1.0,
-            "singularityMaxStoredMultiplier": 3.0,
-            "singularityCollapsePullImpulse": 240.0,
-            "timeBubbleRadius": 100.0,
-            "timeBubbleDuration": 2.2,
-            "timeBubbleSlowPercent": 0.55,
-            "timeBubbleVulnerability": 0.30,
-            "warpDamageBonus": 0.30,
-            "warpSpeedBonus": 0.25,
-            "warpCritChanceBonus": 0.0,
-            "warpBonusPierce": 0,
-            "paradoxBuildUpDuration": 1.20,
-            "paradoxRadius": 165.0,
-            "paradoxDamagePercent": 2.2,
-            "paradoxAbsorbMultiplier": 1.5,
-            "paradoxStunDuration": 0.55,
-            "paradoxCooldown": 1.4
+            "maxZones": 3,
+            "radius": 115.0,
+            "duration": 1.2,
+            "pullSpeed": 280.0,
+            "absorbRatio": 0.25,
+            "baseDamagePercent": 1.0,
+            "maxStoredMultiplier": 3.0,
+            "collapsePullImpulse": 240.0
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "30% on hit (0.28s CD): Singularity or Rift\nSingularity: absorbs 32% dmg -> 135% boom\nRift: 60% slow, +40% taken, shots +45% +15% Crit\nOverlap -> Paradox (300% + 0.75s stun)",
+        "levelUpDescription": "30% on hit (0.28s CD): Gravity Well\nAbsorbs 32% dmg (larger radius)\nCollapses for 135% weapon dmg",
         "effects": [
           {
-            "type": "CHAOS_ANOMALY",
+            "type": "GRAVITY_WELL_EFFECT",
             "triggerChance": 0.30,
             "internalCooldown": 0.28,
-            "maxZonesPerType": 3,
-            "singularityRadius": 135.0,
-            "singularityDuration": 1.35,
-            "singularityPullSpeed": 330.0,
-            "singularityAbsorbRatio": 0.32,
-            "singularityBaseDamagePercent": 1.35,
-            "singularityMaxStoredMultiplier": 4.5,
-            "singularityCollapsePullImpulse": 290.0,
-            "timeBubbleRadius": 120.0,
-            "timeBubbleDuration": 2.6,
-            "timeBubbleSlowPercent": 0.60,
-            "timeBubbleVulnerability": 0.40,
-            "warpDamageBonus": 0.45,
-            "warpSpeedBonus": 0.35,
-            "warpCritChanceBonus": 0.15,
-            "warpBonusPierce": 0,
-            "paradoxBuildUpDuration": 1.20,
-            "paradoxRadius": 195.0,
-            "paradoxDamagePercent": 3.0,
-            "paradoxAbsorbMultiplier": 1.5,
-            "paradoxStunDuration": 0.75,
-            "paradoxCooldown": 1.1
+            "maxZones": 3,
+            "radius": 135.0,
+            "duration": 1.35,
+            "pullSpeed": 330.0,
+            "absorbRatio": 0.32,
+            "baseDamagePercent": 1.35,
+            "maxStoredMultiplier": 4.5,
+            "collapsePullImpulse": 290.0
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "38% on hit (0.20s CD): Singularity or Rift\nSingularity: absorbs 40% dmg -> 175% boom\nRift: 65% slow, +50% taken, shots +60% +20% Crit +1 Pierce\nOverlap -> Paradox (390% + 0.95s stun)",
+        "levelUpDescription": "38% on hit (0.20s CD): Gravity Well\nAbsorbs 40% dmg (larger radius)\nCollapses for 175% weapon dmg",
         "effects": [
           {
-            "type": "CHAOS_ANOMALY",
+            "type": "GRAVITY_WELL_EFFECT",
             "triggerChance": 0.38,
             "internalCooldown": 0.20,
-            "maxZonesPerType": 3,
-            "singularityRadius": 155.0,
-            "singularityDuration": 1.5,
-            "singularityPullSpeed": 380.0,
-            "singularityAbsorbRatio": 0.40,
-            "singularityBaseDamagePercent": 1.75,
-            "singularityMaxStoredMultiplier": 6.5,
-            "singularityCollapsePullImpulse": 340.0,
-            "timeBubbleRadius": 140.0,
-            "timeBubbleDuration": 3.0,
-            "timeBubbleSlowPercent": 0.65,
-            "timeBubbleVulnerability": 0.50,
-            "warpDamageBonus": 0.60,
-            "warpSpeedBonus": 0.45,
-            "warpCritChanceBonus": 0.20,
-            "warpBonusPierce": 1,
-            "paradoxBuildUpDuration": 1.20,
-            "paradoxRadius": 230.0,
-            "paradoxDamagePercent": 3.9,
-            "paradoxAbsorbMultiplier": 1.5,
-            "paradoxStunDuration": 0.95,
-            "paradoxCooldown": 0.85
+            "maxZones": 3,
+            "radius": 155.0,
+            "duration": 1.5,
+            "pullSpeed": 380.0,
+            "absorbRatio": 0.40,
+            "baseDamagePercent": 1.75,
+            "maxStoredMultiplier": 6.5,
+            "collapsePullImpulse": 340.0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cryo_singularity",
+    "name": "Cryo Singularity",
+    "description": "Overlapping Gravity Wells and Frost Rings fuse into a violent collapse.",
+    "rarity": "LEGENDARY",
+    "maxLevel": 3,
+    "requiresAny": [
+      "gravity_well",
+      "cryo_shatter"
+    ],
+    "requiresMinLevels": 2,
+    "requiresMinDistinct": 2,
+    "levels": [
+      {
+        "level": 1,
+        "levelUpDescription": "Well + Frost Ring overlap -> Cryo Singularity\n165r, 220% weapon dmg + 1.5x absorbed\n0.55s stun (1.4s CD)",
+        "effects": [
+          {
+            "type": "PARADOX_FUSION",
+            "buildUpDuration": 1.20,
+            "radius": 165.0,
+            "damagePercent": 2.2,
+            "absorbMultiplier": 1.5,
+            "stunDuration": 0.55,
+            "cooldown": 1.4
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "levelUpDescription": "Well + Frost Ring overlap -> Cryo Singularity\n195r, 300% weapon dmg + 1.5x absorbed\n0.75s stun (1.1s CD)",
+        "effects": [
+          {
+            "type": "PARADOX_FUSION",
+            "buildUpDuration": 1.20,
+            "radius": 195.0,
+            "damagePercent": 3.0,
+            "absorbMultiplier": 1.5,
+            "stunDuration": 0.75,
+            "cooldown": 1.1
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "levelUpDescription": "Well + Frost Ring overlap -> Cryo Singularity\n230r, 390% weapon dmg + 1.5x absorbed\n0.95s stun (0.85s CD)",
+        "effects": [
+          {
+            "type": "PARADOX_FUSION",
+            "buildUpDuration": 1.20,
+            "radius": 230.0,
+            "damagePercent": 3.9,
+            "absorbMultiplier": 1.5,
+            "stunDuration": 0.95,
+            "cooldown": 0.85
           }
         ]
       }
@@ -2950,22 +2968,23 @@
   {
     "id": "cryo_shatter",
     "name": "Cryo Shatter",
-    "description": "Sub-zero rounds slow hordes and shatter chilled foes.",
-    "rarity": "RARE",
+    "description": "Hits spawn Frost Rings that chill foes and shatter them on death.",
+    "rarity": "UNCOMMON",
     "maxLevel": 3,
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "Hits Chill (20% slow for 2s)\nChilled deaths shatter:\n65r for 30% weapon dmg",
+        "levelUpDescription": "22% on hit (0.38s CD): Frost Ring (100r, 2.2s)\nChills foes (55% slow for 2s)\nChilled deaths shatter: 65r for 30% dmg",
         "effects": [
           {
             "type": "CRYO_SHATTER_EFFECT",
-            "chillSlowPercent": 0.2,
+            "triggerChance": 0.22,
+            "internalCooldown": 0.38,
+            "maxZones": 3,
+            "frostRingRadius": 100.0,
+            "frostRingDuration": 2.2,
+            "chillSlowPercent": 0.55,
             "chillDuration": 2.0,
-            "freezeChance": 0.0,
-            "freezeDuration": 0.0,
-            "freezeImmunity": 3.5,
-            "frozenCritMultBonus": 0.0,
             "shatterRadius": 65.0,
             "shatterDamagePercent": 0.3,
             "shatterSpreadsChill": false
@@ -2974,16 +2993,17 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "Chill: 30% slow for 2s\nShatter: 75r for 45% dmg\nShatter spreads Chill",
+        "levelUpDescription": "30% on hit (0.28s CD): Frost Ring (120r, 2.6s)\nChill: 60% slow for 2.2s\nShatter: 75r for 45% dmg (spreads Chill)",
         "effects": [
           {
             "type": "CRYO_SHATTER_EFFECT",
-            "chillSlowPercent": 0.3,
+            "triggerChance": 0.30,
+            "internalCooldown": 0.28,
+            "maxZones": 3,
+            "frostRingRadius": 120.0,
+            "frostRingDuration": 2.6,
+            "chillSlowPercent": 0.60,
             "chillDuration": 2.2,
-            "freezeChance": 0.0,
-            "freezeDuration": 0.0,
-            "freezeImmunity": 3.5,
-            "frozenCritMultBonus": 0.0,
             "shatterRadius": 75.0,
             "shatterDamagePercent": 0.45,
             "shatterSpreadsChill": true
@@ -2992,16 +3012,17 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "Chill: 40% slow; 12% Freeze (1.2s)\nFrozen take +35% Crit Mult\nShatter: 85r for 55% dmg",
+        "levelUpDescription": "38% on hit (0.20s CD): Frost Ring (140r, 3.0s)\nChill: 65% slow for 2.5s\nShatter: 85r for 55% dmg (spreads Chill)",
         "effects": [
           {
             "type": "CRYO_SHATTER_EFFECT",
-            "chillSlowPercent": 0.4,
+            "triggerChance": 0.38,
+            "internalCooldown": 0.20,
+            "maxZones": 3,
+            "frostRingRadius": 140.0,
+            "frostRingDuration": 3.0,
+            "chillSlowPercent": 0.65,
             "chillDuration": 2.5,
-            "freezeChance": 0.12,
-            "freezeDuration": 1.2,
-            "freezeImmunity": 3.5,
-            "frozenCritMultBonus": 0.35,
             "shatterRadius": 85.0,
             "shatterDamagePercent": 0.55,
             "shatterSpreadsChill": true

@@ -70,8 +70,6 @@ final class ProceduralPerkSynths {
                 rng -> sweptAir(rng, 0.23f, 2400f, 1100f, 480f, 0.48f, false));
             case "proc_last_stand_exit" -> variants(2, 0x12340002, 0.84f, ProceduralPerkSynths::lastStandExit);
             case "proc_siege_undeploy" -> variants(3, 0x12340003, 0.85f, ProceduralPerkSynths::siegeUndeploy);
-            case "proc_cryo_chill" -> variants(4, 0x12340004, 0.80f,
-                rng -> sweptAir(rng, 0.085f, 3200f, 5800f, 2800f, 0.52f, true, 0.012f));
             case "proc_bullet_trail_ignite" -> variants(3, 0x12340005, 0.84f,
                 rng -> sweptAir(rng, 0.165f, 220f, 1400f, 420f, 0.58f, false, 0.008f));
             case "proc_bullet_trail_tick" -> variants(3, 0x12340006, 0.78f,

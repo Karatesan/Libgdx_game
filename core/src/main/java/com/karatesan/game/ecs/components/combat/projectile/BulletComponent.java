@@ -22,7 +22,6 @@ public class BulletComponent implements Component, Poolable {
     public boolean armed = true;
     public float armFlashTimer = 0f;
     public boolean isSeekerMissile = false;
-    public boolean warpCharged = false;
 
     @Override
     public void reset() {
@@ -43,6 +42,5 @@ public class BulletComponent implements Component, Poolable {
         armed = true;
         armFlashTimer = 0f;
         isSeekerMissile = false;
-        warpCharged = false;
     }
 }

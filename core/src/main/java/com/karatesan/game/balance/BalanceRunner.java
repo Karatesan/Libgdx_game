@@ -70,7 +70,8 @@ public class BalanceRunner {
         "TANK_BLOODTHIRST=juggernaut,iron_plates,bloodthirst,phase_shift",
         "TANK_SUITE=shrapnel_carapace,juggernaut,iron_plates,pain_engine,second_wind",
         "SOUL_DEATH_PROCS=soul_harvest,death_blossom,rampage",
-        "CHAOS_OMEGA=chaos_theory,omega_protocol",
+        "GRAVITY_CRYO_SINGULARITY=gravity_well,cryo_shatter,cryo_singularity",
+        "CHAOS_OMEGA=gravity_well,omega_protocol",
         "GATLING_PROCS=gatling_core,static_overload,cryo_shatter,lucky_strikes",
         "GATLING_DICE=gatling_core,loaded_dice,extended_barrel", // tests flat min/max dmg interaction
         "GATLING_BULLET_HOSE=gatling_core,bullet_hose",
@@ -83,7 +84,7 @@ public class BalanceRunner {
         "CD_LAST_STAND_SIEGE=siege_protocol,cheat_death,last_stand",
         "THORNS_TANK=juggernaut,thick_skin,iron_plates,pain_engine",
         "CRYO_CRIT=cryo_shatter,surgical_precision,assassins_mark,loaded_dice",
-        "LUCK_CRIT=jackpot,loaded_dice,lucky_strikes,chaos_theory"
+        "LUCK_CRIT=jackpot,loaded_dice,lucky_strikes,gravity_well"
     );
 
     public enum RunMode {
@@ -451,19 +452,23 @@ public class BalanceRunner {
             if (!perkFilter.isEmpty() && !perkFilter.contains(def.id)) {
                 continue;
             }
-            String prereqId = def.requiresAny.size > 0 ? def.requiresAny.first() : null;
-            String compareBase = prereqId != null ? prereqId + ":L1" : "BASELINE";
+            int reqCount = Math.min(def.requiresMinDistinct, def.requiresAny.size);
+            String compareBase = reqCount > 0 ? def.requiresAny.first() + ":L1" : "BASELINE";
             for (int lvl = 1; lvl <= def.maxLevel; lvl++) {
                 if (!levelFilter.isEmpty() && !levelFilter.contains(lvl)) {
                     continue;
                 }
-                List<PerkGrant> grants = new ArrayList<>(2);
-                if (prereqId != null) {
+                List<PerkGrant> grants = new ArrayList<>(reqCount + 1);
+                StringBuilder prereqLabel = new StringBuilder();
+                for (int p = 0; p < reqCount; p++) {
+                    String prereqId = def.requiresAny.get(p);
                     grants.add(new PerkGrant(prereqId, 1));
+                    if (p > 0) prereqLabel.append(',');
+                    prereqLabel.append(prereqId).append(":1");
                 }
                 grants.add(new PerkGrant(def.id, lvl));
-                String name = prereqId != null
-                    ? def.id + ":L" + lvl + "(+" + prereqId + ":1)"
+                String name = reqCount > 0
+                    ? def.id + ":L" + lvl + "(+" + prereqLabel + ")"
                     : def.id + ":L" + lvl;
                 scenarios.add(new ScenarioSpec(name, noPerks, grants, compareBase));
             }
@@ -883,7 +888,6 @@ public class BalanceRunner {
             new CsvCol("pain_engine_avg_charge", m -> fmt2(m.stats.painEngineAvgStacks())),
             new CsvCol("siege_uptime", m -> fmt4(m.stats.siegeUptime())),
             new CsvCol("chain_lightning_procs", m -> Integer.toString(m.stats.chainLightningProcs)),
-            new CsvCol("cryo_freeze_procs", m -> Integer.toString(m.stats.cryoFreezeProcs)),
             new CsvCol("chaos_anomaly_procs", m -> Integer.toString(m.stats.chaosAnomalyProcs)),
             new CsvCol("bonus_shot_procs", m -> Integer.toString(m.stats.bonusShotProcs)),
             new CsvCol("mark_kills", m -> Integer.toString(m.stats.markKills)),

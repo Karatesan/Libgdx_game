@@ -36,18 +36,6 @@ public final class StatusEffectHelper {
         enemy.chillTimer = Math.max(enemy.chillTimer, duration);
     }
 
-    public static boolean applyFreeze(EnemyComponent enemy, float duration, float immunityDuration,
-                                      float critMultBonus) {
-        if (enemy == null || duration <= 0f || enemy.freezeTimer > 0f || enemy.freezeImmunityTimer > 0f) {
-            return false;
-        }
-        enemy.freezeTimer = duration;
-        enemy.freezeImmunityTimer = duration + Math.max(0f, immunityDuration);
-        enemy.frozenCritMultBonus = Math.max(enemy.frozenCritMultBonus, Math.max(0f, critMultBonus));
-        enemy.chillTimer = Math.max(enemy.chillTimer, duration);
-        return true;
-    }
-
     public static boolean applyStun(EnemyComponent enemy, float duration, float immunityDuration) {
         if (enemy == null || duration <= 0f || enemy.stunTimer > 0f || enemy.stunImmunityTimer > 0f) {
             return false;
@@ -86,14 +74,6 @@ public final class StatusEffectHelper {
     public static void applyKnockbackFrom(EnemyComponent enemy, float sourceX, float sourceY,
                                           float targetX, float targetY, float impulseSpeed) {
         applyKnockback(enemy, targetX - sourceX, targetY - sourceY, impulseSpeed);
-    }
-
-    public static void applyVulnerability(EnemyComponent enemy, float bonusDamagePercent, float duration) {
-        if (enemy == null || bonusDamagePercent <= 0f || duration <= 0f) return;
-        if (enemy.vulnerabilityTimer <= 0f || bonusDamagePercent > enemy.vulnerabilityBonus) {
-            enemy.vulnerabilityBonus = bonusDamagePercent;
-        }
-        enemy.vulnerabilityTimer = Math.max(enemy.vulnerabilityTimer, duration);
     }
 
     public static void applyPullImpulse(EnemyComponent enemy, float centerX, float centerY,

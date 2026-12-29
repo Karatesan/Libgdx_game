@@ -142,14 +142,10 @@ final class UprightEntityRenderer {
         }
 
         if (enemy != null) {
-            if (enemy.isFrozen()) {
-                statusTint.lerp(0.55f, 0.90f, 1.0f, 1f, 0.65f);
-            } else if (enemy.isStunned()) {
+            if (enemy.isStunned()) {
                 statusTint.lerp(1.0f, 0.92f, 0.45f, 1f, 0.55f);
             } else if (enemy.isChilled()) {
                 statusTint.lerp(0.60f, 0.86f, 1.0f, 1f, 0.42f);
-            } else if (enemy.isVulnerable()) {
-                statusTint.lerp(0.88f, 0.48f, 0.98f, 1f, 0.38f);
             }
         }
 

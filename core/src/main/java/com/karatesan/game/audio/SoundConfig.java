@@ -55,6 +55,7 @@ public class SoundConfig {
 
     public static class MusicSettings {
         public String gameplayTrack = "";
+        public Array<String> gameplayTracks = new Array<>();
         public float gameplayVolume = 0.25f;
         public float fadeInSeconds = 1.2f;
         public float levelUpDuck = 0.35f;

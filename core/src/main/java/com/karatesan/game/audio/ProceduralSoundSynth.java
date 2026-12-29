@@ -30,8 +30,6 @@ public final class ProceduralSoundSynth {
         float[][] buffers = switch (clipId) {
             case "proc_chaos_singularity" -> single(synthSingularityOpen());
             case "proc_chaos_collapse" -> single(synthSingularityCollapse());
-            case "proc_chaos_rift" -> single(synthChronoRiftOpen());
-            case "proc_chaos_warp" -> single(synthWarpChargePing());
             case "proc_chaos_paradox" -> single(synthParadoxDetonation());
             case "proc_seeker_launch" -> variants(4, 0x2468ACE1, 0.85f, ProceduralSoundSynth::synthSeekerLaunch);
             case "proc_seeker_midflight" -> variants(4, 0x3579BDF1, 0.78f, ProceduralSoundSynth::synthSeekerMidflight);
@@ -103,46 +101,6 @@ public final class ProceduralSoundSynth {
                 lp += (0.28f * (1f - u) + 0.02f) * (white - lp);
                 out[i] = softClip((body * 1.15f + crunch + lp * 0.50f) * env * 1.15f);
             }
-        }
-        return out;
-    }
-
-    /** Crystalline descending harmonic chord for Chrono Rift (360 ms). */
-    private static float[] synthChronoRiftOpen() {
-        int n = samples(0.36f);
-        float[] out = new float[n];
-        float p1 = 0f, p2 = 0f, p3 = 0f, mod = 0f;
-
-        for (int i = 0; i < n; i++) {
-            float t = (float) i / n;
-            float env = smoothAR(t, 0.06f, 0.65f) * expf(-2.1f * t);
-            float bend = 1.0f - 0.14f * t;
-
-            p1 += omega(440f * bend);
-            p2 += omega(660f * bend);
-            p3 += omega(990f * bend);
-            mod += omega(880f * bend);
-
-            float fm = 0.45f * (1f - t) * sinf(mod);
-            float tone = 0.48f * sinf(p1 + fm) + 0.32f * sinf(p2) + 0.20f * sinf(p3 + fm * 0.5f);
-            out[i] = softClip(tone * env * 0.85f);
-        }
-        return out;
-    }
-
-    /** Snappy prism upward chirp when a player bullet gets Warp-Charged (130 ms). */
-    private static float[] synthWarpChargePing() {
-        int n = samples(0.13f);
-        float[] out = new float[n];
-        float p1 = 0f, p2 = 0f;
-
-        for (int i = 0; i < n; i++) {
-            float t = (float) i / n;
-            float env = smoothAR(t, 0.05f, 0.70f) * expf(-5.0f * t);
-            float f = 680f * powf(2.05f, t);
-            p1 += omega(f);
-            p2 += omega(f * 1.5f);
-            out[i] = softClip((0.65f * sinf(p1) + 0.30f * sinf(p2)) * env * 0.75f);
         }
         return out;
     }

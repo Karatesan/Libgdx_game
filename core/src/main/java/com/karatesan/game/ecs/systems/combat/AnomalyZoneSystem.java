@@ -12,16 +12,10 @@ import com.karatesan.game.audio.NoOpAudioService;
 import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
-import com.karatesan.game.ecs.components.combat.DamagePayloadComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.projectile.AnomalyZoneComponent;
-import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
-import com.karatesan.game.ecs.components.combat.projectile.PierceStampComponent;
-import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
 import com.karatesan.game.ecs.components.core.LifeTimeComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
-import com.karatesan.game.ecs.components.physics.VelocityComponent;
-import com.karatesan.game.ecs.components.render.VisualComponent;
 import com.karatesan.game.ecs.components.stats.OffensiveStatsComponent;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
@@ -35,18 +29,16 @@ import com.karatesan.game.ecs.systems.render.WorldEffectsLayer;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 /**
- * Drives Chaos Theory's 2-pillar spacetime zones:
- * - Singularity: pulls enemies inward and collapses into an AoE implosion releasing absorbed damage.
- * - Chrono Rift: slows + applies vulnerability to enemies and Warp-Charges player bullets flying through it.
- * - Paradox Collapse: fusion build-up -> stun detonation.
+ * Drives anomaly zones:
+ * - Gravity Well: pulls enemies inward and collapses into an AoE implosion releasing absorbed damage.
+ * - Frost Ring: chills/slows enemies inside the ring (lingers after leaving, enabling Cryo Shatter).
+ * - Paradox Collapse (Cryo Singularity): fusion build-up -> stun detonation.
  */
 public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
 
-    private static final float TIME_BUBBLE_EFFECT_DURATION = 0.25f;
     private static final float PARADOX_STUN_IMMUNITY_SEC = 1.8f;
     private static final Color SINGULARITY_COLLAPSE_COLOR = new Color(0.72f, 0.36f, 0.94f, 1f);
     private static final Color PARADOX_BLAST_COLOR = new Color(0.96f, 0.84f, 1.00f, 1f);
-    private static final Color WARP_BULLET_TINT = new Color(0.68f, 0.94f, 1.00f, 1f);
 
     private final EntityFactory factory;
     private final EnemySpatialGrid enemyGrid;
@@ -55,7 +47,6 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
     private final WorldEffectsLayer effectsLayer;
     private final IntArray candidates = new IntArray(64);
     private ImmutableArray<Entity> zones;
-    private ImmutableArray<Entity> bullets;
 
     public AnomalyZoneSystem(EntityFactory factory, GameContext context, EnemySpatialGrid enemyGrid,
                              CameraSystem cameraSystem) {
@@ -76,8 +67,6 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
         super.addedToEngine(engine);
         zones = engine.getEntitiesFor(Family.all(AnomalyZoneComponent.class, TransformComponent.class)
             .exclude(PendingRemovalComponent.class).get());
-        bullets = engine.getEntitiesFor(Family.all(BulletComponent.class, TransformComponent.class,
-                DamagePayloadComponent.class).exclude(PendingRemovalComponent.class).get());
     }
 
     @Override
@@ -92,10 +81,6 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
             TransformComponent zt = Mappers.transform.get(zoneEntity);
             if (zone == null || zt == null || zone.radius <= 0f) continue;
 
-            if (zone.warpFlashTimer > 0f) {
-                zone.warpFlashTimer = Math.max(0f, zone.warpFlashTimer - deltaTime);
-            }
-
             LifeTimeComponent life = Mappers.lifeTime.get(zoneEntity);
             boolean expiringThisTick = (life != null && life.timer <= deltaTime);
 
@@ -106,10 +91,7 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
                         detonateSingularity(zone, zt);
                     }
                 }
-                case TIME_BUBBLE -> {
-                    applyChronoRiftDebuffs(zt.x, zt.y, zone);
-                    applyWarpChargeToBullets(zt.x, zt.y, zone);
-                }
+                case FROST_RING -> applyFrostRingChill(zt.x, zt.y, zone);
                 case PARADOX_COLLAPSE -> {
                     applyGravityPull(zt.x, zt.y, zone.radius, zone.pullSpeed, deltaTime);
                     if (expiringThisTick) {
@@ -132,84 +114,29 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
         }
     }
 
-    private void applyChronoRiftDebuffs(float cx, float cy, AnomalyZoneComponent zone) {
-        if (enemyGrid == null || enemyGrid.size == 0) return;
+    private void applyFrostRingChill(float cx, float cy, AnomalyZoneComponent zone) {
+        if (enemyGrid == null || enemyGrid.size == 0 || zone.chillDuration <= 0f) return;
         int hitCount = RadialPulseHelper.collectInCircle(enemyGrid, cx, cy, zone.radius, 0, candidates);
         for (int k = 0; k < hitCount; k++) {
             int idx = candidates.get(k);
             EnemyComponent enemy = Mappers.enemy.get(enemyGrid.entities[idx]);
             if (enemy == null) continue;
-            StatusEffectHelper.applySlow(enemy, zone.slowPercent, TIME_BUBBLE_EFFECT_DURATION);
-            StatusEffectHelper.applyVulnerability(enemy, zone.vulnerabilityBonus, TIME_BUBBLE_EFFECT_DURATION);
-        }
-    }
-
-    private void applyWarpChargeToBullets(float cx, float cy, AnomalyZoneComponent zone) {
-        if (bullets == null || bullets.size() == 0 || zone.warpDamageBonus <= 0f) return;
-        float rSq = zone.radius * zone.radius;
-        for (int i = 0; i < bullets.size(); i++) {
-            Entity bulletEntity = bullets.get(i);
-            BulletComponent bullet = Mappers.bullet.get(bulletEntity);
-            if (bullet == null || bullet.warpCharged) continue;
-
-            DamagePayloadComponent payload = Mappers.damage.get(bulletEntity);
-            if (payload == null || payload.owner == null || !Mappers.player.has(payload.owner)) continue;
-
-            TransformComponent bt = Mappers.transform.get(bulletEntity);
-            if (bt == null) continue;
-            if (!segmentIntersectsCircle(bt.prevX, bt.prevY, bt.x, bt.y, cx, cy, rSq)) continue;
-
-            bullet.warpCharged = true;
-            float dmgMult = 1f + zone.warpDamageBonus;
-            payload.baseDamage *= dmgMult;
-            payload.currentDamage *= dmgMult;
-            if (zone.warpCritChanceBonus > 0f) {
-                payload.critChance = Math.min(1f, payload.critChance + zone.warpCritChanceBonus);
-            }
-
-            VelocityComponent vel = Mappers.velocity.get(bulletEntity);
-            if (vel != null && zone.warpSpeedBonus > 0f) {
-                float speedMult = 1f + zone.warpSpeedBonus;
-                vel.x *= speedMult;
-                vel.y *= speedMult;
-                vel.speed *= speedMult;
-            }
-
-            if (zone.warpBonusPierce > 0) {
-                PierceStampComponent pierce = Mappers.pierce.get(bulletEntity);
-                if (pierce == null) {
-                    pierce = getEngine().createComponent(PierceStampComponent.class);
-                    ProjectileTemplateComponent tmpl = Mappers.template.get(payload.owner);
-                    pierce.remaining = zone.warpBonusPierce;
-                    pierce.damageRetention = tmpl != null ? tmpl.pierceDamageRetention : 1f;
-                    bulletEntity.add(pierce);
-                } else if (pierce.remaining < PierceStampComponent.INFINITE_PIERCE) {
-                    pierce.remaining += zone.warpBonusPierce;
-                }
-            }
-
-            VisualComponent vis = Mappers.visual.get(bulletEntity);
-            if (vis != null) {
-                vis.tint = WARP_BULLET_TINT;
-            }
-
-            zone.warpFlashTimer = 0.22f;
-            if (effectsLayer != null) {
-                effectsLayer.spawnWarpChargePuff(bt.x, bt.y);
-            }
-            audio.playAt(SoundCue.PERK_CHAOS_WARP, bt.x, bt.y);
+            StatusEffectHelper.applyChill(enemy, zone.slowPercent, zone.chillDuration);
         }
     }
 
     private void detonateSingularity(AnomalyZoneComponent zone, TransformComponent zt) {
         if (factory == null || zone.owner == null) return;
         float dmg = computeCollapseDamage(zone);
-        if (dmg <= 0f) return;
 
         candidates.clear();
-        RadialPulseHelper.emitShockwave(factory, enemyGrid, candidates, zone.owner,
-            zt.x, zt.y, zone.radius, dmg, 0f,
-            HitSourceType.CHAOS_IMPLOSION, 1, 0, SINGULARITY_COLLAPSE_COLOR, 0.30f);
+        if (dmg > 0f) {
+            RadialPulseHelper.emitShockwave(factory, enemyGrid, candidates, zone.owner,
+                zt.x, zt.y, zone.radius, dmg, 0f,
+                HitSourceType.CHAOS_IMPLOSION, 1, 0, SINGULARITY_COLLAPSE_COLOR, 0.30f);
+        } else if (enemyGrid != null) {
+            RadialPulseHelper.collectInCircle(enemyGrid, zt.x, zt.y, zone.radius, 0, candidates);
+        }
 
         if (zone.collapsePullImpulse > 0f && enemyGrid != null) {
             for (int k = 0; k < candidates.size; k++) {
@@ -231,12 +158,15 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
     private void detonateParadox(AnomalyZoneComponent zone, TransformComponent zt) {
         if (factory == null || zone.owner == null) return;
         float dmg = computeCollapseDamage(zone);
-        if (dmg <= 0f) return;
 
         candidates.clear();
-        RadialPulseHelper.emitShockwave(factory, enemyGrid, candidates, zone.owner,
-            zt.x, zt.y, zone.radius, dmg, 0f,
-            HitSourceType.CHAOS_IMPLOSION, 1, 0, PARADOX_BLAST_COLOR, 0.36f);
+        if (dmg > 0f) {
+            RadialPulseHelper.emitShockwave(factory, enemyGrid, candidates, zone.owner,
+                zt.x, zt.y, zone.radius, dmg, 0f,
+                HitSourceType.CHAOS_IMPLOSION, 1, 0, PARADOX_BLAST_COLOR, 0.36f);
+        } else if (enemyGrid != null) {
+            RadialPulseHelper.collectInCircle(enemyGrid, zt.x, zt.y, zone.radius, 0, candidates);
+        }
 
         if (enemyGrid != null) {
             for (int k = 0; k < candidates.size; k++) {
@@ -256,6 +186,7 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
         if (effectsLayer != null) {
             effectsLayer.spawnParadoxBurst(zt.x, zt.y, zone.radius);
         }
+        // PERK_CHAOS_PARADOX plays at fusion spawn so its 1.20s build-up peaks on detonation.
         if (cameraSystem != null) {
             cameraSystem.triggerShake(0.16f, 5.2f);
         }
@@ -268,26 +199,5 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
             ? WeaponComponent.averageDamage(wpn, off) * zone.collapseDamagePercent
             : 0f;
         return baseDmg + zone.absorbedDamage;
-    }
-
-    private static boolean segmentIntersectsCircle(float x0, float y0, float x1, float y1,
-                                                   float cx, float cy, float rSq) {
-        float dx = x1 - x0;
-        float dy = y1 - y0;
-        float lenSq = dx * dx + dy * dy;
-        float px, py;
-        if (lenSq <= 1e-6f) {
-            px = x1;
-            py = y1;
-        } else {
-            float t = ((cx - x0) * dx + (cy - y0) * dy) / lenSq;
-            if (t < 0f) t = 0f;
-            else if (t > 1f) t = 1f;
-            px = x0 + dx * t;
-            py = y0 + dy * t;
-        }
-        float ex = cx - px;
-        float ey = cy - py;
-        return ex * ex + ey * ey <= rSq;
     }
 }

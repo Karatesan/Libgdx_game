@@ -499,18 +499,34 @@
     ]
   },
   {
-    "id": "chaos_theory",
-    "name": "Chaos Theory",
-    "description": "Hits fracture reality, triggering wild battlefield anomalies.",
+    "id": "gravity_well",
+    "name": "Gravity Well",
+    "description": "Hits tear open Gravity Wells that pull foes in, absorb damage, and collapse.",
     "levels": [
       {
-        "levelUpDescription": "20% on hit (0.35s CD): Anomaly\nSingularity 110r | Bubble 55% slow\n2 Clones 60% dmg | Mark 100% boom"
+        "levelUpDescription": "22% on hit (0.38s CD): Gravity Well\nPulls foes, absorbs 25% dmg\nCollapses for 100% weapon dmg"
       },
       {
-        "levelUpDescription": "30% on hit (0.25s CD): Anomaly\nSingularity 130r | Bubble +35% taken\n2 Clones 75% (crit) | Mark 135%"
+        "levelUpDescription": "30% on hit (0.28s CD): Gravity Well\nAbsorbs 32% dmg (larger radius)\nCollapses for 135% weapon dmg"
       },
       {
-        "levelUpDescription": "40% on hit (0.18s CD): Anomaly\nSingularity 150r | Bubble +45% taken\n2 Clones 90% (pierce) | Mark 175%"
+        "levelUpDescription": "38% on hit (0.20s CD): Gravity Well\nAbsorbs 40% dmg (larger radius)\nCollapses for 175% weapon dmg"
+      }
+    ]
+  },
+  {
+    "id": "cryo_singularity",
+    "name": "Cryo Singularity",
+    "description": "Overlapping Gravity Wells and Frost Rings fuse into a violent collapse.",
+    "levels": [
+      {
+        "levelUpDescription": "Well + Frost Ring overlap -> Cryo Singularity\n165r, 220% weapon dmg + 1.5x absorbed\n0.55s stun (1.4s CD)"
+      },
+      {
+        "levelUpDescription": "Well + Frost Ring overlap -> Cryo Singularity\n195r, 300% weapon dmg + 1.5x absorbed\n0.75s stun (1.1s CD)"
+      },
+      {
+        "levelUpDescription": "Well + Frost Ring overlap -> Cryo Singularity\n230r, 390% weapon dmg + 1.5x absorbed\n0.95s stun (0.85s CD)"
       }
     ]
   },
@@ -645,16 +661,16 @@
   {
     "id": "cryo_shatter",
     "name": "Cryo Shatter",
-    "description": "Sub-zero rounds slow hordes and shatter chilled foes.",
+    "description": "Hits spawn Frost Rings that chill foes and shatter them on death.",
     "levels": [
       {
-        "levelUpDescription": "Hits Chill (20% slow for 2s)\nChilled deaths shatter:\n65r for 30% weapon dmg"
+        "levelUpDescription": "22% on hit (0.38s CD): Frost Ring (100r, 2.2s)\nChills foes (55% slow for 2s)\nChilled deaths shatter: 65r for 30% dmg"
       },
       {
-        "levelUpDescription": "Chill: 30% slow for 2s\nShatter: 75r for 45% dmg\nShatter spreads Chill"
+        "levelUpDescription": "30% on hit (0.28s CD): Frost Ring (120r, 2.6s)\nChill: 60% slow for 2.2s\nShatter: 75r for 45% dmg (spreads Chill)"
       },
       {
-        "levelUpDescription": "Chill: 40% slow; 12% Freeze (1.2s)\nFrozen take +35% Crit Mult\nShatter: 85r for 55% dmg"
+        "levelUpDescription": "38% on hit (0.20s CD): Frost Ring (140r, 3.0s)\nChill: 65% slow for 2.5s\nShatter: 85r for 55% dmg (spreads Chill)"
       }
     ]
   },

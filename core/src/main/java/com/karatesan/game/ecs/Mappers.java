@@ -80,8 +80,10 @@ public final class Mappers {
         OmegaProtocolComponent.class);
     public static final ComponentMapper<OverchargeComponent> overcharge = ComponentMapper.getFor(
         OverchargeComponent.class);
-    public static final ComponentMapper<ChaosTheoryComponent> chaosTheory = ComponentMapper.getFor(
-        ChaosTheoryComponent.class);
+    public static final ComponentMapper<GravityWellComponent> gravityWell = ComponentMapper.getFor(
+        GravityWellComponent.class);
+    public static final ComponentMapper<CryoSingularityComponent> cryoSingularity = ComponentMapper.getFor(
+        CryoSingularityComponent.class);
     public static final ComponentMapper<DeathBlossomComponent> deathBlossom = ComponentMapper.getFor(
         DeathBlossomComponent.class);
     public static final ComponentMapper<ShrapnelBurstComponent> shrapnelBurst = ComponentMapper.getFor(

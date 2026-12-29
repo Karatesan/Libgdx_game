@@ -564,13 +564,6 @@ public class WorldEffectsLayer {
         }
     }
 
-    public void spawnWarpChargePuff(float x, float y) {
-        emitSmokePuff(x, y, 22f,
-            MathUtils.random(-16f, 16f), MathUtils.random(-16f, 16f), MathUtils.random(14f, 26f),
-            22f, 52f, 0.42f, 0.90f, 0.98f, 1.00f, 0.34f,
-            SMOKE_WISPY, MathUtils.random(-40f, 40f));
-    }
-
     public void spawnSingularityCollapseBurst(float x, float y, float radius) {
         final int count = 16;
         for (int i = 0; i < count; i++) {

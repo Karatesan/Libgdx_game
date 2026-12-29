@@ -15,8 +15,8 @@ import com.karatesan.game.ecs.factory.EntityFactory;
 import com.karatesan.game.ecs.logic.combat.StatusEffectHelper;
 import com.karatesan.game.ecs.logic.combat.effects.CannonImpactHitEffect;
 import com.karatesan.game.ecs.logic.combat.effects.ChainLightningHitEffect;
-import com.karatesan.game.ecs.logic.combat.effects.ChaosAnomalyHitEffect;
-import com.karatesan.game.ecs.logic.combat.effects.CryoHitEffect;
+import com.karatesan.game.ecs.logic.combat.effects.CryoRingHitEffect;
+import com.karatesan.game.ecs.logic.combat.effects.GravityWellHitEffect;
 import com.karatesan.game.ecs.logic.combat.effects.ExplosionHitEffect;
 import com.karatesan.game.ecs.logic.combat.effects.LuckyStrikesHitEffect;
 import com.karatesan.game.ecs.logic.combat.effects.ProjectileHitEffect;
@@ -37,10 +37,10 @@ public final class ProjectileAfterHitSystem extends IteratingSystem implements P
         var audio = context != null ? context.getAudio() : null;
         hitEffects.add(new ExplosionHitEffect(factory, audio));
         hitEffects.add(new LuckyStrikesHitEffect(factory, audio));
-        hitEffects.add(new CryoHitEffect(context));
+        hitEffects.add(new CryoRingHitEffect(factory, audio));
         hitEffects.add(new ChainLightningHitEffect(factory, enemyGrid, audio));
         hitEffects.add(new CannonImpactHitEffect(factory, enemyGrid, audio));
-        hitEffects.add(new ChaosAnomalyHitEffect(factory, audio));
+        hitEffects.add(new GravityWellHitEffect(factory, audio));
     }
 
     @Override

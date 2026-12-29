@@ -5,16 +5,16 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.utils.Pool;
 
 /**
- * Ground anomaly zone spawned by Chaos Theory:
- * Singularity (pull + damage absorption -> collapse implosion),
- * Chrono Rift (slow + vulnerability + bullet Warp Charge),
- * or Paradox Collapse (fusion build-up -> stun detonation).
+ * Ground anomaly zone:
+ * Gravity Well (pull + damage absorption -> collapse implosion),
+ * Frost Ring (lingering Chill aura that enables Cryo Shatter on death),
+ * or Paradox Collapse (Cryo Singularity fusion build-up -> stun detonation).
  */
 public class AnomalyZoneComponent implements Component, Pool.Poolable {
 
     public enum AnomalyType {
         GRAVITY_WELL,
-        TIME_BUBBLE,
+        FROST_RING,
         PARADOX_COLLAPSE
     }
 
@@ -22,7 +22,7 @@ public class AnomalyZoneComponent implements Component, Pool.Poolable {
     public Entity owner;
     public float radius;
 
-    // Singularity / Paradox pull & collapse
+    // Gravity Well / Paradox pull & collapse
     public float pullSpeed;
     public float absorbRatio;
     public float absorbedDamage;
@@ -30,19 +30,14 @@ public class AnomalyZoneComponent implements Component, Pool.Poolable {
     public float collapseDamagePercent;
     public float collapsePullImpulse;
 
-    // Chrono Rift debuff & Warp Charge
+    // Frost Ring chill aura
     public float slowPercent;
-    public float vulnerabilityBonus;
-    public float warpDamageBonus;
-    public float warpSpeedBonus;
-    public float warpCritChanceBonus;
-    public int warpBonusPierce;
-    public float warpFlashTimer;
+    public float chillDuration;
 
     // Paradox detonation
     public float paradoxStunDuration;
 
-    // Parent offset/radii relative to Paradox midpoint (Rift starts opposite Singularity)
+    // Parent offset/radii relative to Paradox midpoint (Frost Ring starts opposite Gravity Well)
     public float singStartOffsetX;
     public float singStartOffsetY;
     public float singStartRadius;
@@ -67,12 +62,7 @@ public class AnomalyZoneComponent implements Component, Pool.Poolable {
         collapseDamagePercent = 0f;
         collapsePullImpulse = 0f;
         slowPercent = 0f;
-        vulnerabilityBonus = 0f;
-        warpDamageBonus = 0f;
-        warpSpeedBonus = 0f;
-        warpCritChanceBonus = 0f;
-        warpBonusPierce = 0;
-        warpFlashTimer = 0f;
+        chillDuration = 0f;
         paradoxStunDuration = 0f;
         singStartOffsetX = 0f;
         singStartOffsetY = 0f;

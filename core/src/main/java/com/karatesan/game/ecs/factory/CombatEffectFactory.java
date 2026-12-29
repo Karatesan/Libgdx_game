@@ -13,7 +13,9 @@ import com.karatesan.game.ecs.components.combat.hit.HitEventComponent;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.projectile.*;
 import com.karatesan.game.ecs.components.core.LifeTimeComponent;
-import com.karatesan.game.ecs.components.perks.ChaosTheoryComponent;
+import com.karatesan.game.ecs.components.perks.CryoShatterComponent;
+import com.karatesan.game.ecs.components.perks.CryoSingularityComponent;
+import com.karatesan.game.ecs.components.perks.GravityWellComponent;
 import com.karatesan.game.ecs.components.physics.HitboxComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.render.VfxComponent;
@@ -122,122 +124,135 @@ public final class CombatEffectFactory {
         return best;
     }
 
-    public void createAnomalyZone(Entity owner, AnomalyZoneComponent.AnomalyType type, float x, float y,
-                                  ChaosTheoryComponent chaos, float carriedAbsorbedDamage) {
-        if (chaos == null) return;
-        float fallbackOffset = chaos.paradoxRadius * 0.42f;
-        spawnAnomalyZone(owner, type, x, y, chaos, carriedAbsorbedDamage,
-            -fallbackOffset, 0f, chaos.singularityRadius, chaos.timeBubbleRadius);
-    }
-
-    public void createParadoxCollapse(Entity owner, float x, float y, ChaosTheoryComponent chaos,
-                                      float carriedAbsorbedDamage,
-                                      float singOffsetX, float singOffsetY,
-                                      float singStartRadius, float riftStartRadius) {
-        if (chaos == null) return;
-        spawnAnomalyZone(owner, AnomalyZoneComponent.AnomalyType.PARADOX_COLLAPSE, x, y, chaos,
-            carriedAbsorbedDamage, singOffsetX, singOffsetY, singStartRadius, riftStartRadius);
-    }
-
-    private void spawnAnomalyZone(Entity owner, AnomalyZoneComponent.AnomalyType type, float x, float y,
-                                  ChaosTheoryComponent chaos, float carriedAbsorbedDamage,
-                                  float singOffsetX, float singOffsetY,
-                                  float singStartRadius, float riftStartRadius) {
-
-        int maxActiveOfType = (type == AnomalyZoneComponent.AnomalyType.PARADOX_COLLAPSE) ? 0 : chaos.maxZonesPerType;
-        if (maxActiveOfType > 0) {
-            int activeCount = 0;
-            Entity oldest = null;
-            float oldestTimer = Float.MAX_VALUE;
-            for (int i = 0; i < anomalyZones.size(); i++) {
-                Entity existing = anomalyZones.get(i);
-                AnomalyZoneComponent z = Mappers.anomalyZone.get(existing);
-                if (z == null || z.type != type) continue;
-                activeCount++;
-                LifeTimeComponent existingLife = Mappers.lifeTime.get(existing);
-                float rem = existingLife != null ? existingLife.timer : 0f;
-                if (rem < oldestTimer) {
-                    oldestTimer = rem;
-                    oldest = existing;
-                }
-            }
-            if (activeCount >= maxActiveOfType && oldest != null && !Mappers.pendingRemoval.has(oldest)) {
-                oldest.add(engine.createComponent(PendingRemovalComponent.class));
-            }
-        }
-
-        float radius;
-        float duration;
-        switch (type) {
-            case GRAVITY_WELL -> {
-                radius = chaos.singularityRadius;
-                duration = chaos.singularityDuration;
-            }
-            case TIME_BUBBLE -> {
-                radius = chaos.timeBubbleRadius;
-                duration = chaos.timeBubbleDuration;
-            }
-            case PARADOX_COLLAPSE -> {
-                radius = chaos.paradoxRadius;
-                duration = Math.max(0.05f, chaos.paradoxBuildUpDuration);
-            }
-            default -> {
-                return;
-            }
-        }
+    public void createGravityWell(Entity owner, float x, float y, GravityWellComponent well) {
+        if (well == null) return;
+        enforceZoneCap(AnomalyZoneComponent.AnomalyType.GRAVITY_WELL, well.maxZones);
 
         Entity zoneEntity = engine.createEntity();
-
-        TransformComponent transform = engine.createComponent(TransformComponent.class);
-        transform.x = x;
-        transform.y = y;
-        transform.z = -1;
-        transform.size = radius * 2f;
-
-        LifeTimeComponent life = engine.createComponent(LifeTimeComponent.class);
-        life.timer = duration;
-        life.maxTime = duration;
+        TransformComponent transform = createZoneTransform(x, y, well.radius);
+        LifeTimeComponent life = createZoneLifeTime(well.duration);
 
         AnomalyZoneComponent zone = engine.createComponent(AnomalyZoneComponent.class);
-        zone.type = type;
+        zone.type = AnomalyZoneComponent.AnomalyType.GRAVITY_WELL;
         zone.owner = owner;
-        zone.radius = radius;
+        zone.radius = well.radius;
 
-        WeaponComponent wpn = owner != null ? Mappers.weapon.get(owner) : null;
-        OffensiveStatsComponent off = owner != null ? Mappers.offense.get(owner) : null;
-        float avgDmg = (wpn != null && off != null) ? WeaponComponent.averageDamage(wpn, off) : 0f;
-
-        if (type == AnomalyZoneComponent.AnomalyType.GRAVITY_WELL) {
-            zone.pullSpeed = chaos.singularityPullSpeed;
-            zone.absorbRatio = chaos.singularityAbsorbRatio;
-            zone.maxAbsorbedDamage = avgDmg * chaos.singularityMaxStoredMultiplier;
-            zone.collapseDamagePercent = chaos.singularityBaseDamagePercent;
-            zone.collapsePullImpulse = chaos.singularityCollapsePullImpulse;
-        } else if (type == AnomalyZoneComponent.AnomalyType.TIME_BUBBLE) {
-            zone.slowPercent = chaos.timeBubbleSlowPercent;
-            zone.vulnerabilityBonus = chaos.timeBubbleVulnerability;
-            zone.warpDamageBonus = chaos.warpDamageBonus;
-            zone.warpSpeedBonus = chaos.warpSpeedBonus;
-            zone.warpCritChanceBonus = chaos.warpCritChanceBonus;
-            zone.warpBonusPierce = chaos.warpBonusPierce;
-        } else {
-            zone.pullSpeed = chaos.singularityPullSpeed * 1.45f;
-            zone.absorbedDamage = Math.max(0f, carriedAbsorbedDamage);
-            zone.maxAbsorbedDamage = Math.max(1f, avgDmg * chaos.singularityMaxStoredMultiplier * chaos.paradoxAbsorbMultiplier);
-            zone.collapseDamagePercent = chaos.paradoxDamagePercent;
-            zone.collapsePullImpulse = chaos.singularityCollapsePullImpulse * 1.25f;
-            zone.paradoxStunDuration = chaos.paradoxStunDuration;
-            zone.singStartOffsetX = singOffsetX;
-            zone.singStartOffsetY = singOffsetY;
-            zone.singStartRadius = singStartRadius > 0f ? singStartRadius : chaos.singularityRadius;
-            zone.riftStartRadius = riftStartRadius > 0f ? riftStartRadius : chaos.timeBubbleRadius;
-        }
+        float avgDmg = computeOwnerAvgDamage(owner);
+        zone.pullSpeed = well.pullSpeed;
+        zone.absorbRatio = well.absorbRatio;
+        zone.maxAbsorbedDamage = avgDmg * well.maxStoredMultiplier;
+        zone.collapseDamagePercent = well.baseDamagePercent;
+        zone.collapsePullImpulse = well.collapsePullImpulse;
 
         VisualComponent visual = engine.createComponent(VisualComponent.class);
         visual.id = VisualId.ANOMALY_ZONE;
 
         zoneEntity.add(transform).add(life).add(zone).add(visual);
         engine.addEntity(zoneEntity);
+    }
+
+    public void createFrostRing(Entity owner, float x, float y, CryoShatterComponent cryo) {
+        if (cryo == null) return;
+        enforceZoneCap(AnomalyZoneComponent.AnomalyType.FROST_RING, cryo.maxZones);
+
+        Entity zoneEntity = engine.createEntity();
+        TransformComponent transform = createZoneTransform(x, y, cryo.frostRingRadius);
+        LifeTimeComponent life = createZoneLifeTime(cryo.frostRingDuration);
+
+        AnomalyZoneComponent zone = engine.createComponent(AnomalyZoneComponent.class);
+        zone.type = AnomalyZoneComponent.AnomalyType.FROST_RING;
+        zone.owner = owner;
+        zone.radius = cryo.frostRingRadius;
+        zone.slowPercent = cryo.chillSlowPercent;
+        zone.chillDuration = cryo.chillDuration;
+
+        VisualComponent visual = engine.createComponent(VisualComponent.class);
+        visual.id = VisualId.ANOMALY_ZONE;
+
+        zoneEntity.add(transform).add(life).add(zone).add(visual);
+        engine.addEntity(zoneEntity);
+    }
+
+    public void createParadoxCollapse(Entity owner, float x, float y, CryoSingularityComponent fusion,
+                                      GravityWellComponent well, float carriedAbsorbedDamage,
+                                      float singOffsetX, float singOffsetY,
+                                      float singStartRadius, float riftStartRadius) {
+        if (fusion == null) return;
+
+        Entity zoneEntity = engine.createEntity();
+        TransformComponent transform = createZoneTransform(x, y, fusion.radius);
+        LifeTimeComponent life = createZoneLifeTime(Math.max(0.05f, fusion.buildUpDuration));
+
+        AnomalyZoneComponent zone = engine.createComponent(AnomalyZoneComponent.class);
+        zone.type = AnomalyZoneComponent.AnomalyType.PARADOX_COLLAPSE;
+        zone.owner = owner;
+        zone.radius = fusion.radius;
+
+        float avgDmg = computeOwnerAvgDamage(owner);
+        float basePull = well != null ? well.pullSpeed : 280f;
+        float baseMaxMult = well != null ? well.maxStoredMultiplier : 3.0f;
+        float baseImpulse = well != null ? well.collapsePullImpulse : 240f;
+
+        zone.pullSpeed = basePull * 1.45f;
+        zone.absorbedDamage = Math.max(0f, carriedAbsorbedDamage);
+        zone.maxAbsorbedDamage = Math.max(1f, avgDmg * baseMaxMult * fusion.absorbMultiplier);
+        zone.collapseDamagePercent = fusion.damagePercent;
+        zone.collapsePullImpulse = baseImpulse * 1.25f;
+        zone.paradoxStunDuration = fusion.stunDuration;
+        zone.singStartOffsetX = singOffsetX;
+        zone.singStartOffsetY = singOffsetY;
+        zone.singStartRadius = singStartRadius > 0f ? singStartRadius : (well != null ? well.radius : fusion.radius * 0.65f);
+        zone.riftStartRadius = riftStartRadius > 0f ? riftStartRadius : fusion.radius * 0.6f;
+
+        VisualComponent visual = engine.createComponent(VisualComponent.class);
+        visual.id = VisualId.ANOMALY_ZONE;
+
+        zoneEntity.add(transform).add(life).add(zone).add(visual);
+        engine.addEntity(zoneEntity);
+    }
+
+    private void enforceZoneCap(AnomalyZoneComponent.AnomalyType type, int maxActiveOfType) {
+        if (maxActiveOfType <= 0) return;
+        int activeCount = 0;
+        Entity oldest = null;
+        float oldestTimer = Float.MAX_VALUE;
+        for (int i = 0; i < anomalyZones.size(); i++) {
+            Entity existing = anomalyZones.get(i);
+            AnomalyZoneComponent z = Mappers.anomalyZone.get(existing);
+            if (z == null || z.type != type) continue;
+            activeCount++;
+            LifeTimeComponent existingLife = Mappers.lifeTime.get(existing);
+            float rem = existingLife != null ? existingLife.timer : 0f;
+            if (rem < oldestTimer) {
+                oldestTimer = rem;
+                oldest = existing;
+            }
+        }
+        if (activeCount >= maxActiveOfType && oldest != null && !Mappers.pendingRemoval.has(oldest)) {
+            oldest.add(engine.createComponent(PendingRemovalComponent.class));
+        }
+    }
+
+    private TransformComponent createZoneTransform(float x, float y, float radius) {
+        TransformComponent transform = engine.createComponent(TransformComponent.class);
+        transform.x = x;
+        transform.y = y;
+        transform.z = -1;
+        transform.size = radius * 2f;
+        return transform;
+    }
+
+    private LifeTimeComponent createZoneLifeTime(float duration) {
+        LifeTimeComponent life = engine.createComponent(LifeTimeComponent.class);
+        life.timer = duration;
+        life.maxTime = duration;
+        return life;
+    }
+
+    private static float computeOwnerAvgDamage(Entity owner) {
+        WeaponComponent wpn = owner != null ? Mappers.weapon.get(owner) : null;
+        OffensiveStatsComponent off = owner != null ? Mappers.offense.get(owner) : null;
+        return (wpn != null && off != null) ? WeaponComponent.averageDamage(wpn, off) : 0f;
     }
 
     public void createMuzzleFlashVfx(float x, float y, float visualZ, float rotationDeg, float size, float duration,

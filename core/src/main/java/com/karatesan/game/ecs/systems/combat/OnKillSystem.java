@@ -187,7 +187,7 @@ public class OnKillSystem extends IteratingSystem {
                 }
             }
 
-            if (killedEnemy != null && (killedEnemy.isChilled() || killedEnemy.isFrozen())
+            if (killedEnemy != null && killedEnemy.isChilled()
                 && hitEvent.procDepth <= MAX_CHAIN_PROC_DEPTH) {
                 CryoShatterComponent cryo = Mappers.cryoShatter.get(hitEvent.attacker);
                 if (cryo != null && cryo.shatterRadius > 0f && cryo.shatterDamagePercent > 0f) {

@@ -483,7 +483,7 @@ public class RenderSystem extends EntitySystem {
                     case ANOMALY_ZONE -> {
                         groundEntities.add(entity);
                         AnomalyZoneComponent z = Mappers.anomalyZone.get(entity);
-                        if (z != null && z.type == AnomalyZoneComponent.AnomalyType.TIME_BUBBLE) {
+                        if (z != null && z.type == AnomalyZoneComponent.AnomalyType.FROST_RING) {
                             activeChronoRifts++;
                         }
                     }
@@ -544,7 +544,7 @@ public class RenderSystem extends EntitySystem {
             if (zone == null || t == null || zone.radius <= 0f) continue;
 
             switch (zone.type) {
-                case TIME_BUBBLE -> {
+                case FROST_RING -> {
                     zone.mistEmitAccum += dt * riftRate;
                     int emit = (int) zone.mistEmitAccum;
                     if (emit > 0) {
@@ -692,7 +692,6 @@ public class RenderSystem extends EntitySystem {
         TransformComponent drawTransform = ProjectileRenderer.resolveElevatedTransform(
             transform, bullet, tmpProjectileTransform);
         projectileRenderer.renderElevatedProjectile(entity, visual, bullet, drawTransform, emissivePass);
-        perkVfxRenderer.renderWarpBulletOverlay(drawTransform, bullet, emissivePass);
         weaponOverlayRenderer.renderMissileArmingIndicator(drawTransform, bullet, emissivePass);
     }
 

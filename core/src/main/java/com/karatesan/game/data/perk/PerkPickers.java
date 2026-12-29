@@ -221,20 +221,15 @@ public final class PerkPickers {
                 return null; // Skip rather than locking out the target archetype.
             }
 
-            // 4. Preserve at least one free slot for the archetype (and a prereq if still needed).
+            // 4. Preserve slots for the target archetype and any still-missing distinct prerequisites.
             if (!ownsTarget && inv != null && !safeOwned.isEmpty()) {
                 int reserveSlots = 1;
                 if (target.requiresAny.size > 0) {
-                    int reqLevels = 0;
                     int reqDistinct = 0;
                     for (int i = 0; i < target.requiresAny.size; i++) {
-                        int lvl = inv.getLevel(target.requiresAny.get(i));
-                        reqLevels += lvl;
-                        if (lvl > 0) reqDistinct++;
+                        if (inv.getLevel(target.requiresAny.get(i)) > 0) reqDistinct++;
                     }
-                    if (reqLevels < target.requiresMinLevels || reqDistinct < target.requiresMinDistinct) {
-                        reserveSlots = 2;
-                    }
+                    reserveSlots += Math.max(0, target.requiresMinDistinct - reqDistinct);
                 }
                 if (inv.acquiredPerks.size >= maxPerkSlots - reserveSlots) {
                     return effectiveFallback.pick(safeOwned, player);
@@ -309,7 +304,8 @@ public final class PerkPickers {
                     || "OMEGA_MODES".equals(type) || "HUNTED_TARGET".equals(type)
                     || "ON_CRIT_EFFECT".equals(type) || "CRYO_SHATTER_EFFECT".equals(type)
                     || "ON_HIT_EFFECT".equals(type) || "SIEGE_MODE".equals(type)
-                    || "CHAOS_ANOMALY".equals(type) || "PERIODIC_EFFECT".equals(type)) {
+                    || "GRAVITY_WELL_EFFECT".equals(type) || "PARADOX_FUSION".equals(type)
+                    || "PERIODIC_EFFECT".equals(type)) {
                     score += 45f;
                 }
             }
@@ -359,7 +355,8 @@ public final class PerkPickers {
                     case "HUNTED_TARGET" -> 95f;
                     case "ON_CRIT_EFFECT" -> 85f;
                     case "SHOT_COUNTER_EFFECT" -> 45f;
-                    case "CHAOS_ANOMALY" -> 45f;
+                    case "GRAVITY_WELL_EFFECT" -> 45f;
+                    case "PARADOX_FUSION" -> 55f;
                     case "OMEGA_MODES" -> 50f;
                     case "CRYO_SHATTER_EFFECT" -> 35f;
                     default -> 0f;
@@ -424,7 +421,7 @@ public final class PerkPickers {
     private static boolean isOffensiveBehavior(String type, JsonValue effectNode) {
         return switch (type) {
             case "ON_EXPLOSION_KILL", "ON_EXPLOSION_EFFECT", "BULLET_TRAIL",
-                 "CHAOS_ANOMALY", "SHOT_COUNTER_EFFECT",
+                 "GRAVITY_WELL_EFFECT", "PARADOX_FUSION", "SHOT_COUNTER_EFFECT",
                  "PERIODIC_EFFECT", "ON_KILL_STACK", "OMEGA_MODES",
                  "HUNTED_TARGET", "ON_CRIT_EFFECT", "ON_HIT_TAKEN_BUFF",
                  "CRYO_SHATTER_EFFECT", "ON_HIT_EFFECT", "SIEGE_MODE" -> true;

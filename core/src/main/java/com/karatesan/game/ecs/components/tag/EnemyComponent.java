@@ -27,14 +27,9 @@ public class EnemyComponent implements Component, Pool.Poolable {
     public float knockbackVelY = 0f;
     public float chillSlowPercent = 0f;
     public float chillTimer = 0f;
-    public float freezeTimer = 0f;
-    public float freezeImmunityTimer = 0f;
-    public float frozenCritMultBonus = 0f;
     public float stunTimer = 0f;
     public float stunImmunityTimer = 0f;
     public boolean isAssassinsMarked = false;
-    public float vulnerabilityBonus = 0f;
-    public float vulnerabilityTimer = 0f;
 
     // Archetype behavior state machine (Boiler, Gunner, Charger)
     public EnemyBehaviorState behaviorState = EnemyBehaviorState.CHASE;
@@ -52,16 +47,8 @@ public class EnemyComponent implements Component, Pool.Poolable {
         return chillTimer > 0f;
     }
 
-    public boolean isFrozen() {
-        return freezeTimer > 0f;
-    }
-
     public boolean isStunned() {
         return stunTimer > 0f;
-    }
-
-    public boolean isVulnerable() {
-        return vulnerabilityTimer > 0f && vulnerabilityBonus > 0f;
     }
 
     public boolean isChargerDashing() {
@@ -95,14 +82,9 @@ public class EnemyComponent implements Component, Pool.Poolable {
         knockbackVelY = 0f;
         chillSlowPercent = 0f;
         chillTimer = 0f;
-        freezeTimer = 0f;
-        freezeImmunityTimer = 0f;
-        frozenCritMultBonus = 0f;
         stunTimer = 0f;
         stunImmunityTimer = 0f;
         isAssassinsMarked = false;
-        vulnerabilityBonus = 0f;
-        vulnerabilityTimer = 0f;
         behaviorState = EnemyBehaviorState.CHASE;
         stateTimer = 0f;
         stateDuration = 0f;

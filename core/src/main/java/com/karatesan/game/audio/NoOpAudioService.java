@@ -1,5 +1,7 @@
 package com.karatesan.game.audio;
 
+import com.badlogic.gdx.utils.Array;
+
 /**
  * Singleton no-op {@link AudioService} used by headless {@code BalanceRunner} simulations.
  */
@@ -9,6 +11,7 @@ public final class NoOpAudioService implements AudioService {
 
     private static final MusicController NO_OP_MUSIC = new MusicController() {
         @Override public void playTrack(String internalPath, boolean loop, float fadeSeconds) {}
+        @Override public void playPlaylist(Array<String> internalPaths, float fadeSeconds) {}
         @Override public void stop(float fadeSeconds) {}
         @Override public void setTrackVolume(float volume) {}
         @Override public void setDucking(float duckFactor) {}

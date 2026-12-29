@@ -163,9 +163,14 @@
       "visual_prompt": "sweeping high-angle three-quarter overhead action view looking diagonally across the battlefield from above-left; The Architect heroine sweeps a crisp firing arc with her signature steampunk aether rifle across the frame as her speeding brass bullet paints a roaring stylized Art Deco ribbon wall of bright orange flames right across the floor behind it, scorching and bogging down two hopping panicked clockwork robots caught in the blazing fire line"
     },
     {
-      "id": "chaos_theory",
-      "name": "Chaos Theory",
-      "visual_prompt": "mind-bending tilted Dutch-angle medium shot centered-left, The Architect heroine shrugging with a delighted mad-scientist grin as reality fractures around her smoking signature steampunk aether rifle; where her single shot lands on the right, reality shatters like cracked glass, spawning simultaneously a swirling violet-gold mini black-hole vortex yanking one bewildered robot off its feet, a translucent glowing cyan time-bubble freezing another robot mid-stride, and ghostly duplicate bullets splitting out of the rift"
+      "id": "gravity_well",
+      "name": "Gravity Well",
+      "visual_prompt": "mind-bending tilted Dutch-angle medium shot centered-left, The Architect heroine grinning from beside her smoking signature steampunk aether rifle; where her shot lands on the right, a swirling violet-gold mini black-hole vortex tears open and yanks bewildered clockwork robots off their feet toward its glowing event horizon before collapsing inward"
+    },
+    {
+      "id": "cryo_singularity",
+      "name": "Cryo Singularity",
+      "visual_prompt": "dramatic cosmic clash shot centered-left, The Architect heroine bracing against a rushing shockwave with thrilled awe as a violent violet gravity vortex and a glittering crystalline cyan frost ring collide and fuse on the right, erupting into a blinding frozen-violet singularity blast that sends stunned frosted clockwork robots flying"
     },
     {
       "id": "railgun_tech",
@@ -210,7 +215,7 @@
     {
       "id": "cryo_shatter",
       "name": "Cryo Shatter",
-      "visual_prompt": "crisp medium shot on the left, cool confident smirk with a tiny frosty breath puff, firing her signature steampunk aether rifle rimmed in frost with a glowing icy pale-cyan cryo chamber rightward; her pale-blue icy round strikes a clockwork robot frozen solid inside a jagged faceted block of pale cyan ice, shattering it explosively into glittering sharp Art Deco ice shards and freezing mist shockwaves that instantly ice over a second shivering clockwork robot standing right beside it"
+      "visual_prompt": "crisp medium shot on the left, cool confident smirk with a tiny frosty breath puff, firing her signature steampunk aether rifle rimmed in frost rightward; where her shot hits, a glowing crystalline pale-cyan frost ring blossoms across the floor, chilling clockwork robots inside until one shatters explosively into glittering sharp Art Deco ice shards and freezing mist shockwaves that chill nearby robots"
     },
     {
       "id": "static_overload",
