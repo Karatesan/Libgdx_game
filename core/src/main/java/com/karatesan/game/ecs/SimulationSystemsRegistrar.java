@@ -189,7 +189,8 @@ public final class SimulationSystemsRegistrar {
 
         engine.addSystem(new BoilerDetonationSystem(context, entityFactory, enemyGrid,
             cameraSystem, clientMode ? client.worldEffectsLayer() : null));
-        engine.addSystem(new AnomalyZoneSystem(entityFactory, context, enemyGrid, cameraSystem));
+        engine.addSystem(new AnomalyZoneSystem(entityFactory, context, enemyGrid, cameraSystem,
+            clientMode ? client.worldEffectsLayer() : null));
         engine.addSystem(new CollisionSystem(context, entityFactory, enemyGrid));
         engine.addSystem(new TrailZoneSystem(entityFactory, enemyGrid, context));
         engine.addSystem(new SiegeProtocolSystem(entityFactory, context, enemyGrid));

@@ -28,6 +28,28 @@ import space.earlygrey.shapedrawer.ShapeDrawer;
  */
 final class PerkVfxRenderer {
 
+    private static final float[][] RUNE_STROKES = {
+        {0f, -1f, 0f, 1f, -0.7f, -0.5f, 0f, -0.05f, 0f, -0.05f, 0.7f, -0.5f},
+        {-0.45f, -1f, -0.45f, 1f, -0.45f, -1f, 0.55f, -0.35f, 0.55f, -0.35f, -0.45f, 0.15f, -0.1f, 0f, 0.6f, 1f},
+        {-0.6f, -0.75f, 0.6f, 0.75f, 0.6f, 0.75f, 0.6f, -0.75f, 0.6f, -0.75f, -0.6f, 0.75f, -0.6f, 0.75f, -0.6f, -0.75f},
+        {0.45f, -0.65f, -0.35f, -0.65f, -0.35f, -0.65f, -0.65f, 0f, -0.65f, 0f, -0.35f, 0.65f, -0.35f, 0.65f, 0.45f, 0.65f, 0.25f, -0.15f, 0.25f, 0.25f},
+        {0f, -1f, 0f, 1f, -0.65f, -0.3f, 0f, -1f, 0f, -1f, 0.65f, -0.3f},
+        {0.5f, -0.9f, -0.45f, -0.15f, -0.45f, -0.15f, 0.45f, 0.2f, 0.45f, 0.2f, -0.5f, 0.9f},
+        {0f, -1f, 0f, 1f, -0.65f, -0.45f, 0.65f, 0.05f, -0.55f, 0.15f, 0.55f, 0.65f},
+        {0f, -0.9f, 0.62f, -0.1f, 0.62f, -0.1f, 0f, 0.65f, 0f, 0.65f, -0.62f, -0.1f, -0.62f, -0.1f, 0f, -0.9f, 0f, 0.65f, 0f, 1.05f},
+        {-0.45f, -1f, -0.45f, 1f, -0.45f, -0.6f, 0.6f, -0.95f, -0.45f, 0f, 0.45f, -0.3f},
+        {-0.55f, -0.7f, 0.55f, 0.85f, 0.55f, -0.7f, -0.55f, 0.85f},
+        {-0.45f, -1f, -0.45f, 1f, -0.45f, -1f, 0.5f, -0.48f, 0.5f, -0.48f, -0.45f, 0f, -0.45f, 0f, 0.55f, 0.48f, 0.55f, 0.48f, -0.45f, 1f},
+        {-0.55f, -0.85f, 0.55f, -0.85f, 0f, -0.85f, 0f, 0.85f, -0.55f, 0.2f, 0.55f, 0.2f}
+    };
+
+    private static final float[] SPIRAL_R_T = new float[10];
+    static {
+        for (int i = 0; i < SPIRAL_R_T.length; i++) {
+            SPIRAL_R_T[i] = (float) Math.pow((i + 1) / 10f, 0.88f);
+        }
+    }
+
     private final SpriteBatch batch;
     private final ShapeDrawer shapeDrawer;
     private final SpriteBank spriteBank;
@@ -59,8 +81,8 @@ final class PerkVfxRenderer {
                         renderAssassinsMark(transform, visual.stateTime);
                     }
                     if (enemy.isVulnerable()) {
-                        shapeDrawer.setColor(0.32f, 0.95f, 1.0f, 0.72f);
-                        shapeDrawer.circle(transform.x, transform.y, transform.size * 0.5f + 3.5f, 1.6f);
+                        shapeDrawer.setColor(0.48f, 0.86f, 0.96f, 0.68f);
+                        shapeDrawer.circle(transform.x, transform.y, transform.size * 0.5f + 3.5f, 1.5f);
                     }
                 }
                 continue;
@@ -224,6 +246,225 @@ final class PerkVfxRenderer {
         }
     }
 
+    private void drawGroundMistRing(Texture wispy, float cx, float cy, float ringRadius, float rotRad,
+                                    Color colA, Color colB, int count, float puffSize, float alpha,
+                                    float stateTime) {
+        if (wispy == null || alpha <= 0.006f || puffSize <= 2f || count <= 0) return;
+        int tw = wispy.getWidth();
+        int th = wispy.getHeight();
+        float half = puffSize * 0.5f;
+        float step = MathUtils.PI2 / count;
+        for (int i = 0; i < count; i++) {
+            float ang = rotRad + i * step;
+            float wobble = MathUtils.sin(stateTime * 0.85f + i * 2.1f) * 4.5f;
+            float r = ringRadius + wobble;
+            float px = cx + MathUtils.cos(ang) * r;
+            float py = cy + MathUtils.sin(ang) * r;
+            float a = MathUtils.clamp(alpha * (0.74f + 0.26f * MathUtils.sin(stateTime * 1.15f + i * 1.7f)), 0f, 1f);
+            Color col = (i % 2 == 0) ? colA : colB;
+            batch.setColor(col.r, col.g, col.b, a);
+            batch.draw(wispy, px - half, py - half, half, half, puffSize, puffSize,
+                1f, 1f, (ang * 0.7f + i) * MathUtils.radiansToDegrees, 0, 0, tw, th, false, false);
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    private void drawDashedCircle(float cx, float cy, float radius, int dashes, float lineWidth, Color color) {
+        if (dashes <= 0 || radius <= 1f || color.a <= 0.008f) return;
+        float slot = 360f / dashes;
+        float span = slot * 0.48f;
+        for (int i = 0; i < dashes; i++) {
+            drawArcSegments(cx, cy, radius, i * slot, span, 1, lineWidth, color);
+        }
+    }
+
+    private void drawGlyphLine(float gx, float gy, float cos, float sin, float s,
+                               float x0, float y0, float x1, float y1, float lw, Color color) {
+        float lx0 = x0 * s, ly0 = y0 * s;
+        float lx1 = x1 * s, ly1 = y1 * s;
+        shapeDrawer.line(
+            gx + lx0 * cos - ly0 * sin, gy + lx0 * sin + ly0 * cos,
+            gx + lx1 * cos - ly1 * sin, gy + lx1 * sin + ly1 * cos,
+            lw, false, color, color);
+    }
+
+    private void drawRuneGlyphById(float gx, float gy, float cos, float sin, int id,
+                                   float s, float lw, Color color) {
+        float[] segs = RUNE_STROKES[id % RUNE_STROKES.length];
+        for (int i = 0; i < segs.length; i += 4) {
+            drawGlyphLine(gx, gy, cos, sin, s, segs[i], segs[i + 1], segs[i + 2], segs[i + 3], lw, color);
+        }
+    }
+
+    private void drawRunicFrostRing(float cx, float cy, float r, float rotRad, float alpha,
+                                    float warpFlash, boolean compact, boolean emissivePass) {
+        if (alpha <= 0.01f || r <= 6f) return;
+        float rInner = compact ? r * 0.84f : r * 0.78f;
+
+        if (!emissivePass) {
+            c1.set(0.92f, 0.98f, 1.00f, (0.84f + 0.14f * warpFlash) * alpha);
+            shapeDrawer.setColor(c1);
+            shapeDrawer.circle(cx, cy, r, (compact ? 1.9f : 2.1f) + 0.8f * warpFlash);
+
+            c2.set(0.74f, 0.94f, 1.00f, (0.64f + 0.24f * warpFlash) * alpha);
+            shapeDrawer.setColor(c2);
+            if (!compact) {
+                shapeDrawer.circle(cx, cy, r * 0.955f, 1.25f);
+            }
+
+            c1.set(0.92f, 0.98f, 1.00f, (0.72f + 0.20f * warpFlash) * alpha);
+            shapeDrawer.setColor(c1);
+            shapeDrawer.circle(cx, cy, rInner, (compact ? 1.4f : 1.6f) + 0.6f * warpFlash);
+
+            if (!compact) {
+                c2.set(0.74f, 0.94f, 1.00f, (0.36f + 0.22f * warpFlash) * alpha);
+                shapeDrawer.setColor(c2);
+                shapeDrawer.circle(cx, cy, rInner * 0.94f, 1.0f);
+            }
+
+            if (!compact || r > 28f) {
+                int slots = compact ? 12 : 20;
+                float rGlyph = compact ? r * 0.92f : r * 0.865f;
+                float glyphSize = compact ? Math.min(4.8f, r * 0.052f) : 5.1f;
+                float step = MathUtils.PI2 / slots;
+                c1.set(0.92f, 0.98f, 1.00f, (0.78f + 0.20f * warpFlash) * alpha);
+                c2.set(0.74f, 0.94f, 1.00f, 0.85f * alpha);
+                for (int i = 0; i < slots; i++) {
+                    float ang = rotRad + i * step;
+                    float gx = cx + MathUtils.cos(ang) * rGlyph;
+                    float gy = cy + MathUtils.sin(ang) * rGlyph;
+                    float gRot = ang + MathUtils.HALF_PI;
+                    float cos = MathUtils.cos(gRot);
+                    float sin = MathUtils.sin(gRot);
+                    if (!compact && i % 5 == 0) {
+                        drawGlyphLine(gx, gy, cos, sin, glyphSize, -0.75f, -1.05f, -0.75f, 1.05f, 1.35f, c2);
+                        drawGlyphLine(gx, gy, cos, sin, glyphSize, 0f, -1.25f, 0f, 1.25f, 1.35f, c2);
+                        drawGlyphLine(gx, gy, cos, sin, glyphSize, 0.75f, -1.05f, 0.75f, 1.05f, 1.35f, c2);
+                    } else {
+                        drawRuneGlyphById(gx, gy, cos, sin, i + (compact ? 2 : 3), glyphSize,
+                            compact ? 1.2f : 1.4f, c1);
+                    }
+                }
+            }
+        } else {
+            c1.set(0.44f, 0.84f, 0.96f, (0.55f + 0.36f * warpFlash) * alpha);
+            shapeDrawer.setColor(c1);
+            shapeDrawer.circle(cx, cy, r, (compact ? 4.8f : 5.8f) + 3.0f * warpFlash);
+
+            c2.set(0.74f, 0.94f, 1.00f, (0.48f + 0.34f * warpFlash) * alpha);
+            shapeDrawer.setColor(c2);
+            shapeDrawer.circle(cx, cy, rInner, (compact ? 2.4f : 3.0f) + 1.8f * warpFlash);
+
+            if (warpFlash > 0.04f && !compact) {
+                float br = r * (0.28f + 0.72f * (1f - warpFlash));
+                c3.set(0.92f, 0.98f, 1.00f, 0.78f * warpFlash * alpha);
+                shapeDrawer.setColor(c3);
+                shapeDrawer.circle(cx, cy, br, 2.8f * warpFlash + 1f);
+            }
+        }
+    }
+
+    private void drawCollapsingSpiralVortex(float cx, float cy, float outerR, float coreR,
+                                            float spinDeg, float shrinkT, float charge,
+                                            float alpha, boolean emissivePass) {
+        if (alpha <= 0.01f || outerR <= coreR + 1f) return;
+
+        if (!emissivePass) {
+            c2.set(0.42f, 0.18f, 0.78f, 1f);
+            c3.set(0.72f, 0.36f, 0.94f, 1f);
+            float warmMix = MathUtils.clamp(shrinkT, 0f, 1f);
+            float hiR = MathUtils.lerp(0.96f, 1.00f, warmMix);
+            float hiG = MathUtils.lerp(0.84f, 0.86f, warmMix);
+            float hiB = MathUtils.lerp(1.00f, 0.76f, warmMix);
+
+            for (int arm = 0; arm < 3; arm++) {
+                float armDeg = spinDeg + arm * 120f;
+                float prevX = cx + MathUtils.cosDeg(armDeg) * outerR;
+                float prevY = cy + MathUtils.sinDeg(armDeg) * outerR;
+                for (int s = 1; s <= 10; s++) {
+                    float u = s / 10f;
+                    float env = MathUtils.sin(u * MathUtils.PI);
+                    float rr = MathUtils.lerp(outerR, coreR, SPIRAL_R_T[s - 1]);
+                    float deg = armDeg - u * (115f + 60f * shrinkT);
+                    float nx = cx + MathUtils.cosDeg(deg) * rr;
+                    float ny = cy + MathUtils.sinDeg(deg) * rr;
+
+                    c1.set(c2).lerp(c3, u);
+                    c1.a = env * (0.58f + 0.22f * charge) * alpha;
+                    float wakeW = Math.max(0.9f, MathUtils.lerp(1.0f, 6.8f, env) * (1f - 0.50f * shrinkT));
+                    shapeDrawer.line(prevX, prevY, nx, ny, wakeW, false, c1, c1);
+
+                    c4.set(hiR, hiG, hiB, env * (0.72f + 0.22f * charge) * alpha);
+                    float filW = Math.max(0.6f, (0.9f + 1.7f * env) * (1f - 0.42f * shrinkT));
+                    shapeDrawer.line(prevX, prevY, nx, ny, filW, false, c4, c4);
+
+                    prevX = nx;
+                    prevY = ny;
+                }
+            }
+
+            c1.set(0.96f, 0.84f, 1.00f, 0.42f * alpha);
+            shapeDrawer.setColor(c1);
+            shapeDrawer.circle(cx, cy, outerR, 1.35f);
+        } else {
+            c1.set(0.72f, 0.36f, 0.94f, 0.45f * alpha);
+            shapeDrawer.setColor(c1);
+            shapeDrawer.circle(cx, cy, outerR, 3.0f * (1f - 0.38f * shrinkT));
+        }
+    }
+
+    private void drawSingularityCore(Texture soft, float cx, float cy, float baseCoreR,
+                                     float charge, float pinch, float alpha, float stateTime, boolean emissivePass) {
+        if (alpha <= 0.01f) return;
+        float coreR = baseCoreR * (0.55f + 0.45f * alpha) * (1f - 0.34f * pinch);
+        float dopplerDeg = (-stateTime * 66f) + 28f;
+        float dopplerSpan = 140f + 100f * pinch;
+        float hotMix = MathUtils.clamp(charge * 0.45f + pinch * 0.55f, 0f, 1f);
+        float hiR = MathUtils.lerp(0.96f, 1.00f, hotMix);
+        float hiG = MathUtils.lerp(0.84f, 0.86f, hotMix);
+        float hiB = MathUtils.lerp(1.00f, 0.76f, hotMix);
+
+        if (!emissivePass) {
+            c1.set(0.05f, 0.02f, 0.11f, 0.99f * alpha);
+            shapeDrawer.setColor(c1);
+            shapeDrawer.filledCircle(cx, cy, coreR);
+
+            c2.set(0.72f, 0.36f, 0.94f, (0.72f + 0.22f * pinch) * alpha);
+            shapeDrawer.setColor(c2);
+            shapeDrawer.circle(cx, cy, coreR + 1.5f, 2.3f + 1.1f * charge + 1.5f * pinch);
+
+            c3.set(hiR, hiG, hiB, 0.96f * alpha);
+            drawArcSegments(cx, cy, coreR + 1.5f, dopplerDeg, dopplerSpan, 14,
+                3.0f + 1.3f * charge + 1.8f * pinch, c3);
+
+            if (pinch > 0.05f && soft != null) {
+                float pg = coreR * (3.6f + 2.2f * pinch);
+                batch.setColor(hiR, hiG, hiB, 0.56f * pinch * alpha);
+                batch.draw(soft, cx - pg * 0.5f, cy - pg * 0.5f, pg, pg);
+                batch.setColor(Color.WHITE);
+            }
+
+            if (charge > 0.02f && pinch < 0.7f) {
+                c4.set(1.00f, 0.86f, 0.76f, 0.68f * (1f - pinch) * alpha);
+                drawArcSegments(cx, cy, coreR + 6.0f, 90f, -360f * charge, 16, 1.6f, c4);
+            }
+        } else {
+            if (soft != null) {
+                float g1 = coreR * (4.2f + 2.4f * pinch);
+                batch.setColor(0.72f, 0.36f, 0.94f, (0.46f + 0.26f * charge + 0.32f * pinch) * alpha);
+                batch.draw(soft, cx - g1 * 0.5f, cy - g1 * 0.5f, g1, g1);
+
+                float g2 = coreR * (2.5f + 1.5f * pinch);
+                batch.setColor(hiR, hiG, hiB, (0.34f + 0.45f * pinch) * alpha);
+                batch.draw(soft, cx - g2 * 0.5f, cy - g2 * 0.5f, g2, g2);
+                batch.setColor(Color.WHITE);
+            }
+            c3.set(hiR, hiG, hiB, 0.85f * alpha);
+            drawArcSegments(cx, cy, coreR + 1.5f, dopplerDeg, dopplerSpan, 14,
+                3.0f + 2.0f * pinch, c3);
+        }
+    }
+
     void renderAnomalyZone(TransformComponent transform, AnomalyZoneComponent zone,
                            LifeTimeComponent life, float stateTime, boolean emissivePass) {
         if (zone == null || zone.radius <= 0f) return;
@@ -235,103 +476,63 @@ final class PerkVfxRenderer {
         float popScale = 0.55f + 0.45f * (1f - (1f - spawnIn) * (1f - spawnIn));
         float cx = transform.x;
         float cy = transform.y;
-        float radius = zone.radius * popScale;
+        float radius = (zone.type == AnomalyZoneComponent.AnomalyType.PARADOX_COLLAPSE)
+            ? zone.radius
+            : zone.radius * popScale;
         Texture soft = (spriteBank != null) ? spriteBank.softCircle : null;
+        Texture wispy = (spriteBank != null) ? spriteBank.wispyCloud : null;
 
         switch (zone.type) {
-            case GRAVITY_WELL -> renderSingularityZone(soft, cx, cy, radius, zone, progress, spawnIn, stateTime, emissivePass);
-            case TIME_BUBBLE -> renderChronoRiftZone(soft, cx, cy, radius, zone, life, spawnIn, stateTime, emissivePass);
-            case PARADOX_COLLAPSE -> renderParadoxCollapseZone(soft, cx, cy, radius, zone, progress, stateTime, emissivePass);
+            case GRAVITY_WELL -> renderSingularityZone(soft, wispy, cx, cy, radius, zone, progress, spawnIn, stateTime, emissivePass);
+            case TIME_BUBBLE -> renderChronoRiftZone(soft, wispy, cx, cy, radius, zone, life, spawnIn, stateTime, emissivePass);
+            case PARADOX_COLLAPSE -> renderParadoxCollapseZone(soft, wispy, cx, cy, radius, zone, progress, stateTime, emissivePass);
         }
     }
 
-    private void renderSingularityZone(Texture soft, float cx, float cy, float radius,
+    private void renderSingularityZone(Texture soft, Texture wispy, float cx, float cy, float radius,
                                        AnomalyZoneComponent zone, float progress, float spawnIn,
                                        float stateTime, boolean emissivePass) {
         float charge = zone.getChargeRatio();
-        float collapseLead = progress > 0.72f ? (progress - 0.72f) / 0.28f : 0f;
-        float collapsePulse = 1f + collapseLead * 0.14f * MathUtils.sin(stateTime * 42f);
-        float coreRadius = (9f + 9f * charge + 6f * collapseLead) * collapsePulse;
+        float shrinkT = MathUtils.clamp(progress / 0.90f, 0f, 1f);
+        float pinch = progress > 0.90f ? MathUtils.clamp((progress - 0.90f) / 0.10f, 0f, 1f) : 0f;
+        float baseCoreR = 13f + 6.5f * charge;
+        float easeR = (float) Math.pow(shrinkT, 1.52f);
+        float curOuterR = MathUtils.lerp(radius, baseCoreR * 0.88f, easeR);
+        float spinDeg = -(shrinkT * 185f + shrinkT * shrinkT * 310f + stateTime * 28f);
+        float vortexAlpha = (shrinkT < 0.82f ? 1f : (1f - (shrinkT - 0.82f) / 0.18f)) * spawnIn;
 
         if (!emissivePass) {
-            if (soft != null) {
-                float d = radius * 2.15f;
-                batch.setColor(0.28f, 0.05f, 0.56f, (0.34f + 0.16f * charge) * spawnIn);
-                batch.draw(soft, cx - d * 0.5f, cy - d * 0.5f, d, d);
-                float midD = radius * 1.1f;
-                batch.setColor(0.06f, 0.01f, 0.14f, 0.62f * spawnIn);
-                batch.draw(soft, cx - midD * 0.5f, cy - midD * 0.5f, midD, midD);
-                batch.setColor(Color.WHITE);
-            }
+            c1.set(0.72f, 0.36f, 0.94f, 0.34f * (1f - pinch) * spawnIn);
+            drawDashedCircle(cx, cy, radius, 20, 1.3f, c1);
 
-            // Outer warped gravity rim
-            c1.set(0.68f, 0.24f, 1.0f, (0.58f + 0.28f * collapseLead) * spawnIn);
-            shapeDrawer.setColor(c1);
-            shapeDrawer.circle(cx, cy, radius, 1.9f + 0.8f * charge);
+            if (shrinkT < 0.99f) {
+                c2.set(0.42f, 0.18f, 0.78f, 1f);
+                c3.set(0.86f, 0.44f, 0.86f, 1f);
+                drawGroundMistRing(wispy, cx, cy, curOuterR * 0.65f,
+                    spinDeg * MathUtils.degreesToRadians * 0.85f, c2, c3, 8,
+                    MathUtils.lerp(88f, 22f, easeR), 0.36f * vortexAlpha, stateTime);
 
-            // 4 logarithmic-style accretion arms spiralling inward
-            float rotSpeed = 135f + 160f * charge + 220f * collapseLead;
-            float baseDeg = -stateTime * rotSpeed;
-            c2.set(0.58f, 0.18f, 0.96f, 0.20f * spawnIn);
-            c3.set(0.96f, 0.56f, 1.0f, (0.72f + 0.25f * charge) * spawnIn);
-            for (int arm = 0; arm < 4; arm++) {
-                float armDeg = baseDeg + arm * 90f;
-                float prevX = cx + MathUtils.cosDeg(armDeg) * radius * 0.92f;
-                float prevY = cy + MathUtils.sinDeg(armDeg) * radius * 0.92f;
-                for (int s = 1; s <= 5; s++) {
-                    float t = s / 5f;
-                    float r = MathUtils.lerp(radius * 0.92f, coreRadius * 1.15f, t);
-                    float deg = armDeg - t * 92f;
-                    float nx = cx + MathUtils.cosDeg(deg) * r;
-                    float ny = cy + MathUtils.sinDeg(deg) * r;
-                    c1.set(c2).lerp(c3, t);
-                    shapeDrawer.line(prevX, prevY, nx, ny, 1.2f + 1.5f * t, false, c1, c1);
-                    prevX = nx;
-                    prevY = ny;
+                if (soft != null) {
+                    float d = curOuterR * 2.1f;
+                    batch.setColor(0.24f, 0.08f, 0.48f, 0.42f * vortexAlpha);
+                    batch.draw(soft, cx - d * 0.5f, cy - d * 0.5f, d, d);
+                    float darkD = baseCoreR * 3.0f;
+                    batch.setColor(0.05f, 0.02f, 0.11f, 0.70f * spawnIn);
+                    batch.draw(soft, cx - darkD * 0.5f, cy - darkD * 0.5f, darkD, darkD);
+                    batch.setColor(Color.WHITE);
                 }
             }
-
-            // Infalling luminous motes
-            c4.set(0.95f, 0.72f, 1.0f, 0.85f * spawnIn);
-            shapeDrawer.setColor(c4);
-            for (int i = 0; i < 6; i++) {
-                float phase = (stateTime * (1.35f + 0.5f * charge) + i * 0.1667f) % 1f;
-                float r = radius * (1f - phase * 0.85f);
-                float deg = baseDeg * 0.7f + i * 60f - phase * 110f;
-                shapeDrawer.filledCircle(cx + MathUtils.cosDeg(deg) * r,
-                    cy + MathUtils.sinDeg(deg) * r, 1.6f + 1.4f * (1f - phase));
-            }
-
-            // Event horizon dark core + bright accretion ring
-            c1.set(0.04f, 0.01f, 0.08f, 0.94f * spawnIn);
-            shapeDrawer.setColor(c1);
-            shapeDrawer.filledCircle(cx, cy, coreRadius);
-            c2.set(0.95f, 0.62f, 1.0f, (0.85f + 0.15f * charge) * spawnIn);
-            shapeDrawer.setColor(c2);
-            shapeDrawer.circle(cx, cy, coreRadius + 1.5f, 2.0f + 1.4f * charge + 1.5f * collapseLead);
-        } else {
-            // Selective bloom emissive pass
-            if (soft != null) {
-                float coreGlow = (coreRadius * 4.2f) * (1f + 0.45f * collapseLead);
-                batch.setColor(0.84f, 0.30f, 1.0f, (0.42f + 0.35f * charge + 0.25f * collapseLead) * spawnIn);
-                batch.draw(soft, cx - coreGlow * 0.5f, cy - coreGlow * 0.5f, coreGlow, coreGlow);
-                if (charge > 0.15f || collapseLead > 0f) {
-                    float hot = coreRadius * 2.1f;
-                    batch.setColor(1.0f, 0.84f, 1.0f, (0.35f * charge + 0.48f * collapseLead) * spawnIn);
-                    batch.draw(soft, cx - hot * 0.5f, cy - hot * 0.5f, hot, hot);
-                }
-                batch.setColor(Color.WHITE);
-            }
-            float ringPhase = (stateTime * (1.5f + collapseLead * 2f)) % 1f;
-            float ringR = radius * (1f - ringPhase * 0.82f);
-            c1.set(0.90f, 0.44f, 1.0f, (0.55f + 0.35f * collapseLead) * (1f - ringPhase * 0.5f) * spawnIn);
-            shapeDrawer.setColor(c1);
-            shapeDrawer.circle(cx, cy, ringR, 2.2f + 1.2f * collapseLead);
-            shapeDrawer.circle(cx, cy, coreRadius + 1.5f, 2.5f + 1.5f * charge);
         }
+
+        if (shrinkT < 0.99f) {
+            drawCollapsingSpiralVortex(cx, cy, curOuterR, baseCoreR * 0.92f,
+                spinDeg, shrinkT, charge, vortexAlpha, emissivePass);
+        }
+
+        drawSingularityCore(soft, cx, cy, baseCoreR, charge, pinch, spawnIn, stateTime, emissivePass);
     }
 
-    private void renderChronoRiftZone(Texture soft, float cx, float cy, float radius,
+    private void renderChronoRiftZone(Texture soft, Texture wispy, float cx, float cy, float radius,
                                       AnomalyZoneComponent zone, LifeTimeComponent life, float spawnIn,
                                       float stateTime, boolean emissivePass) {
         float fadeOut = (life != null && life.maxTime > 0f)
@@ -339,132 +540,214 @@ final class PerkVfxRenderer {
             : 1f;
         float alpha = spawnIn * fadeOut;
         float warpFlash = MathUtils.clamp(zone.warpFlashTimer / 0.22f, 0f, 1f);
+        float rotOuter = stateTime * 0.14f;
 
         if (!emissivePass) {
+            c2.set(0.44f, 0.84f, 0.96f, 1f);
+            c3.set(0.18f, 0.56f, 0.78f, 1f);
+            drawGroundMistRing(wispy, cx, cy, radius * 0.96f, stateTime * 0.12f,
+                c2, c3, 10, 94f, (0.28f + 0.12f * warpFlash) * alpha, stateTime);
+            drawGroundMistRing(wispy, cx, cy, radius * 0.68f, -stateTime * 0.10f,
+                c3, c2, 6, 76f, 0.15f * alpha, stateTime);
+
             if (soft != null) {
-                float d = radius * 2.1f;
-                batch.setColor(0.08f, 0.62f, 0.86f, (0.24f + 0.20f * warpFlash) * alpha);
+                float d = radius * 1.95f;
+                batch.setColor(0.18f, 0.56f, 0.78f, (0.20f + 0.12f * warpFlash) * alpha);
                 batch.draw(soft, cx - d * 0.5f, cy - d * 0.5f, d, d);
                 batch.setColor(Color.WHITE);
             }
+        } else if (soft != null) {
+            float d = radius * (1.05f + 0.25f * warpFlash);
+            batch.setColor(0.18f, 0.56f, 0.78f, (0.20f + 0.26f * warpFlash) * alpha);
+            batch.draw(soft, cx - d * 0.5f, cy - d * 0.5f, d, d);
+            batch.setColor(Color.WHITE);
+        }
 
-            // Outer chrono dial ring + counter-rotating arc segments
-            c1.set(0.24f, 0.90f, 1.0f, (0.65f + 0.30f * warpFlash) * alpha);
-            shapeDrawer.setColor(c1);
-            shapeDrawer.circle(cx, cy, radius, 1.8f + 1.4f * warpFlash);
+        drawRunicFrostRing(cx, cy, radius, rotOuter, alpha, warpFlash, false, emissivePass);
 
-            float arcBase = stateTime * 0.55f;
-            float innerR = radius * 0.72f;
-            c2.set(0.55f, 0.96f, 1.0f, (0.55f + 0.35f * warpFlash) * alpha);
-            shapeDrawer.setColor(c2);
-            for (int i = 0; i < 4; i++) {
-                float startRad = arcBase + i * (MathUtils.PI * 0.5f);
-                shapeDrawer.arc(cx, cy, radius * 0.90f, startRad, 0.78f, 2.4f);
-                float revRad = -arcBase * 1.45f + i * (MathUtils.PI * 0.5f) + 0.4f;
-                shapeDrawer.arc(cx, cy, innerR, revRad, 0.58f, 1.6f);
-            }
-
-            // Clock-tick markers around perimeter (12 chrono ticks)
-            c3.set(0.76f, 0.98f, 1.0f, 0.48f * alpha);
-            for (int i = 0; i < 12; i++) {
-                float deg = i * 30f + stateTime * 10f;
-                float cos = MathUtils.cosDeg(deg);
-                float sin = MathUtils.sinDeg(deg);
-                float r0 = radius * ((i % 3 == 0) ? 0.78f : 0.86f);
-                shapeDrawer.line(cx + cos * r0, cy + sin * r0,
-                    cx + cos * (radius * 0.96f), cy + sin * (radius * 0.96f),
-                    (i % 3 == 0) ? 2.0f : 1.1f, false, c3, c1);
-            }
-
-            // Central prism diamond that flares on bullet Warp Charge
-            float prismR = (10f + 7f * warpFlash) * (1f + 0.08f * MathUtils.sin(stateTime * 6f));
-            float pDeg = stateTime * 42f;
-            c4.set(0.78f, 0.98f, 1.0f, (0.72f + 0.28f * warpFlash) * alpha);
-            shapeDrawer.setColor(c4);
-            float prevX = cx + MathUtils.cosDeg(pDeg) * prismR;
-            float prevY = cy + MathUtils.sinDeg(pDeg) * prismR;
-            for (int i = 1; i <= 4; i++) {
-                float deg = pDeg + i * 90f;
-                float nx = cx + MathUtils.cosDeg(deg) * prismR;
-                float ny = cy + MathUtils.sinDeg(deg) * prismR;
-                shapeDrawer.line(prevX, prevY, nx, ny, 1.8f + 1.2f * warpFlash);
-                prevX = nx;
-                prevY = ny;
-            }
-        } else {
-            if (soft != null) {
-                float coreD = radius * (0.75f + 0.45f * warpFlash);
-                batch.setColor(0.24f, 0.92f, 1.0f, (0.28f + 0.46f * warpFlash) * alpha);
-                batch.draw(soft, cx - coreD * 0.5f, cy - coreD * 0.5f, coreD, coreD);
-                batch.setColor(Color.WHITE);
-            }
-            c1.set(0.36f, 0.96f, 1.0f, (0.50f + 0.48f * warpFlash) * alpha);
-            shapeDrawer.setColor(c1);
-            shapeDrawer.circle(cx, cy, radius, 2.2f + 2.4f * warpFlash);
-            if (warpFlash > 0.05f) {
-                float burstR = radius * (0.30f + 0.70f * (1f - warpFlash));
-                c2.set(0.88f, 1.0f, 1.0f, 0.85f * warpFlash * alpha);
-                shapeDrawer.setColor(c2);
-                shapeDrawer.circle(cx, cy, burstR, 3.0f * warpFlash + 1f);
+        if (!emissivePass) {
+            c4.set(0.92f, 0.98f, 1.00f, 1f);
+            for (int i = 0; i < 6; i++) {
+                float a = -stateTime * 0.11f + i * 1.0472f + MathUtils.sin(stateTime * 0.8f + i) * 0.18f;
+                float d = radius * (0.24f + 0.40f * ((i * 0.37f) % 1f));
+                float pulse = 0.5f + 0.5f * MathUtils.sin(stateTime * 2.5f + i * 1.7f);
+                c4.a = (0.35f + 0.45f * pulse) * alpha;
+                shapeDrawer.setColor(c4);
+                shapeDrawer.filledCircle(cx + MathUtils.cos(a) * d, cy + MathUtils.sin(a) * d, 1.4f + 0.7f * pulse);
             }
         }
     }
 
-    private void renderParadoxCollapseZone(Texture soft, float cx, float cy, float radius,
+    private void drawMergingEclipseContour(float cx, float cy, float bodyR, float lobeOffset,
+                                           float waistPinch, float axisRad, float lineWidth,
+                                           float alpha, float hiR, float hiG, float hiB) {
+        if (alpha <= 0.01f || bodyR <= 2f) return;
+        final int segments = 36;
+        float cosA = MathUtils.cos(axisRad);
+        float sinA = MathUtils.sin(axisRad);
+        float majorR = bodyR + lobeOffset;
+
+        float prevX = cx + majorR * cosA;
+        float prevY = cy + majorR * sinA;
+        c1.set(hiR, hiG, hiB, alpha);
+
+        for (int i = 1; i <= segments; i++) {
+            float theta = (i / (float) segments) * MathUtils.PI2;
+            float ct = MathUtils.cos(theta);
+            float st = MathUtils.sin(theta);
+            float lx = ct * majorR;
+            float ly = st * bodyR * (1f - waistPinch * st * st);
+            float nx = cx + lx * cosA - ly * sinA;
+            float ny = cy + lx * sinA + ly * cosA;
+
+            float mix = 0.5f + 0.5f * ct; // 1 = Singularity side (violet-gold), 0 = Rift side (frost-cyan)
+            c2.set(
+                MathUtils.lerp(0.76f, hiR, mix),
+                MathUtils.lerp(0.96f, hiG, mix),
+                MathUtils.lerp(1.00f, hiB, mix),
+                alpha);
+            shapeDrawer.line(prevX, prevY, nx, ny, lineWidth, false, c1, c2);
+            prevX = nx;
+            prevY = ny;
+            c1.set(c2);
+        }
+    }
+
+    private void renderParadoxCollapseZone(Texture soft, Texture wispy, float cx, float cy, float radius,
                                            AnomalyZoneComponent zone, float progress,
                                            float stateTime, boolean emissivePass) {
-        if (zone.echoPending) {
-            // Brief unstable aftermath telegraphing the Echo wave
-            float inv = 1f - progress;
-            float r = radius * (0.55f + 0.50f * progress);
-            if (soft != null && emissivePass) {
-                float d = r * 1.6f;
-                batch.setColor(0.35f, 0.95f, 1.0f, 0.35f * inv);
+        // Organic Twin-Orbital Eclipse (~1.20s): binary flight (0-52%), peanut->oval->circle merger (52-84%), pinch + flare (84-100%)
+        float approachT = MathUtils.clamp(progress / 0.84f, 0f, 1f);
+        float smoothApproach = approachT * approachT * (3f - 2f * approachT);
+        float decay = 1f - smoothApproach;
+        float sweepRad = approachT * 2.6f + Math.max(0f, progress - 0.84f) * 1.4f;
+        float cosS = MathUtils.cos(sweepRad);
+        float sinS = MathUtils.sin(sweepRad);
+
+        float sox = zone.singStartOffsetX * decay;
+        float soy = zone.singStartOffsetY * decay;
+        float ox = sox * cosS - soy * sinS;
+        float oy = sox * sinS + soy * cosS;
+        float vx = cx + ox;
+        float vy = cy + oy;
+        float rx = cx - ox;
+        float ry = cy - oy;
+
+        float baseAxisRad = MathUtils.atan2(zone.singStartOffsetY, zone.singStartOffsetX);
+        float axisRad = baseAxisRad + sweepRad;
+        float curHalfDist = (float) Math.sqrt(ox * ox + oy * oy);
+
+        float pinch = progress > 0.84f ? (progress - 0.84f) / 0.16f : 0f;
+        float pinchScale = 1f - 0.38f * pinch;
+        float bodyR = MathUtils.lerp(14f, 30f, smoothApproach) * pinchScale;
+
+        // Geometry-driven organic merger: skin wraps both bodies as soon as their rims approach, morphing peanut -> oval -> circle
+        float touchRatio = curHalfDist / Math.max(1f, bodyR * 1.85f);
+        float contourAlpha = MathUtils.clamp(1.25f - touchRatio, 0f, 1f);
+        float sepNorm = MathUtils.clamp(curHalfDist / Math.max(1f, bodyR * 1.50f), 0f, 1f);
+        float waistPinch = sepNorm * 0.48f;
+        float fadeIn = MathUtils.clamp(progress / 0.08f, 0f, 1f);
+
+        if (!emissivePass) {
+            c2.set(0.44f, 0.84f, 0.96f, 1f);
+            c3.set(0.72f, 0.36f, 0.94f, 1f);
+            drawGroundMistRing(wispy, cx, cy, MathUtils.lerp(radius * 0.82f, bodyR * 1.15f, smoothApproach),
+                -sweepRad * 0.55f, c2, c3, 8, MathUtils.lerp(82f, 30f, smoothApproach), 0.34f * fadeIn, stateTime);
+            if (soft != null) {
+                float d = MathUtils.lerp(radius * 1.75f, bodyR * 4.0f, smoothApproach);
+                batch.setColor(0.24f, 0.08f, 0.48f, (0.24f + 0.38f * progress) * fadeIn);
                 batch.draw(soft, cx - d * 0.5f, cy - d * 0.5f, d, d);
                 batch.setColor(Color.WHITE);
             }
-            c1.set(0.45f, 0.96f, 1.0f, (emissivePass ? 0.85f : 0.65f) * inv);
+        }
+
+        // Phase 1 & 2: Both anomalies continuously spiral inward & shrink directly onto the merging circle
+        float parentAlpha = (progress < 0.82f ? 0.95f : MathUtils.clamp(1f - (progress - 0.82f) / 0.14f, 0f, 1f)) * fadeIn;
+        if (parentAlpha > 0.01f) {
+            float tetherFade = MathUtils.clamp((curHalfDist - bodyR * 0.75f) / Math.max(1f, bodyR * 1.25f), 0f, 1f);
+            if (tetherFade > 0.02f) {
+                float tetherAlpha = tetherFade * (emissivePass ? 0.68f : 0.50f) * fadeIn;
+                c2.set(0.72f, 0.36f, 0.94f, tetherAlpha);
+                c3.set(0.44f, 0.84f, 0.96f, tetherAlpha);
+                shapeDrawer.line(vx, vy, rx, ry, emissivePass ? 3.2f : 1.8f, false, c2, c3);
+            }
+
+            float maxStartR = radius * 0.54f;
+            float startSingR = Math.min(zone.singStartRadius > 0f ? zone.singStartRadius : maxStartR, maxStartR);
+            float startRiftR = Math.min(zone.riftStartRadius > 0f ? zone.riftStartRadius : maxStartR, maxStartR);
+            float singR = MathUtils.lerp(startSingR, bodyR * 1.28f, smoothApproach);
+            float riftR = MathUtils.lerp(startRiftR, bodyR * 1.12f, smoothApproach);
+            float spinDeg = -(approachT * 360f + approachT * approachT * 420f);
+
+            drawCollapsingSpiralVortex(vx, vy, singR, Math.max(9f, bodyR * 0.75f),
+                spinDeg, approachT * 0.80f, 0.85f, parentAlpha, emissivePass);
+            drawRunicFrostRing(rx, ry, riftR, -sweepRad * 0.75f, parentAlpha, approachT * 0.55f, true, emissivePass);
+        }
+
+        // Moving parent cores that physically overlap and coalesce into the unified dark circle
+        float hiR = MathUtils.lerp(0.96f, 1.00f, progress);
+        float hiG = MathUtils.lerp(0.84f, 0.86f, progress);
+        float hiB = MathUtils.lerp(1.00f, 0.76f, progress);
+        if (!emissivePass) {
+            // Singularity dark core travels continuously from (vx, vy) into (cx, cy)
+            c1.set(0.05f, 0.02f, 0.11f, 0.98f * fadeIn);
             shapeDrawer.setColor(c1);
-            shapeDrawer.circle(cx, cy, r, 2.6f * inv + 1f);
-            return;
+            shapeDrawer.filledCircle(vx, vy, bodyR);
+
+            // Chrono Rift core smoothly transitions from icy frost into the merging dark void
+            float soloAlpha = (1f - contourAlpha) * fadeIn;
+            if (soloAlpha > 0.02f) {
+                c2.set(0.74f, 0.95f, 1.00f, 0.55f * soloAlpha);
+                shapeDrawer.setColor(c2);
+                shapeDrawer.filledCircle(rx, ry, bodyR * 0.52f);
+
+                // Individual Singularity rim while separate, smoothly handed off to the merged contour
+                c3.set(hiR, hiG, hiB, 0.90f * soloAlpha);
+                shapeDrawer.setColor(c3);
+                shapeDrawer.circle(vx, vy, bodyR + 1.2f, 2.2f);
+            }
+            if (contourAlpha > 0.01f) {
+                c1.set(0.05f, 0.02f, 0.11f, 0.98f * contourAlpha);
+                shapeDrawer.setColor(c1);
+                shapeDrawer.filledCircle(rx, ry, bodyR);
+                float neckR = bodyR * MathUtils.lerp(0.58f, 1.0f, 1f - sepNorm);
+                shapeDrawer.filledCircle(cx, cy, neckR);
+
+                // Liquid peanut -> oval -> perfect circle dual-tone eclipse rim
+                drawMergingEclipseContour(cx, cy, bodyR + 1.4f, curHalfDist, waistPinch, axisRad,
+                    2.6f + 1.8f * progress + 1.2f * pinch, 0.95f * contourAlpha, hiR, hiG, hiB);
+            }
+        } else {
+            if (soft != null) {
+                float singGlow = bodyR * (3.6f + 2.2f * pinch);
+                batch.setColor(0.72f, 0.36f, 0.94f, (0.42f + 0.36f * pinch) * fadeIn);
+                batch.draw(soft, vx - singGlow * 0.5f, vy - singGlow * 0.5f, singGlow, singGlow);
+
+                float riftGlow = bodyR * (3.0f + 1.6f * pinch);
+                batch.setColor(0.44f, 0.84f, 0.96f, (0.34f + 0.28f * pinch) * fadeIn);
+                batch.draw(soft, rx - riftGlow * 0.5f, ry - riftGlow * 0.5f, riftGlow, riftGlow);
+
+                if (contourAlpha > 0.01f) {
+                    float hotGlow = bodyR * (2.2f + 1.4f * pinch);
+                    batch.setColor(hiR, hiG, hiB, (0.35f + 0.52f * pinch) * contourAlpha);
+                    batch.draw(soft, cx - hotGlow * 0.5f, cy - hotGlow * 0.5f, hotGlow, hotGlow);
+                }
+                batch.setColor(Color.WHITE);
+            }
+            if (contourAlpha > 0.01f) {
+                drawMergingEclipseContour(cx, cy, bodyR + 1.4f, curHalfDist, waistPinch, axisRad,
+                    4.0f + 2.6f * pinch, 0.78f * contourAlpha, hiR, hiG, hiB);
+            }
         }
 
-        // Dramatic 0.22s convergence build-up: violet + cyan rings collapsing into white-gold singularity
-        float ease = progress * progress;
-        float collapseR = radius * (1.0f - 0.82f * ease);
-        float coreR = 10f + 22f * progress;
-
-        if (soft != null) {
-            float glowD = radius * (emissivePass ? 1.55f : 1.90f);
-            batch.setColor(0.75f, 0.36f, 1.0f, (emissivePass ? 0.45f : 0.28f) * (0.4f + 0.6f * progress));
-            batch.draw(soft, cx - glowD * 0.5f, cy - glowD * 0.5f, glowD, glowD);
-            float hotD = coreR * (emissivePass ? 4.8f : 3.0f);
-            batch.setColor(1.0f, 0.90f, 0.98f, (emissivePass ? 0.82f : 0.65f) * progress);
-            batch.draw(soft, cx - hotD * 0.5f, cy - hotD * 0.5f, hotD, hotD);
-            batch.setColor(Color.WHITE);
+        // Phase 3: 4-point star-flare eclipse cross during final pinch
+        if (pinch > 0.05f) {
+            float fl = radius * 0.75f * pinch;
+            c4.set(1.00f, 0.86f, 0.76f, 0.95f * pinch);
+            float w = (emissivePass ? 6.0f : 2.8f) * pinch;
+            shapeDrawer.line(cx - fl, cy, cx + fl, cy, w, false, c4, c4);
+            shapeDrawer.line(cx, cy - fl * 0.75f, cx, cy + fl * 0.75f, w, false, c4, c4);
         }
-
-        c1.set(0.88f, 0.38f, 1.0f, 0.92f);
-        shapeDrawer.setColor(c1);
-        shapeDrawer.circle(cx, cy, collapseR, 2.8f + 2.2f * progress);
-
-        c2.set(0.32f, 0.96f, 1.0f, 0.92f);
-        shapeDrawer.setColor(c2);
-        shapeDrawer.circle(cx, cy, radius * (0.35f + 0.65f * (1f - progress)), 2.2f);
-
-        float baseDeg = stateTime * 420f;
-        c3.set(1.0f, 0.95f, 0.88f, 0.95f);
-        for (int i = 0; i < 6; i++) {
-            float deg = baseDeg + i * 60f;
-            float cos = MathUtils.cosDeg(deg);
-            float sin = MathUtils.sinDeg(deg);
-            Color col = (i % 2 == 0) ? c1 : c2;
-            shapeDrawer.line(cx + cos * collapseR, cy + sin * collapseR,
-                cx + cos * (coreR * 0.5f), cy + sin * (coreR * 0.5f), 2.4f, false, col, c3);
-        }
-
-        shapeDrawer.setColor(c3);
-        shapeDrawer.filledCircle(cx, cy, coreR * 0.55f);
     }
 
     void renderWarpBulletOverlay(TransformComponent transform, BulletComponent bullet, boolean emissivePass) {
@@ -475,13 +758,13 @@ final class PerkVfxRenderer {
         float tailLen = Math.max(18f, transform.size * 2.6f);
         float w = Math.max(2.2f, transform.size * (emissivePass ? 0.42f : 0.30f));
 
-        c1.set(0.28f, 0.94f, 1.0f, emissivePass ? 0.88f : 0.75f);
-        c2.set(0.76f, 0.36f, 1.0f, 0.0f);
+        c1.set(0.68f, 0.94f, 1.00f, emissivePass ? 0.84f : 0.78f);
+        c2.set(0.56f, 0.42f, 0.92f, 0.0f);
         shapeDrawer.line(transform.x, transform.y,
             transform.x - cos * tailLen, transform.y - sin * tailLen, w, false, c1, c2);
 
         if (emissivePass) {
-            c3.set(0.85f, 0.99f, 1.0f, 0.90f);
+            c3.set(0.94f, 0.99f, 1.00f, 0.92f);
             shapeDrawer.setColor(c3);
             shapeDrawer.filledCircle(transform.x, transform.y, Math.max(2.6f, transform.size * 0.35f));
         }

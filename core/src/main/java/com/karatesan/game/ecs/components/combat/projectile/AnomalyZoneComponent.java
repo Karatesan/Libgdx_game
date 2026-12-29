@@ -8,7 +8,7 @@ import com.badlogic.gdx.utils.Pool;
  * Ground anomaly zone spawned by Chaos Theory:
  * Singularity (pull + damage absorption -> collapse implosion),
  * Chrono Rift (slow + vulnerability + bullet Warp Charge),
- * or Paradox Collapse (fusion build-up -> stun detonation + delayed echo wave).
+ * or Paradox Collapse (fusion build-up -> stun detonation).
  */
 public class AnomalyZoneComponent implements Component, Pool.Poolable {
 
@@ -39,12 +39,15 @@ public class AnomalyZoneComponent implements Component, Pool.Poolable {
     public int warpBonusPierce;
     public float warpFlashTimer;
 
-    // Paradox detonation & echo
+    // Paradox detonation
     public float paradoxStunDuration;
-    public float paradoxEchoDelay;
-    public float paradoxEchoDamageRatio;
-    public boolean echoPending;
-    public float echoDamage;
+
+    // Parent offset/radii relative to Paradox midpoint (Rift starts opposite Singularity)
+    public float singStartOffsetX;
+    public float singStartOffsetY;
+    public float singStartRadius;
+    public float riftStartRadius;
+    public float mistEmitAccum;
 
     public float getChargeRatio() {
         if (maxAbsorbedDamage <= 0f) return 0f;
@@ -71,9 +74,10 @@ public class AnomalyZoneComponent implements Component, Pool.Poolable {
         warpBonusPierce = 0;
         warpFlashTimer = 0f;
         paradoxStunDuration = 0f;
-        paradoxEchoDelay = 0f;
-        paradoxEchoDamageRatio = 0f;
-        echoPending = false;
-        echoDamage = 0f;
+        singStartOffsetX = 0f;
+        singStartOffsetY = 0f;
+        singStartRadius = 0f;
+        riftStartRadius = 0f;
+        mistEmitAccum = 0f;
     }
 }

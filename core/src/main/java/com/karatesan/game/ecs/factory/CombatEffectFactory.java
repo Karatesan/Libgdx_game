@@ -125,6 +125,24 @@ public final class CombatEffectFactory {
     public void createAnomalyZone(Entity owner, AnomalyZoneComponent.AnomalyType type, float x, float y,
                                   ChaosTheoryComponent chaos, float carriedAbsorbedDamage) {
         if (chaos == null) return;
+        float fallbackOffset = chaos.paradoxRadius * 0.42f;
+        spawnAnomalyZone(owner, type, x, y, chaos, carriedAbsorbedDamage,
+            -fallbackOffset, 0f, chaos.singularityRadius, chaos.timeBubbleRadius);
+    }
+
+    public void createParadoxCollapse(Entity owner, float x, float y, ChaosTheoryComponent chaos,
+                                      float carriedAbsorbedDamage,
+                                      float singOffsetX, float singOffsetY,
+                                      float singStartRadius, float riftStartRadius) {
+        if (chaos == null) return;
+        spawnAnomalyZone(owner, AnomalyZoneComponent.AnomalyType.PARADOX_COLLAPSE, x, y, chaos,
+            carriedAbsorbedDamage, singOffsetX, singOffsetY, singStartRadius, riftStartRadius);
+    }
+
+    private void spawnAnomalyZone(Entity owner, AnomalyZoneComponent.AnomalyType type, float x, float y,
+                                  ChaosTheoryComponent chaos, float carriedAbsorbedDamage,
+                                  float singOffsetX, float singOffsetY,
+                                  float singStartRadius, float riftStartRadius) {
 
         int maxActiveOfType = (type == AnomalyZoneComponent.AnomalyType.PARADOX_COLLAPSE) ? 0 : chaos.maxZonesPerType;
         if (maxActiveOfType > 0) {
@@ -209,8 +227,10 @@ public final class CombatEffectFactory {
             zone.collapseDamagePercent = chaos.paradoxDamagePercent;
             zone.collapsePullImpulse = chaos.singularityCollapsePullImpulse * 1.25f;
             zone.paradoxStunDuration = chaos.paradoxStunDuration;
-            zone.paradoxEchoDelay = chaos.paradoxEchoDelay;
-            zone.paradoxEchoDamageRatio = chaos.paradoxEchoDamageRatio;
+            zone.singStartOffsetX = singOffsetX;
+            zone.singStartOffsetY = singOffsetY;
+            zone.singStartRadius = singStartRadius > 0f ? singStartRadius : chaos.singularityRadius;
+            zone.riftStartRadius = riftStartRadius > 0f ? riftStartRadius : chaos.timeBubbleRadius;
         }
 
         VisualComponent visual = engine.createComponent(VisualComponent.class);

@@ -69,6 +69,7 @@ public class SpriteBank implements Disposable {
     private final ObjectMap<String, MuzzleMeta> muzzleMap = new ObjectMap<>();
 
     public final Texture softCircle;
+    public final Texture wispyCloud;
     public final Texture contactShadow;
     public final Texture softContactShadow;
     public final Texture shadowCapsule;
@@ -88,6 +89,7 @@ public class SpriteBank implements Disposable {
         }
         loadAtlasIfPresent();
         this.softCircle = buildSoftCircleTexture(64);
+        this.wispyCloud = buildWispyCloudTexture(128);
         this.contactShadow = buildContactShadowTexture(64);
         this.softContactShadow = buildSoftContactShadowTexture(64);
         this.shadowCapsule = buildShadowCapsuleTexture(64, 32);
@@ -386,6 +388,49 @@ public class SpriteBank implements Disposable {
                 float a = MathUtils.clamp(1f - d, 0f, 1f);
                 a = a * a;
                 pm.drawPixel(x, y, Color.rgba8888(1f, 1f, 1f, a));
+            }
+        }
+        Texture tex = new Texture(pm);
+        tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        pm.dispose();
+        return tex;
+    }
+
+    private Texture buildWispyCloudTexture(int size) {
+        final float[] lx = {0.50f, 0.33f, 0.67f, 0.44f, 0.61f, 0.42f, 0.66f, 0.25f, 0.75f};
+        final float[] ly = {0.50f, 0.42f, 0.44f, 0.66f, 0.64f, 0.31f, 0.30f, 0.58f, 0.58f};
+        final float[] lr = {0.38f, 0.27f, 0.28f, 0.27f, 0.24f, 0.22f, 0.19f, 0.19f, 0.17f};
+        final float[] lw = {0.42f, 0.30f, 0.28f, 0.26f, 0.24f, 0.24f, 0.18f, 0.20f, 0.18f};
+
+        Pixmap pm = new Pixmap(size, size, Pixmap.Format.RGBA8888);
+        float invSize = 1f / Math.max(1f, size - 1f);
+        for (int y = 0; y < size; y++) {
+            float ny = y * invSize;
+            float cy = ny - 0.5f;
+            for (int x = 0; x < size; x++) {
+                float nx = x * invSize;
+                float cx = nx - 0.5f;
+                float distC = (float) Math.sqrt(cx * cx + cy * cy);
+                if (distC >= 0.50f) continue;
+
+                float a = 0f;
+                for (int i = 0; i < lx.length; i++) {
+                    float dx = nx - lx[i];
+                    float dy = ny - ly[i];
+                    float d = (float) Math.sqrt(dx * dx + dy * dy);
+                    if (d < lr[i]) {
+                        float inv = 1f - d / lr[i];
+                        a += lw[i] * inv * inv * (3f - 2f * inv);
+                    }
+                }
+                if (distC > 0.48f) {
+                    float edge = MathUtils.clamp((0.50f - distC) / 0.02f, 0f, 1f);
+                    a *= edge * edge * (3f - 2f * edge);
+                }
+                a = MathUtils.clamp(a, 0f, 1f);
+                if (a > 0f) {
+                    pm.drawPixel(x, y, Color.rgba8888(1f, 1f, 1f, a));
+                }
             }
         }
         Texture tex = new Texture(pm);
@@ -993,6 +1038,7 @@ public class SpriteBank implements Disposable {
             atlas = null;
         }
         softCircle.dispose();
+        wispyCloud.dispose();
         contactShadow.dispose();
         softContactShadow.dispose();
         shadowCapsule.dispose();

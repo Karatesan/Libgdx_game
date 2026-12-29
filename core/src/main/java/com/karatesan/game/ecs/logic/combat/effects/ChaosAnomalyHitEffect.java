@@ -8,6 +8,7 @@ import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
 import com.karatesan.game.ecs.components.combat.projectile.AnomalyZoneComponent;
+import com.karatesan.game.ecs.components.core.LifeTimeComponent;
 import com.karatesan.game.ecs.components.core.RunStatsComponent;
 import com.karatesan.game.ecs.components.perks.ChaosTheoryComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
@@ -67,9 +68,41 @@ public class ChaosAnomalyHitEffect implements ProjectileHitEffect {
             float mx = (context.hit.x + ot.x) * 0.5f;
             float my = (context.hit.y + ot.y) * 0.5f;
             float carriedAbsorb = (oz != null ? oz.absorbedDamage : 0f) * chaos.paradoxAbsorbMultiplier;
+            float existingRadius = (oz != null && oz.radius > 0f)
+                ? oz.radius
+                : (spawnGravity ? chaos.timeBubbleRadius : chaos.singularityRadius);
+            float singX = spawnGravity ? context.hit.x : ot.x;
+            float singY = spawnGravity ? context.hit.y : ot.y;
+            float singR;
+            if (spawnGravity) {
+                singR = chaos.singularityRadius;
+            } else {
+                LifeTimeComponent oLife = Mappers.lifeTime.get(overlapping);
+                float oProg = (oLife != null && oLife.maxTime > 0f)
+                    ? MathUtils.clamp(1f - oLife.timer / oLife.maxTime, 0f, 1f) : 0f;
+                singR = MathUtils.lerp(existingRadius, existingRadius * 0.48f, oProg);
+            }
+            float riftR = spawnGravity ? existingRadius : chaos.timeBubbleRadius;
+
+            float sox = singX - mx;
+            float soy = singY - my;
+            float halfDist = (float) Math.sqrt(sox * sox + soy * soy);
+            float minHalfSep = chaos.paradoxRadius * 0.42f;
+            if (halfDist < minHalfSep) {
+                if (halfDist > 1f) {
+                    float scale = minHalfSep / halfDist;
+                    sox *= scale;
+                    soy *= scale;
+                } else {
+                    float ang = MathUtils.random(MathUtils.PI2);
+                    sox = MathUtils.cos(ang) * minHalfSep;
+                    soy = MathUtils.sin(ang) * minHalfSep;
+                }
+            }
+
             factory.markPendingRemoval(overlapping);
-            factory.effects().createAnomalyZone(context.hit.attacker,
-                AnomalyZoneComponent.AnomalyType.PARADOX_COLLAPSE, mx, my, chaos, carriedAbsorb);
+            factory.effects().createParadoxCollapse(context.hit.attacker, mx, my, chaos, carriedAbsorb,
+                sox, soy, singR, riftR);
             chaos.paradoxCooldownTimer = chaos.paradoxCooldown;
             audio.playAt(SoundCue.PERK_CHAOS_PARADOX, mx, my);
         } else {

@@ -37,8 +37,6 @@ public class ChaosTheoryComponent implements PerkComponent, CooldownTickable, Po
     public float paradoxDamagePercent;
     public float paradoxAbsorbMultiplier;
     public float paradoxStunDuration;
-    public float paradoxEchoDelay;
-    public float paradoxEchoDamageRatio;
     public float paradoxCooldown;
 
     // Runtime
@@ -79,8 +77,6 @@ public class ChaosTheoryComponent implements PerkComponent, CooldownTickable, Po
         paradoxDamagePercent = 0f;
         paradoxAbsorbMultiplier = 0f;
         paradoxStunDuration = 0f;
-        paradoxEchoDelay = 0f;
-        paradoxEchoDamageRatio = 0f;
         paradoxCooldown = 0f;
 
         cooldownTimer = 0f;

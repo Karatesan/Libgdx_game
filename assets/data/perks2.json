@@ -2078,7 +2078,7 @@
     "levels": [
       {
         "level": 1,
-        "levelUpDescription": "22% on hit (0.38s CD): Singularity or Rift\nSingularity: pulls, absorbs 25% dmg -> 100% boom\nRift: 55% slow, +30% taken, shots +30% dmg\nOverlap -> Paradox (220% + 0.55s stun + echo)",
+        "levelUpDescription": "22% on hit (0.38s CD): Singularity or Rift\nSingularity: pulls, absorbs 25% dmg -> 100% boom\nRift: 55% slow, +30% taken, shots +30% dmg\nOverlap -> Paradox (220% + 0.55s stun)",
         "effects": [
           {
             "type": "CHAOS_ANOMALY",
@@ -2100,20 +2100,18 @@
             "warpSpeedBonus": 0.25,
             "warpCritChanceBonus": 0.0,
             "warpBonusPierce": 0,
-            "paradoxBuildUpDuration": 0.22,
+            "paradoxBuildUpDuration": 1.20,
             "paradoxRadius": 165.0,
             "paradoxDamagePercent": 2.2,
             "paradoxAbsorbMultiplier": 1.5,
             "paradoxStunDuration": 0.55,
-            "paradoxEchoDelay": 0.18,
-            "paradoxEchoDamageRatio": 0.5,
             "paradoxCooldown": 1.4
           }
         ]
       },
       {
         "level": 2,
-        "levelUpDescription": "30% on hit (0.28s CD): Singularity or Rift\nSingularity: absorbs 32% dmg -> 135% boom\nRift: 60% slow, +40% taken, shots +45% +15% Crit\nOverlap -> Paradox (300% + 0.75s stun + echo)",
+        "levelUpDescription": "30% on hit (0.28s CD): Singularity or Rift\nSingularity: absorbs 32% dmg -> 135% boom\nRift: 60% slow, +40% taken, shots +45% +15% Crit\nOverlap -> Paradox (300% + 0.75s stun)",
         "effects": [
           {
             "type": "CHAOS_ANOMALY",
@@ -2135,20 +2133,18 @@
             "warpSpeedBonus": 0.35,
             "warpCritChanceBonus": 0.15,
             "warpBonusPierce": 0,
-            "paradoxBuildUpDuration": 0.22,
+            "paradoxBuildUpDuration": 1.20,
             "paradoxRadius": 195.0,
             "paradoxDamagePercent": 3.0,
             "paradoxAbsorbMultiplier": 1.5,
             "paradoxStunDuration": 0.75,
-            "paradoxEchoDelay": 0.18,
-            "paradoxEchoDamageRatio": 0.5,
             "paradoxCooldown": 1.1
           }
         ]
       },
       {
         "level": 3,
-        "levelUpDescription": "38% on hit (0.20s CD): Singularity or Rift\nSingularity: absorbs 40% dmg -> 175% boom\nRift: 65% slow, +50% taken, shots +60% +20% Crit +1 Pierce\nOverlap -> Paradox (390% + 0.95s stun + echo)",
+        "levelUpDescription": "38% on hit (0.20s CD): Singularity or Rift\nSingularity: absorbs 40% dmg -> 175% boom\nRift: 65% slow, +50% taken, shots +60% +20% Crit +1 Pierce\nOverlap -> Paradox (390% + 0.95s stun)",
         "effects": [
           {
             "type": "CHAOS_ANOMALY",
@@ -2170,13 +2166,11 @@
             "warpSpeedBonus": 0.45,
             "warpCritChanceBonus": 0.20,
             "warpBonusPierce": 1,
-            "paradoxBuildUpDuration": 0.22,
+            "paradoxBuildUpDuration": 1.20,
             "paradoxRadius": 230.0,
             "paradoxDamagePercent": 3.9,
             "paradoxAbsorbMultiplier": 1.5,
             "paradoxStunDuration": 0.95,
-            "paradoxEchoDelay": 0.18,
-            "paradoxEchoDamageRatio": 0.5,
             "paradoxCooldown": 0.85
           }
         ]

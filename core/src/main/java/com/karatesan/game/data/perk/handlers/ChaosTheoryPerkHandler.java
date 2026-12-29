@@ -50,8 +50,6 @@ public class ChaosTheoryPerkHandler implements PerkHandler {
                 chaos.paradoxDamagePercent = effectNode.getFloat("paradoxDamagePercent", 0f);
                 chaos.paradoxAbsorbMultiplier = effectNode.getFloat("paradoxAbsorbMultiplier", 1f);
                 chaos.paradoxStunDuration = effectNode.getFloat("paradoxStunDuration", 0f);
-                chaos.paradoxEchoDelay = effectNode.getFloat("paradoxEchoDelay", 0f);
-                chaos.paradoxEchoDamageRatio = effectNode.getFloat("paradoxEchoDamageRatio", 0f);
                 chaos.paradoxCooldown = effectNode.getFloat("paradoxCooldown", 0f);
             }
         }

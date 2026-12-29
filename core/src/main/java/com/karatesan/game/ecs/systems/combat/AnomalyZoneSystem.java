@@ -31,37 +31,44 @@ import com.karatesan.game.ecs.logic.combat.RadialPulseHelper;
 import com.karatesan.game.ecs.logic.combat.StatusEffectHelper;
 import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 import com.karatesan.game.ecs.systems.core.CameraSystem;
+import com.karatesan.game.ecs.systems.render.WorldEffectsLayer;
 import com.karatesan.game.ecs.utility.PausableSystem;
 
 /**
  * Drives Chaos Theory's 2-pillar spacetime zones:
  * - Singularity: pulls enemies inward and collapses into an AoE implosion releasing absorbed damage.
  * - Chrono Rift: slows + applies vulnerability to enemies and Warp-Charges player bullets flying through it.
- * - Paradox Collapse: fusion build-up -> stun detonation -> delayed spacetime echo shockwave.
+ * - Paradox Collapse: fusion build-up -> stun detonation.
  */
 public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
 
     private static final float TIME_BUBBLE_EFFECT_DURATION = 0.25f;
     private static final float PARADOX_STUN_IMMUNITY_SEC = 1.8f;
-    private static final Color SINGULARITY_COLLAPSE_COLOR = new Color(0.84f, 0.34f, 1.0f, 1f);
-    private static final Color PARADOX_WAVE1_COLOR = new Color(1.0f, 0.72f, 0.96f, 1f);
-    private static final Color PARADOX_ECHO_COLOR = new Color(0.32f, 0.95f, 1.0f, 1f);
-    private static final Color WARP_BULLET_TINT = new Color(0.45f, 0.96f, 1.0f, 1f);
+    private static final Color SINGULARITY_COLLAPSE_COLOR = new Color(0.72f, 0.36f, 0.94f, 1f);
+    private static final Color PARADOX_BLAST_COLOR = new Color(0.96f, 0.84f, 1.00f, 1f);
+    private static final Color WARP_BULLET_TINT = new Color(0.68f, 0.94f, 1.00f, 1f);
 
     private final EntityFactory factory;
     private final EnemySpatialGrid enemyGrid;
     private final AudioService audio;
     private final CameraSystem cameraSystem;
+    private final WorldEffectsLayer effectsLayer;
     private final IntArray candidates = new IntArray(64);
     private ImmutableArray<Entity> zones;
     private ImmutableArray<Entity> bullets;
 
     public AnomalyZoneSystem(EntityFactory factory, GameContext context, EnemySpatialGrid enemyGrid,
                              CameraSystem cameraSystem) {
+        this(factory, context, enemyGrid, cameraSystem, null);
+    }
+
+    public AnomalyZoneSystem(EntityFactory factory, GameContext context, EnemySpatialGrid enemyGrid,
+                             CameraSystem cameraSystem, WorldEffectsLayer effectsLayer) {
         this.factory = factory;
         this.enemyGrid = enemyGrid;
         this.audio = (context != null && context.getAudio() != null) ? context.getAudio() : NoOpAudioService.INSTANCE;
         this.cameraSystem = cameraSystem;
+        this.effectsLayer = effectsLayer;
     }
 
     @Override
@@ -104,13 +111,9 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
                     applyWarpChargeToBullets(zt.x, zt.y, zone);
                 }
                 case PARADOX_COLLAPSE -> {
-                    if (!zone.echoPending) {
-                        applyGravityPull(zt.x, zt.y, zone.radius, zone.pullSpeed, deltaTime);
-                        if (expiringThisTick) {
-                            detonateParadoxWave1(zone, zt, life, deltaTime);
-                        }
-                    } else if (expiringThisTick) {
-                        detonateParadoxEcho(zone, zt);
+                    applyGravityPull(zt.x, zt.y, zone.radius, zone.pullSpeed, deltaTime);
+                    if (expiringThisTick) {
+                        detonateParadox(zone, zt);
                     }
                 }
             }
@@ -191,6 +194,9 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
             }
 
             zone.warpFlashTimer = 0.22f;
+            if (effectsLayer != null) {
+                effectsLayer.spawnWarpChargePuff(bt.x, bt.y);
+            }
             audio.playAt(SoundCue.PERK_CHAOS_WARP, bt.x, bt.y);
         }
     }
@@ -213,14 +219,16 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
             }
         }
 
+        if (effectsLayer != null) {
+            effectsLayer.spawnSingularityCollapseBurst(zt.x, zt.y, zone.radius);
+        }
         audio.playAt(SoundCue.PERK_CHAOS_COLLAPSE, zt.x, zt.y);
         if (cameraSystem != null) {
             cameraSystem.triggerShake(0.09f, 1.8f + 1.6f * zone.getChargeRatio());
         }
     }
 
-    private void detonateParadoxWave1(AnomalyZoneComponent zone, TransformComponent zt,
-                                      LifeTimeComponent life, float deltaTime) {
+    private void detonateParadox(AnomalyZoneComponent zone, TransformComponent zt) {
         if (factory == null || zone.owner == null) return;
         float dmg = computeCollapseDamage(zone);
         if (dmg <= 0f) return;
@@ -228,7 +236,7 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
         candidates.clear();
         RadialPulseHelper.emitShockwave(factory, enemyGrid, candidates, zone.owner,
             zt.x, zt.y, zone.radius, dmg, 0f,
-            HitSourceType.CHAOS_IMPLOSION, 1, 0, PARADOX_WAVE1_COLOR, 0.36f);
+            HitSourceType.CHAOS_IMPLOSION, 1, 0, PARADOX_BLAST_COLOR, 0.36f);
 
         if (enemyGrid != null) {
             for (int k = 0; k < candidates.size; k++) {
@@ -245,26 +253,11 @@ public class AnomalyZoneSystem extends EntitySystem implements PausableSystem {
             }
         }
 
+        if (effectsLayer != null) {
+            effectsLayer.spawnParadoxBurst(zt.x, zt.y, zone.radius);
+        }
         if (cameraSystem != null) {
             cameraSystem.triggerShake(0.16f, 5.2f);
-        }
-
-        if (zone.paradoxEchoDelay > 0f && zone.paradoxEchoDamageRatio > 0f && life != null) {
-            zone.echoPending = true;
-            zone.echoDamage = dmg * zone.paradoxEchoDamageRatio;
-            life.timer = zone.paradoxEchoDelay + deltaTime;
-            life.maxTime = zone.paradoxEchoDelay;
-        }
-    }
-
-    private void detonateParadoxEcho(AnomalyZoneComponent zone, TransformComponent zt) {
-        if (factory == null || zone.owner == null || zone.echoDamage <= 0f) return;
-        candidates.clear();
-        RadialPulseHelper.emitShockwave(factory, enemyGrid, candidates, zone.owner,
-            zt.x, zt.y, zone.radius * 1.08f, zone.echoDamage, 0f,
-            HitSourceType.CHAOS_IMPLOSION, 1, 0, PARADOX_ECHO_COLOR, 0.28f);
-        if (cameraSystem != null) {
-            cameraSystem.triggerShake(0.08f, 2.6f);
         }
     }
 

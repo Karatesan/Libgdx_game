@@ -27,6 +27,7 @@ import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.utility.State;
 import com.karatesan.game.ecs.components.combat.DelayedBoilerBlastComponent;
+import com.karatesan.game.ecs.components.combat.projectile.AnomalyZoneComponent;
 import com.karatesan.game.ecs.components.combat.projectile.BulletComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ExplosionComponent;
 import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
@@ -103,6 +104,7 @@ public class RenderSystem extends EntitySystem {
     private final Vector2 tmpRecoil = new Vector2();
     private final Vector3 tmpMuzzle = new Vector3();
     private Entity cachedPlayerEntity = null;
+    private int activeChronoRifts = 0;
 
     private final PlayerPoseResolver.ElevatedMuzzleState elevatedMuzzle =
         new PlayerPoseResolver.ElevatedMuzzleState();
@@ -178,6 +180,9 @@ public class RenderSystem extends EntitySystem {
             : (activeExplosions.size <= 8 ? MathUtils.lerp(1.0f, 0.50f, (activeExplosions.size - 3) / 5f) : 0.42f);
         triggerNewExplosionBursts(explosionCrowdAtten);
         triggerSiegeTransitionSmoke();
+        if (effectsLayer != null && simDelta > 0f) {
+            updateAnomalyWorldEffects(simDelta);
+        }
         PlayerPoseResolver.resolveElevatedMuzzle(
             spriteBank, cachedPlayerEntity, tmpRecoil, tmpMuzzle, elevatedMuzzle);
 
@@ -455,6 +460,7 @@ public class RenderSystem extends EntitySystem {
         elevatedEntities.clear();
         floatingTexts.clear();
         cachedPlayerEntity = null;
+        activeChronoRifts = 0;
 
         if (renderables == null) return;
 
@@ -474,7 +480,14 @@ public class RenderSystem extends EntitySystem {
             if (visual != null) {
                 PlayerPoseResolver.advanceVisualAnimation(spriteBank, entity, visual, deltaTime);
                 switch (visual.id) {
-                    case ANOMALY_ZONE, BULLET_TRAIL, PROXIMITY_MINE -> groundEntities.add(entity);
+                    case ANOMALY_ZONE -> {
+                        groundEntities.add(entity);
+                        AnomalyZoneComponent z = Mappers.anomalyZone.get(entity);
+                        if (z != null && z.type == AnomalyZoneComponent.AnomalyType.TIME_BUBBLE) {
+                            activeChronoRifts++;
+                        }
+                    }
+                    case BULLET_TRAIL, PROXIMITY_MINE -> groundEntities.add(entity);
                     case EXPLOSION -> activeExplosions.add(entity);
                     case XP_CRYSTAL, ENEMY -> uprightEntities.add(entity);
                     case PLAYER -> {
@@ -515,6 +528,38 @@ public class RenderSystem extends EntitySystem {
                     }
                     default -> {}
                 }
+            }
+        }
+    }
+
+    private void updateAnomalyWorldEffects(float dt) {
+        float riftRate = 24f / Math.max(1f, 0.55f + 0.45f * activeChronoRifts);
+
+        for (int i = 0, n = groundEntities.size; i < n; i++) {
+            Entity entity = groundEntities.get(i);
+            VisualComponent visual = Mappers.visual.get(entity);
+            if (visual == null || visual.id != VisualId.ANOMALY_ZONE) continue;
+            AnomalyZoneComponent zone = Mappers.anomalyZone.get(entity);
+            TransformComponent t = Mappers.transform.get(entity);
+            if (zone == null || t == null || zone.radius <= 0f) continue;
+
+            switch (zone.type) {
+                case TIME_BUBBLE -> {
+                    zone.mistEmitAccum += dt * riftRate;
+                    int emit = (int) zone.mistEmitAccum;
+                    if (emit > 0) {
+                        if (emit > 4) emit = 4;
+                        zone.mistEmitAccum -= emit;
+                        effectsLayer.spawnChronoRiftMist(t.x, t.y, zone.radius, emit);
+                    }
+                }
+                case GRAVITY_WELL -> {
+                    float charge = zone.getChargeRatio();
+                    effectsLayer.applyAnomalySuction(t.x, t.y, zone.radius,
+                        210f + 180f * charge, 140f + 110f * charge, charge > 0.45f, dt);
+                }
+                case PARADOX_COLLAPSE -> effectsLayer.applyAnomalySuction(
+                    t.x, t.y, zone.radius * 1.2f, 560f, 340f, true, dt);
             }
         }
     }
