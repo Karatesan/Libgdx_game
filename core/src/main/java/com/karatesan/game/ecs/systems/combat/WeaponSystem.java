@@ -414,7 +414,11 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
                 int wolLevel = inv != null ? inv.getLevel("wall_of_lead") : 0;
                 audio.play(SoundCue.SHOTGUN, 1f, -0.03f * Math.max(0, wolLevel - 1));
             }
-            case MINIGUN -> audio.play(SoundCue.MINIGUN_SHOT, 1f, weaponStateComponent.inRedline ? 0.08f : 0f);
+            case MINIGUN -> {
+                if (!audio.hasCue(SoundCue.MINIGUN_FIRE_LOOP)) {
+                    audio.play(SoundCue.MINIGUN_SHOT, 1f, weaponStateComponent.inRedline ? 0.08f : 0f);
+                }
+            }
             case RAILGUN -> audio.playRailgunShot(chargeProgress, fullCharge);
             case SIEGE -> audio.play(SoundCue.SIEGE_SHOT);
             default -> {

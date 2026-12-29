@@ -96,6 +96,7 @@ public class LibGdxAudioService implements AudioService {
 
     private final SoundConfig config;
     private final SoundConfig.MixSettings mix;
+    private final SoundConfig.MusicSettings musicSettings;
     private final AudioSettings settings;
     private final SoundCatalog catalog;
     private final LibGdxMusicController musicController;
@@ -127,6 +128,7 @@ public class LibGdxAudioService implements AudioService {
     public LibGdxAudioService(String configInternalPath) {
         this.config = SoundConfig.load(Gdx.files.internal(configInternalPath));
         this.mix = config.mix != null ? config.mix : new SoundConfig.MixSettings();
+        this.musicSettings = config.music != null ? config.music : new SoundConfig.MusicSettings();
         this.settings = new AudioSettings();
         this.catalog = new SoundCatalog(config);
         this.musicController = new LibGdxMusicController(settings);
@@ -299,6 +301,26 @@ public class LibGdxAudioService implements AudioService {
     }
 
     @Override
+    public void stopCue(SoundCue cue) {
+        if (cue == null) return;
+        int ord = cue.ordinal();
+        if (activeLoops[ord].isRunning()) {
+            activeLoops[ord].clear(true);
+        }
+        VoiceRing[] rings = cueVoices[ord];
+        if (rings != null) {
+            for (int i = 0; i < rings.length; i++) {
+                if (rings[i] != null) rings[i].clear(true);
+            }
+        }
+        for (int i = 0; i < scheduled.length; i++) {
+            if (scheduled[i].active && scheduled[i].cueOrdinal == ord) {
+                scheduled[i].active = false;
+            }
+        }
+    }
+
+    @Override
     public void stopAllLoops() {
         stopStreams(activeLoops);
     }
@@ -366,6 +388,11 @@ public class LibGdxAudioService implements AudioService {
     @Override
     public AudioSettings getSettings() {
         return settings;
+    }
+
+    @Override
+    public SoundConfig.MusicSettings getMusicSettings() {
+        return musicSettings;
     }
 
     @Override

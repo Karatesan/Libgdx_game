@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.PooledEngine;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.glutils.HdpiUtils;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
@@ -175,7 +176,9 @@ public class FirstScreen implements Screen {
         viewport.update(width, height, true);
         uiViewport.update(width, height, true);
         if (renderSystem != null) {
-            renderSystem.resize(viewport.getScreenWidth(), viewport.getScreenHeight());
+            int fbW = HdpiUtils.toBackBufferX(viewport.getScreenWidth());
+            int fbH = HdpiUtils.toBackBufferY(viewport.getScreenHeight());
+            renderSystem.resize(fbW, fbH);
         }
     }
 

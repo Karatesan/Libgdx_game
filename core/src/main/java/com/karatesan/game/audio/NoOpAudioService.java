@@ -10,6 +10,7 @@ public final class NoOpAudioService implements AudioService {
     private static final MusicController NO_OP_MUSIC = new MusicController() {
         @Override public void playTrack(String internalPath, boolean loop, float fadeSeconds) {}
         @Override public void stop(float fadeSeconds) {}
+        @Override public void setTrackVolume(float volume) {}
         @Override public void setDucking(float duckFactor) {}
         @Override public void update(float delta) {}
         @Override public void syncVolume() {}
@@ -30,6 +31,7 @@ public final class NoOpAudioService implements AudioService {
     @Override public void syncLoop(SoundCue loopCue, boolean active, float pitchProgress, float volumeScale) {}
     @Override public boolean hasCue(SoundCue cue) { return false; }
     @Override public float getFootstepDistance() { return 72f; }
+    @Override public void stopCue(SoundCue cue) {}
     @Override public void stopAllLoops() {}
     @Override public void clearScheduled() {}
     @Override public void setListenerPosition(float x, float y, float halfViewWidth) {}
@@ -37,6 +39,7 @@ public final class NoOpAudioService implements AudioService {
     @Override public boolean toggleMute() { return false; }
     @Override public boolean isMuted() { return false; }
     @Override public AudioSettings getSettings() { return null; }
+    @Override public SoundConfig.MusicSettings getMusicSettings() { return null; }
     @Override public MusicController getMusic() { return NO_OP_MUSIC; }
     @Override public void pauseAll() {}
     @Override public void resumeAll() {}

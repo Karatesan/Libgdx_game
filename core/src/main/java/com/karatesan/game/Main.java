@@ -53,34 +53,40 @@ public class Main extends Game {
 
         this.uiFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
 
-        // Card fonts rendered at 1:1 native scale for crisp legibility
+        // Supersample card fonts on HiDPI (e.g. macOS Retina) while preserving logical layout size
+        float fontScale = Math.max(1f, Math.min(2f, Gdx.graphics.getBackBufferScale()));
+
+        // Card fonts rendered at 1:1 physical pixel density for crisp legibility
         FreeTypeFontGenerator.FreeTypeFontParameter titleParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        titleParam.size = 20;
+        titleParam.size = Math.round(20 * fontScale);
         titleParam.color = Color.WHITE;
         titleParam.borderWidth = 0f;
-        titleParam.shadowOffsetX = 1;
-        titleParam.shadowOffsetY = 1;
+        titleParam.shadowOffsetX = Math.round(1 * fontScale);
+        titleParam.shadowOffsetY = Math.round(1 * fontScale);
         titleParam.shadowColor = new Color(0f, 0f, 0f, 0.75f);
         this.cardTitleFont = generator.generateFont(titleParam);
         this.cardTitleFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        this.cardTitleFont.getData().setScale(1f / fontScale);
 
         FreeTypeFontGenerator.FreeTypeFontParameter bodyParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        bodyParam.size = 14;
+        bodyParam.size = Math.round(14 * fontScale);
         bodyParam.color = Color.WHITE;
         bodyParam.borderWidth = 0f;
-        bodyParam.shadowOffsetX = 1;
-        bodyParam.shadowOffsetY = 1;
+        bodyParam.shadowOffsetX = Math.round(1 * fontScale);
+        bodyParam.shadowOffsetY = Math.round(1 * fontScale);
         bodyParam.shadowColor = new Color(0f, 0f, 0f, 0.55f);
         this.cardBodyFont = generator.generateFont(bodyParam);
         this.cardBodyFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        this.cardBodyFont.getData().setScale(1f / fontScale);
         this.cardBodyFont.getData().markupEnabled = true;
 
         FreeTypeFontGenerator.FreeTypeFontParameter smallParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        smallParam.size = 12;
+        smallParam.size = Math.round(12 * fontScale);
         smallParam.color = Color.WHITE;
         smallParam.borderWidth = 0f;
         this.cardSmallFont = generator.generateFont(smallParam);
         this.cardSmallFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        this.cardSmallFont.getData().setScale(1f / fontScale);
         this.cardSmallFont.getData().markupEnabled = true;
 
         generator.dispose();

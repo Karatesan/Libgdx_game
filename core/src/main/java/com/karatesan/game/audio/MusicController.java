@@ -8,6 +8,7 @@ import com.badlogic.gdx.utils.Disposable;
 public interface MusicController extends Disposable {
     void playTrack(String internalPath, boolean loop, float fadeSeconds);
     void stop(float fadeSeconds);
+    void setTrackVolume(float volume);
     void setDucking(float duckFactor);
     void update(float delta);
     void syncVolume();

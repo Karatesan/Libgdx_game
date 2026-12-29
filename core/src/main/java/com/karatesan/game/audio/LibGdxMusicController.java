@@ -16,6 +16,7 @@ public class LibGdxMusicController implements MusicController {
     private float fadeLevel = 0f;
     private float fadeTarget = 0f;
     private float fadeSpeed = 0f;
+    private float trackVolume = 1f;
     private float duckFactor = 1f;
     private boolean stopOnFadeOut = false;
     private boolean pausedByApp = false;
@@ -29,7 +30,9 @@ public class LibGdxMusicController implements MusicController {
         if (internalPath == null || Gdx.files == null || Gdx.audio == null) return;
         if (internalPath.equals(currentPath) && currentMusic != null) {
             currentMusic.setLooping(loop);
-            startFade(1f, fadeSeconds, false);
+            if (stopOnFadeOut || Math.abs(fadeTarget - 1f) > 1e-4f) {
+                startFade(1f, fadeSeconds, false);
+            }
             if (!pausedByApp && !currentMusic.isPlaying()) {
                 applyVolume();
                 currentMusic.play();
@@ -72,6 +75,12 @@ public class LibGdxMusicController implements MusicController {
         } else {
             startFade(0f, fadeSeconds, true);
         }
+    }
+
+    @Override
+    public void setTrackVolume(float volume) {
+        this.trackVolume = MathUtils.clamp(volume, 0f, 1f);
+        applyVolume();
     }
 
     @Override
@@ -149,7 +158,7 @@ public class LibGdxMusicController implements MusicController {
     private void applyVolume() {
         if (currentMusic == null) return;
         float vol = MathUtils.clamp(
-            settings.effectiveVolume(AudioChannel.MUSIC) * duckFactor * fadeLevel,
+            settings.effectiveVolume(AudioChannel.MUSIC) * trackVolume * duckFactor * fadeLevel,
             0f, 1f);
         currentMusic.setVolume(vol);
     }

@@ -16,6 +16,7 @@ public interface AudioService extends Disposable {
     void syncLoop(SoundCue loopCue, boolean active, float pitchProgress, float volumeScale);
     boolean hasCue(SoundCue cue);
     float getFootstepDistance();
+    void stopCue(SoundCue cue);
     void stopAllLoops();
     void clearScheduled();
     void setListenerPosition(float x, float y, float halfViewWidth);
@@ -23,6 +24,7 @@ public interface AudioService extends Disposable {
     boolean toggleMute();
     boolean isMuted();
     AudioSettings getSettings();
+    SoundConfig.MusicSettings getMusicSettings();
     MusicController getMusic();
     void pauseAll();
     void resumeAll();

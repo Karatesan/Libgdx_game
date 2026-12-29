@@ -9,17 +9,23 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.badlogic.gdx.math.MathUtils;
 import com.karatesan.game.audio.AudioService;
+import com.karatesan.game.audio.MusicController;
+import com.karatesan.game.audio.SoundConfig;
 import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.Mappers;
+import com.karatesan.game.ecs.components.combat.projectile.ProjectileTemplateComponent;
 import com.karatesan.game.ecs.components.combat.projectile.TrailSegmentComponent;
 import com.karatesan.game.ecs.components.core.SessionComponent;
 import com.karatesan.game.ecs.components.perks.LastStandComponent;
 import com.karatesan.game.ecs.components.perks.OmegaProtocolComponent;
 import com.karatesan.game.ecs.components.perks.SiegeProtocolComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
+import com.karatesan.game.ecs.components.render.WeaponVisualType;
 import com.karatesan.game.ecs.components.tag.PendingRemovalComponent;
+import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
 import com.karatesan.game.ecs.utility.State;
 
@@ -35,6 +41,8 @@ public class AudioSystem extends EntitySystem {
     private final OrthographicCamera camera;
     private final Viewport viewport;
     private float footstepAccum = 0f;
+    private boolean wasMinigunFiring = false;
+    private State lastMusicState = null;
     private long lastMuteFrameId = -1L;
     private ImmutableArray<Entity> trailSegments;
 
@@ -54,8 +62,11 @@ public class AudioSystem extends EntitySystem {
     @Override
     public void removedFromEngine(Engine engine) {
         trailSegments = null;
+        wasMinigunFiring = false;
+        lastMusicState = null;
         if (context != null) {
             context.getAudio().stopAllLoops();
+            context.getAudio().getMusic().stop(0f);
         }
         super.removedFromEngine(engine);
     }
@@ -82,13 +93,46 @@ public class AudioSystem extends EntitySystem {
         Entity sessionEntity = context.getSession();
         Entity player = context.getPlayer();
         SessionComponent session = sessionEntity != null ? Mappers.session.get(sessionEntity) : null;
+        syncMusic(audio, session);
         if (session == null || player == null || session.currentState != State.PLAYING) {
-            audio.stopAllLoops();
+            boolean inLevelUp = session != null && session.currentState == State.LEVEL_UP;
+            audio.stopCue(SoundCue.MINIGUN_FIRE_TAIL);
+            audio.syncLoop(SoundCue.MINIGUN_FIRE_LOOP, false, 0f, 1f);
+            audio.syncLoop(SoundCue.RAILGUN_CHARGE_LOOP, false, 0f, 1f);
+            audio.syncLoop(SoundCue.MINIGUN_OVERHEAT_LOOP, false, 0f, 1f);
+            audio.syncLoop(SoundCue.PERK_LAST_STAND_LOOP, false, 0f, 1f);
+            audio.syncLoop(SoundCue.PERK_OMEGA_REACTOR_LOOP, false, 0f, 1f);
+            audio.syncLoop(SoundCue.PERK_BULLET_TRAIL_BURN_LOOP, false, 0f, 1f);
+            audio.syncLoop(SoundCue.OFFERING_TICKING_LOOP, inLevelUp, 0f, 1f);
+            wasMinigunFiring = false;
             footstepAccum = 0f;
             return;
         }
 
+        audio.syncLoop(SoundCue.OFFERING_TICKING_LOOP, false, 0f, 1f);
+
+        SiegeProtocolComponent siege = Mappers.siegeProtocol.get(player);
+        boolean deployed = siege != null && siege.deployed;
+
         WeaponStateComponent ws = Mappers.weaponState.get(player);
+        WeaponComponent wpn = Mappers.weapon.get(player);
+        ProjectileTemplateComponent tpl = Mappers.template.get(player);
+        boolean hasAmmo = wpn == null || wpn.maxAmmo <= 0 || (ws != null && ws.currentAmmo > 0);
+        boolean minigunFiring = !deployed
+            && tpl != null && tpl.weaponVisual == WeaponVisualType.MINIGUN
+            && ws != null && ws.isShooting && !ws.overheated && hasAmmo;
+        float minigunPitchProgress = ws != null
+            ? (ws.inRedline ? 1f : MathUtils.clamp(ws.barrelHeat * 0.6f, 0f, 0.5f))
+            : 0f;
+        if (!wasMinigunFiring && minigunFiring) {
+            audio.stopCue(SoundCue.MINIGUN_FIRE_TAIL);
+        }
+        audio.syncLoop(SoundCue.MINIGUN_FIRE_LOOP, minigunFiring, minigunPitchProgress, 1f);
+        if (wasMinigunFiring && !minigunFiring) {
+            audio.play(SoundCue.MINIGUN_FIRE_TAIL);
+        }
+        wasMinigunFiring = minigunFiring;
+
         audio.syncLoop(SoundCue.RAILGUN_CHARGE_LOOP, ws != null && ws.isCharging, ws != null ? ws.chargeProgress : 0f, 1f);
         audio.syncLoop(SoundCue.MINIGUN_OVERHEAT_LOOP, ws != null && ws.overheated, 0f, 1f);
 
@@ -105,8 +149,6 @@ public class AudioSystem extends EntitySystem {
         float footstepDistance = audio.getFootstepDistance();
 
         VelocityComponent vel = Mappers.velocity.get(player);
-        SiegeProtocolComponent siege = Mappers.siegeProtocol.get(player);
-        boolean deployed = siege != null && siege.deployed;
         if (vel != null && !deployed) {
             float speed = (float) Math.sqrt(vel.x * vel.x + vel.y * vel.y);
             if (speed > FOOTSTEP_MIN_SPEED) {
@@ -120,6 +162,30 @@ public class AudioSystem extends EntitySystem {
             }
         } else {
             footstepAccum = 0f;
+        }
+    }
+
+    private void syncMusic(AudioService audio, SessionComponent session) {
+        State currentState = session != null ? session.currentState : null;
+        if (currentState == lastMusicState) return;
+        lastMusicState = currentState;
+
+        MusicController music = audio.getMusic();
+        SoundConfig.MusicSettings ms = audio.getMusicSettings();
+        if (music == null || ms == null || ms.gameplayTrack == null || ms.gameplayTrack.isEmpty()) {
+            return;
+        }
+
+        if (currentState == State.PLAYING) {
+            music.setTrackVolume(ms.gameplayVolume);
+            music.setDucking(1f);
+            music.playTrack(ms.gameplayTrack, true, ms.fadeInSeconds);
+        } else if (currentState == State.LEVEL_UP) {
+            music.setDucking(ms.levelUpDuck);
+        } else if (currentState == State.GAME_OVER) {
+            music.stop(ms.gameOverFadeSeconds);
+        } else {
+            music.stop(0f);
         }
     }
 }

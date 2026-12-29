@@ -11,6 +11,7 @@ import com.badlogic.gdx.utils.ObjectMap;
 public class SoundConfig {
 
     public MixSettings mix = new MixSettings();
+    public MusicSettings music = new MusicSettings();
     public ObjectMap<String, Array<String>> stockAliases = new ObjectMap<>();
     public ObjectMap<String, CueDef> cues = new ObjectMap<>();
 
@@ -24,6 +25,7 @@ public class SoundConfig {
             cfg = new SoundConfig();
         }
         if (cfg.mix == null) cfg.mix = new MixSettings();
+        if (cfg.music == null) cfg.music = new MusicSettings();
         if (cfg.stockAliases == null) cfg.stockAliases = new ObjectMap<>();
         if (cfg.cues == null) cfg.cues = new ObjectMap<>();
         return cfg;
@@ -49,6 +51,16 @@ public class SoundConfig {
         public float minPitchDelta = 0.03f;
 
         public MixSettings() {}
+    }
+
+    public static class MusicSettings {
+        public String gameplayTrack = "";
+        public float gameplayVolume = 0.25f;
+        public float fadeInSeconds = 1.2f;
+        public float levelUpDuck = 0.35f;
+        public float gameOverFadeSeconds = 1.5f;
+
+        public MusicSettings() {}
     }
 
     public static class CueDef {

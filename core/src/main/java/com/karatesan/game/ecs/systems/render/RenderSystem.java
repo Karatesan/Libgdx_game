@@ -13,6 +13,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.glutils.HdpiUtils;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector2;
@@ -186,8 +187,12 @@ public class RenderSystem extends EntitySystem {
         IsoProjection.computeGroundMatrix(camera.combined, groundMatrix);
         IsoProjection.computeElevatedGroundMatrix(camera.combined, IsoProjection.WEAPON_HOVER_Z, elevatedMatrix);
 
-        int fbW = viewport != null ? viewport.getScreenWidth() : Gdx.graphics.getBackBufferWidth();
-        int fbH = viewport != null ? viewport.getScreenHeight() : Gdx.graphics.getBackBufferHeight();
+        int fbW = viewport != null
+            ? HdpiUtils.toBackBufferX(viewport.getScreenWidth())
+            : Gdx.graphics.getBackBufferWidth();
+        int fbH = viewport != null
+            ? HdpiUtils.toBackBufferY(viewport.getScreenHeight())
+            : Gdx.graphics.getBackBufferHeight();
         postProcess.ensureSize(fbW, fbH);
         boolean usePostProcess = postProcess.isReady();
 

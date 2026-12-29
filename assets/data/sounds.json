@@ -18,6 +18,13 @@
     "defaultVolumeJitter": 0.06,
     "minPitchDelta": 0.03
   },
+  "music": {
+    "gameplayTrack": "music/clockwork_foundry.wav",
+    "gameplayVolume": 0.25,
+    "fadeInSeconds": 1.2,
+    "levelUpDuck": 0.35,
+    "gameOverFadeSeconds": 1.5
+  },
   "stockAliases": {},
   "cues": {
     "basic_rifle": {
@@ -25,8 +32,8 @@
       "minIntervalMs": 30,
       "maxVoices": 4,
       "layers": [
-        { "clip": "gun_basic_mech", "volume": 1.00, "pitchMin": 0.95, "pitchMax": 1.05 },
-        { "clip": "gun_basic_steam", "delayMs": 15, "delayJitterMs": 6, "volume": 0.40, "pitchMin": 0.92, "pitchMax": 1.08 }
+        { "clip": "gun_basic_mech", "volume": 0.60, "pitchMin": 0.95, "pitchMax": 1.05 },
+        { "clip": "gun_basic_steam", "delayMs": 15, "delayJitterMs": 6, "volume": 0.46, "pitchMin": 0.92, "pitchMax": 1.08 }
       ]
     },
     "wall_of_lead_shotgun": {
@@ -34,9 +41,9 @@
       "minIntervalMs": 50,
       "maxVoices": 3,
       "layers": [
-        { "clip": "gun_shotgun_blast", "volume": 0.52, "volumeJitter": 0.08, "pitchMin": 0.89, "pitchMax": 1.08 },
+        { "clip": "gun_shotgun_blast", "volume": 0.85, "volumeJitter": 0.08, "pitchMin": 0.89, "pitchMax": 1.08 },
         { "clip": "proc_shotgun_sweetener", "volume": 0.16, "volumeJitter": 0.12, "pitchMin": 0.88, "pitchMax": 1.14 },
-        { "clip": "gun_shotgun_mech", "delayMs": 95, "delayJitterMs": 14, "volume": 0.90, "volumeJitter": 0.10, "pitchMin": 0.92, "pitchMax": 1.07 }
+        { "clip": "gun_shotgun_mech", "delayMs": 95, "delayJitterMs": 14, "volume": 0.70, "volumeJitter": 0.10, "pitchMin": 0.92, "pitchMax": 1.07 }
       ]
     },
     "minigun_shot": {
@@ -44,8 +51,22 @@
       "minIntervalMs": 60,
       "maxVoices": 3,
       "layers": [
-        { "clip": "gun_minigun_shot", "volume": 0.36, "volumeJitter": 0.08, "pitchMin": 0.91, "pitchMax": 1.10 },
+        { "clip": "gun_minigun_shot", "volume": 0.70, "volumeJitter": 0.08, "pitchMin": 0.91, "pitchMax": 1.10 },
         { "clip": "proc_minigun_sweetener", "volume": 0.16, "volumeJitter": 0.12, "pitchMin": 0.90, "pitchMax": 1.14 }
+      ]
+    },
+    "minigun_fire_loop": {
+      "priority": "HIGH",
+      "layers": [
+        { "clip": "gun_gatling_loop_med", "volume": 0.68, "pitchMin": 0.96, "pitchMax": 1.12 }
+      ]
+    },
+    "minigun_fire_tail": {
+      "priority": "HIGH",
+      "minIntervalMs": 80,
+      "maxVoices": 1,
+      "layers": [
+        { "clip": "gun_gatling_tail", "volume": 0.34, "pitchMin": 0.97, "pitchMax": 1.03 }
       ]
     },
     "minigun_overheat_loop": {
@@ -66,7 +87,7 @@
       "maxVoices": 2,
       "layers": [
         { "clip": "gun_railgun_crack", "volume": 0.92, "pitchMin": 0.95, "pitchMax": 1.04 },
-        { "clip": "gun_railgun_ring", "delayMs": 20, "delayJitterMs": 8, "volume": 0.85, "pitchMin": 0.97, "pitchMax": 1.03 },
+        { "clip": "gun_railgun_ring", "delayMs": 20, "delayJitterMs": 8, "volume": 0.56, "pitchMin": 0.97, "pitchMax": 1.03 },
         { "clip": "proc_railgun_sub", "volume": 0.50, "pitchMin": 0.94, "pitchMax": 1.04 }
       ]
     },
@@ -116,7 +137,7 @@
       "minIntervalMs": 50,
       "maxVoices": 2,
       "layers": [
-        { "clip": "gun_siege_boom", "volume": 0.52, "pitchMin": 0.94, "pitchMax": 1.02 },
+        { "clip": "gun_siege_boom", "volume": 0.92, "pitchMin": 0.94, "pitchMax": 1.02 },
         { "clip": "gun_siege_recoil", "delayMs": 55, "delayJitterMs": 12, "volume": 0.65, "pitchMin": 0.95, "pitchMax": 1.05 }
       ]
     },
@@ -125,7 +146,7 @@
       "minIntervalMs": 60,
       "maxVoices": 3,
       "layers": [
-        { "clip": "siege_mine_explode", "volume": 0.60, "pitchMin": 0.92, "pitchMax": 1.08 }
+        { "clip": "siege_mine_explode", "volume": 0.88, "pitchMin": 0.92, "pitchMax": 1.08 }
       ]
     },
     "enemy_hit_light": {
@@ -162,7 +183,7 @@
       "minIntervalMs": 90,
       "maxVoices": 2,
       "layers": [
-        { "clip": "enemy_death_heavy", "volume": 0.58, "pitchMin": 0.92, "pitchMax": 1.04 }
+        { "clip": "enemy_death_heavy", "volume": 0.78, "pitchMin": 0.92, "pitchMax": 1.04 }
       ]
     },
     "enemy_boiler_fuse": {
@@ -170,7 +191,7 @@
       "spatial": true,
       "minIntervalMs": 150,
       "layers": [
-        { "clip": "enemy_boiler_fuse", "volume": 1.00, "pitchMin": 0.96, "pitchMax": 1.06 }
+        { "clip": "enemy_boiler_fuse", "volume": 0.92, "pitchMin": 0.96, "pitchMax": 1.06 }
       ]
     },
     "enemy_boiler_explode": {
@@ -178,7 +199,7 @@
       "minIntervalMs": 60,
       "maxVoices": 3,
       "layers": [
-        { "clip": "enemy_boiler_explode", "volume": 0.72, "pitchMin": 0.90, "pitchMax": 1.08 }
+        { "clip": "enemy_boiler_explode", "volume": 0.90, "pitchMin": 0.90, "pitchMax": 1.08 }
       ]
     },
     "enemy_gunner_fire": {
@@ -194,7 +215,7 @@
       "spatial": true,
       "minIntervalMs": 180,
       "layers": [
-        { "clip": "enemy_charger_windup", "volume": 0.68, "pitchMin": 0.95, "pitchMax": 1.05 }
+        { "clip": "enemy_charger_windup", "volume": 0.86, "pitchMin": 0.95, "pitchMax": 1.05 }
       ]
     },
     "combat_crit": {
@@ -202,7 +223,7 @@
       "minIntervalMs": 65,
       "maxVoices": 2,
       "layers": [
-        { "clip": "combat_crit", "volume": 0.78, "pitchMin": 0.96, "pitchMax": 1.08 }
+        { "clip": "combat_crit", "volume": 0.60, "pitchMin": 0.96, "pitchMax": 1.08 }
       ]
     },
     "combat_ricochet": {
@@ -218,7 +239,7 @@
       "priority": "CRITICAL",
       "minIntervalMs": 80,
       "layers": [
-        { "clip": "player_hurt", "volume": 0.86, "pitchMin": 0.95, "pitchMax": 1.05 }
+        { "clip": "player_hurt", "volume": 0.92, "pitchMin": 0.95, "pitchMax": 1.05 }
       ]
     },
     "player_dodge": {
@@ -241,7 +262,7 @@
       "minIntervalMs": 180,
       "maxVoices": 2,
       "layers": [
-        { "clip": "player_step", "volume": 0.82, "pitchMin": 0.93, "pitchMax": 1.07 }
+        { "clip": "player_step", "volume": 0.19, "volumeJitter": 0.22, "pitchMin": 0.80, "pitchMax": 1.22 }
       ]
     },
     "perk_explosion": {
@@ -257,7 +278,7 @@
       "minIntervalMs": 65,
       "maxVoices": 3,
       "layers": [
-        { "clip": "perk_lightning", "volume": 0.96, "pitchMin": 0.92, "pitchMax": 1.12 }
+        { "clip": "perk_lightning", "volume": 0.78, "pitchMin": 0.92, "pitchMax": 1.12 }
       ]
     },
     "perk_cryo_shatter": {
@@ -279,7 +300,7 @@
       "priority": "CRITICAL",
       "minIntervalMs": 50,
       "layers": [
-        { "clip": "perk_iron_plates", "volume": 0.65, "pitchMin": 0.96, "pitchMax": 1.04 },
+        { "clip": "perk_iron_plates", "volume": 0.86, "pitchMin": 0.96, "pitchMax": 1.04 },
         { "clip": "proc_iron_plates_sub", "volume": 0.42, "pitchMin": 0.94, "pitchMax": 1.06 }
       ]
     },
@@ -309,10 +330,10 @@
     },
     "perk_chaos_rift": {
       "spatial": true,
-      "minIntervalMs": 90,
+      "minIntervalMs": 120,
       "maxVoices": 3,
       "layers": [
-        { "clip": "proc_chaos_rift", "volume": 0.54, "pitchMin": 0.94, "pitchMax": 1.06 }
+        { "clip": "perk_chaos_rift", "volume": 0.58, "pitchMin": 0.90, "pitchMax": 1.10 }
       ]
     },
     "perk_chaos_warp": {
@@ -350,12 +371,19 @@
         { "clip": "level_up", "volume": 0.95 }
       ]
     },
+    "offering_ticking_loop": {
+      "channel": "UI",
+      "priority": "HIGH",
+      "layers": [
+        { "clip": "offering_ticking", "volume": 0.55 }
+      ]
+    },
     "wave_start": {
       "channel": "UI",
       "priority": "HIGH",
       "minIntervalMs": 1500,
       "layers": [
-        { "clip": "wave_start", "volume": 0.40 }
+        { "clip": "wave_start", "volume": 0.68 }
       ]
     },
     "perk_select": {
@@ -587,7 +615,7 @@
       "minIntervalMs": 180,
       "maxVoices": 2,
       "layers": [
-        { "clip": "proc_omega_lance_strike", "volume": 0.66, "pitchMin": 0.93, "pitchMax": 1.07 }
+        { "clip": "perk_omega_lance_strike", "volume": 0.55, "pitchMin": 0.93, "pitchMax": 1.07 }
       ]
     },
     "perk_omega_reactor_loop": {
