@@ -174,8 +174,8 @@ public final class SimulationSystemsRegistrar {
         }
 
         WeaponSystem weaponSystem = clientMode
-            ? new WeaponSystem(entityFactory, context, client.worldEffectsLayer())
-            : new WeaponSystem(entityFactory, context);
+            ? new WeaponSystem(entityFactory, context, config, client.worldEffectsLayer())
+            : new WeaponSystem(entityFactory, context, config);
         if (clientMode) {
             weaponSystem.setSpriteBank(client.spriteBank());
             weaponSystem.setCameraSystem(cameraSystem);

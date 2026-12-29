@@ -7,13 +7,13 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
 
 /**
- * LibGDX streaming {@link Music} controller with smooth volume fades, ducking, and random folder playlists.
+ * LibGDX streaming {@link Music} controller with smooth volume fades, ducking, and playlists.
  */
 public class LibGdxMusicController implements MusicController {
 
     private final AudioSettings settings;
     private Array<String> playlist;
-    private Music currentMusic;
+    private volatile Music currentMusic;
     private String currentPath;
     private String lastTrackPath;
     private boolean playlistActive = false;
@@ -40,14 +40,8 @@ public class LibGdxMusicController implements MusicController {
     @Override
     public void playPlaylist(Array<String> internalPaths, float fadeSeconds) {
         if (internalPaths == null || internalPaths.size == 0 || Gdx.files == null || Gdx.audio == null) return;
-        if (playlistActive && playlist == internalPaths && currentMusic != null) {
-            if (stopOnFadeOut || Math.abs(fadeTarget - 1f) > 1e-4f) {
-                startFade(1f, fadeSeconds, false);
-            }
-            if (!pausedByApp && !currentMusic.isPlaying()) {
-                applyVolume();
-                currentMusic.play();
-            }
+        if (playlistActive && playlist != null && playlist.equals(internalPaths) && currentMusic != null) {
+            resumeCurrent(fadeSeconds);
             return;
         }
 
@@ -60,17 +54,16 @@ public class LibGdxMusicController implements MusicController {
         if (internalPath == null || Gdx.files == null || Gdx.audio == null) return;
         if (internalPath.equals(currentPath) && currentMusic != null) {
             currentMusic.setLooping(loop);
-            if (stopOnFadeOut || Math.abs(fadeTarget - 1f) > 1e-4f) {
-                startFade(1f, fadeSeconds, false);
-            }
-            if (!pausedByApp && !currentMusic.isPlaying()) {
-                applyVolume();
-                currentMusic.play();
-            }
+            resumeCurrent(fadeSeconds);
             return;
         }
         FileHandle handle = Gdx.files.internal(internalPath);
-        if (!handle.exists()) return;
+        if (!handle.exists()) {
+            if (Gdx.app != null) {
+                Gdx.app.error("Audio", "Missing music file: " + internalPath);
+            }
+            return;
+        }
 
         disposeCurrent();
         try {
@@ -198,6 +191,16 @@ public class LibGdxMusicController implements MusicController {
         int idx = MathUtils.random(count - 2);
         if (idx >= avoidIdx) idx++;
         return playlist.get(idx);
+    }
+
+    private void resumeCurrent(float fadeSeconds) {
+        if (stopOnFadeOut || Math.abs(fadeTarget - 1f) > 1e-4f) {
+            startFade(1f, fadeSeconds, false);
+        }
+        if (!pausedByApp && !currentMusic.isPlaying()) {
+            applyVolume();
+            currentMusic.play();
+        }
     }
 
     private void startFade(float target, float duration, boolean stopWhenDone) {

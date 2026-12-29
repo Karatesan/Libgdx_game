@@ -99,7 +99,6 @@ public class AudioSystem extends EntitySystem {
             audio.stopCue(SoundCue.MINIGUN_FIRE_TAIL);
             audio.syncLoop(SoundCue.MINIGUN_FIRE_LOOP, false, 0f, 1f);
             audio.syncLoop(SoundCue.RAILGUN_CHARGE_LOOP, false, 0f, 1f);
-            audio.syncLoop(SoundCue.MINIGUN_OVERHEAT_LOOP, false, 0f, 1f);
             audio.syncLoop(SoundCue.PERK_LAST_STAND_LOOP, false, 0f, 1f);
             audio.syncLoop(SoundCue.PERK_OMEGA_REACTOR_LOOP, false, 0f, 1f);
             audio.syncLoop(SoundCue.PERK_BULLET_TRAIL_BURN_LOOP, false, 0f, 1f);
@@ -134,7 +133,6 @@ public class AudioSystem extends EntitySystem {
         wasMinigunFiring = minigunFiring;
 
         audio.syncLoop(SoundCue.RAILGUN_CHARGE_LOOP, ws != null && ws.isCharging, ws != null ? ws.chargeProgress : 0f, 1f);
-        audio.syncLoop(SoundCue.MINIGUN_OVERHEAT_LOOP, ws != null && ws.overheated, 0f, 1f);
 
         LastStandComponent ls = Mappers.lastStand.get(player);
         audio.syncLoop(SoundCue.PERK_LAST_STAND_LOOP, ls != null && ls.isActive, 0f, 1f);
@@ -172,23 +170,14 @@ public class AudioSystem extends EntitySystem {
 
         MusicController music = audio.getMusic();
         SoundConfig.MusicSettings ms = audio.getMusicSettings();
-        if (music == null || ms == null) {
-            return;
-        }
-        boolean hasPlaylist = ms.gameplayTracks != null && ms.gameplayTracks.size > 0;
-        boolean hasTrack = ms.gameplayTrack != null && !ms.gameplayTrack.isEmpty();
-        if (!hasPlaylist && !hasTrack) {
+        if (music == null || ms == null || ms.gameplayTracks == null || ms.gameplayTracks.size == 0) {
             return;
         }
 
         if (currentState == State.PLAYING) {
             music.setTrackVolume(ms.gameplayVolume);
             music.setDucking(1f);
-            if (hasPlaylist) {
-                music.playPlaylist(ms.gameplayTracks, ms.fadeInSeconds);
-            } else {
-                music.playTrack(ms.gameplayTrack, true, ms.fadeInSeconds);
-            }
+            music.playPlaylist(ms.gameplayTracks, ms.fadeInSeconds);
         } else if (currentState == State.LEVEL_UP) {
             music.setDucking(ms.levelUpDuck);
         } else if (currentState == State.GAME_OVER) {

@@ -46,10 +46,6 @@ final class ProceduralPerkSynths {
                 rng -> modalBank(rng, 0.27f,
                     new float[]{1040f, 2080f, 3110f}, new float[]{4.8f, 7.2f, 10.5f}, new float[]{0.58f, 0.28f, 0.14f},
                     0.012f, 3200f));
-            case "proc_railgun_lock" -> variants(3, 0xAA3B4C5D, 0.84f,
-                rng -> modalBank(rng, 0.15f,
-                    new float[]{880f, 1320f, 1760f}, new float[]{7.5f, 9.5f, 13f}, new float[]{0.50f, 0.34f, 0.20f},
-                    0.010f, 2600f));
             case "proc_soul_harvest_hit" -> variants(3, 0xBB4C5D6E, 0.80f,
                 rng -> modalBank(rng, 0.08f,
                     new float[]{2800f, 4150f, 5400f}, new float[]{15f, 19f, 24f}, new float[]{0.48f, 0.32f, 0.20f},
@@ -77,7 +73,6 @@ final class ProceduralPerkSynths {
 
             // Wave 3C — seamless loops (phase-locked tones + equal-power noise crossfade)
             case "proc_railgun_charge_loop" -> railgunChargeLoop();
-            case "proc_minigun_overheat_loop" -> minigunOverheatLoop();
             case "proc_last_stand_loop" -> lastStandLoop();
             case "proc_bullet_trail_burn_loop" -> bulletTrailBurnLoop();
             case "proc_omega_reactor_loop" -> omegaReactorLoop();
@@ -260,24 +255,6 @@ final class ProceduralPerkSynths {
             },
             (i, sec, rng) -> (0.36f * cycleSin(i, n, 220) + 0.34f * cycleSin(i, n, 223)
                 + 0.18f * cycleSin(i, n, 440) + 0.22f * cycleSin(i, n, 240)) * 0.72f);
-    }
-
-    private static float[][] minigunOverheatLoop() {
-        final int n = samples(1.5f);
-        final Svf steam = new Svf();
-        final float[] ping = {0f, 0f, 3800f}; // phase, env, hz
-        return seamlessLoop(1.5f, 0.15f, 0x4B2200FF, 0.78f,
-            (i, sec, rng) -> {
-                float cut = 1450f + 420f * cycleSin(i, n, 2) + 180f * cycleSin(i, n, 4);
-                float hiss = steam.band(rng.nextNoise(), cut, 0.46f) * 0.88f;
-                if (ping[1] <= 0.001f && rng.range(0f, 1f) < 0.00018f) {
-                    ping[1] = 0.35f;
-                    ping[2] = rng.range(3400f, 4600f);
-                }
-                ping[0] += omega(ping[2]);
-                ping[1] *= 0.9992f;
-                return hiss + sinf(ping[0]) * ping[1];
-            }, null);
     }
 
     private static float[][] lastStandLoop() {

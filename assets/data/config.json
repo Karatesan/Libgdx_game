@@ -166,5 +166,17 @@
   "ricochetBaseRetention": 0.85,
   "ricochetMaxBounceRange": 700,
   "explosionRadius": 80,
-  "explosionDamageRatio": 0.50
+  "explosionDamageRatio": 0.50,
+
+  "gatlingOverheatCoolRate": 0.55,
+  "gatlingIdleCoolRate": 0.48,
+  "gatlingOverheatRecoveryThreshold": 0.25,
+  "gatlingRedlineMinCooldown": 0.055,
+  "gatlingRedlineThreshold": 0.65,
+  "gatlingHeatPerShotLv1": 0.032,
+  "gatlingHeatPerShotLv2": 0.028,
+  "gatlingHeatPerShotLv3": 0.025,
+  "gatlingRedlineFireRateBonusLv1": 0.25,
+  "gatlingRedlineFireRateBonusLv2": 0.35,
+  "gatlingRedlineFireRateBonusLv3": 0.45
 }

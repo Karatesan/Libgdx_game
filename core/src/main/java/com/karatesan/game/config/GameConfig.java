@@ -77,6 +77,19 @@ public class GameConfig {
     public float explosionRadius = 60f;
     public float explosionDamageRatio = 0.50f;
 
+    // ── Gatling Heat & Overheat ─────────────────────────
+    public float gatlingOverheatCoolRate = 0.55f;
+    public float gatlingIdleCoolRate = 0.48f;
+    public float gatlingOverheatRecoveryThreshold = 0.25f;
+    public float gatlingRedlineMinCooldown = 0.055f;
+    public float gatlingRedlineThreshold = 0.65f;
+    public float gatlingHeatPerShotLv1 = 0.032f;
+    public float gatlingHeatPerShotLv2 = 0.028f;
+    public float gatlingHeatPerShotLv3 = 0.025f;
+    public float gatlingRedlineFireRateBonusLv1 = 0.25f;
+    public float gatlingRedlineFireRateBonusLv2 = 0.35f;
+    public float gatlingRedlineFireRateBonusLv3 = 0.45f;
+
     private GameConfig() {}
 
     public static GameConfig load() {

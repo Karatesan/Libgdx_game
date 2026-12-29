@@ -203,7 +203,7 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
         wpn.chargeMoveSpeedMultiplier = 1f;
         wpn.heatEnabled = false;
         wpn.heatPerShot = 0f;
-        wpn.redlineThreshold = 0.65f;
+        wpn.redlineThreshold = config.gatlingRedlineThreshold;
         wpn.redlineFireRateBonus = 0f;
 
         if (inv != null) {
@@ -225,9 +225,11 @@ import com.karatesan.game.ecs.components.weapon.WeaponComponent;
             int gatlingLvl = inv.getLevel("gatling_core");
             if (gatlingLvl > 0) {
                 wpn.heatEnabled = true;
-                wpn.heatPerShot = gatlingLvl == 1 ? 0.032f : (gatlingLvl == 2 ? 0.028f : 0.025f);
-                wpn.redlineThreshold = 0.65f;
-                wpn.redlineFireRateBonus = gatlingLvl == 1 ? 0.25f : (gatlingLvl == 2 ? 0.35f : 0.45f);
+                wpn.heatPerShot = gatlingLvl == 1 ? config.gatlingHeatPerShotLv1
+                    : (gatlingLvl == 2 ? config.gatlingHeatPerShotLv2 : config.gatlingHeatPerShotLv3);
+                wpn.redlineThreshold = config.gatlingRedlineThreshold;
+                wpn.redlineFireRateBonus = gatlingLvl == 1 ? config.gatlingRedlineFireRateBonusLv1
+                    : (gatlingLvl == 2 ? config.gatlingRedlineFireRateBonusLv2 : config.gatlingRedlineFireRateBonusLv3);
             }
         }
 

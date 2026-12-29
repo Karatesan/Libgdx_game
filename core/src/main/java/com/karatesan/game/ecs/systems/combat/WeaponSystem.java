@@ -18,6 +18,7 @@ import com.karatesan.game.ecs.components.perks.PerkInventoryComponent;
 import com.karatesan.game.ecs.components.perks.SiegeProtocolComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponComponent;
 import com.karatesan.game.ecs.components.weapon.WeaponStateComponent;
+import com.karatesan.game.config.GameConfig;
 import com.karatesan.game.config.GameContext;
 import com.karatesan.game.ecs.components.physics.InputComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
@@ -36,6 +37,9 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
 
     private static final int MAX_SHOTS_PER_FRAME = 3;
     private static final float SEEKER_SALVO_DELAY = 0.10f;
+    private static final float GATLING_COOL_SMOKE_THRESHOLD = 0.35f;
+    private static final float GATLING_OVERHEAT_SMOKE_INTERVAL = 0.06f;
+    private static final float GATLING_COOL_SMOKE_INTERVAL = 0.11f;
     private static final Color PRISM_BULLET_COLOR = new Color(0.58f, 0.86f, 0.88f, 1f);
     private static final Color BASIC_FLASH_COLOR = new Color(1.0f, 0.84f, 0.36f, 1f);
     private static final Color MINIGUN_FLASH_COLOR = new Color(1.0f, 0.68f, 0.24f, 1f);
@@ -45,19 +49,21 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
 
     private final EntityFactory entityFactory;
     private final GameContext context;
+    private final GameConfig config;
     private final WorldEffectsLayer effectsLayer;
     private SpriteBank spriteBank;
     private CameraSystem cameraSystem;
     private final Vector2 tmpRecoil = new Vector2();
     private final Vector3 tmpMuzzle = new Vector3();
 
-    public WeaponSystem(EntityFactory entityFactory, GameContext context) {
-        this(entityFactory, context, null);
+    public WeaponSystem(EntityFactory entityFactory, GameContext context, GameConfig config) {
+        this(entityFactory, context, config, null);
     }
 
-    public WeaponSystem(EntityFactory entityFactory, GameContext context, WorldEffectsLayer effectsLayer) {
+    public WeaponSystem(EntityFactory entityFactory, GameContext context, GameConfig config, WorldEffectsLayer effectsLayer) {
         this.entityFactory = entityFactory;
         this.context = context;
+        this.config = config;
         this.effectsLayer = effectsLayer;
     }
 
@@ -100,19 +106,22 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
         if (weaponStateComponent.barrelHeat > 0f || weaponStateComponent.overheated) {
             if (weapon.heatEnabled) {
                 if (!weaponStateComponent.isShooting || weaponStateComponent.overheated) {
-                    float coolRate = weaponStateComponent.overheated ? 0.55f : 0.48f;
+                    float coolRate = weaponStateComponent.overheated
+                        ? config.gatlingOverheatCoolRate
+                        : config.gatlingIdleCoolRate;
                     weaponStateComponent.barrelHeat = Math.max(0f, weaponStateComponent.barrelHeat - deltaTime * coolRate);
                 }
-                if (weaponStateComponent.overheated && weaponStateComponent.barrelHeat <= 0.25f) {
+                if (weaponStateComponent.overheated && weaponStateComponent.barrelHeat <= config.gatlingOverheatRecoveryThreshold) {
                     weaponStateComponent.overheated = false;
-                    context.getAudio().play(SoundCue.GATLING_COOLDOWN_READY);
                 }
                 if (bulletData.weaponVisual == WeaponVisualType.MINIGUN
-                        && (weaponStateComponent.overheated || (weaponStateComponent.barrelHeat > 0.35f && !weaponStateComponent.isShooting))
+                        && (weaponStateComponent.overheated || (weaponStateComponent.barrelHeat > GATLING_COOL_SMOKE_THRESHOLD && !weaponStateComponent.isShooting))
                         && effectsLayer != null) {
                     weaponStateComponent.coolSmokeTimer -= deltaTime;
                     if (weaponStateComponent.coolSmokeTimer <= 0f) {
-                        weaponStateComponent.coolSmokeTimer = weaponStateComponent.overheated ? 0.06f : 0.11f;
+                        weaponStateComponent.coolSmokeTimer = weaponStateComponent.overheated
+                            ? GATLING_OVERHEAT_SMOKE_INTERVAL
+                            : GATLING_COOL_SMOKE_INTERVAL;
                         resolveMuzzlePos(player, transform, bulletData, tmpMuzzle);
                         effectsLayer.spawnHeatWisp(tmpMuzzle.x, tmpMuzzle.y, tmpMuzzle.z);
                     }
@@ -120,16 +129,16 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
                     weaponStateComponent.coolSmokeTimer = 0f;
                 }
             } else {
-                weaponStateComponent.barrelHeat = Math.max(0f, weaponStateComponent.barrelHeat - deltaTime * 0.42f);
+                weaponStateComponent.barrelHeat = Math.max(0f, weaponStateComponent.barrelHeat - deltaTime * config.gatlingIdleCoolRate);
                 weaponStateComponent.overheated = false;
                 weaponStateComponent.inRedline = false;
                 if (bulletData.weaponVisual == WeaponVisualType.MINIGUN
-                        && weaponStateComponent.barrelHeat > 0.35f
+                        && weaponStateComponent.barrelHeat > GATLING_COOL_SMOKE_THRESHOLD
                         && !weaponStateComponent.isShooting
                         && effectsLayer != null) {
                     weaponStateComponent.coolSmokeTimer -= deltaTime;
                     if (weaponStateComponent.coolSmokeTimer <= 0f) {
-                        weaponStateComponent.coolSmokeTimer = 0.11f;
+                        weaponStateComponent.coolSmokeTimer = GATLING_COOL_SMOKE_INTERVAL;
                         resolveMuzzlePos(player, transform, bulletData, tmpMuzzle);
                         effectsLayer.spawnHeatWisp(tmpMuzzle.x, tmpMuzzle.y, tmpMuzzle.z);
                     }
@@ -138,13 +147,9 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
                 }
             }
         }
-        boolean prevRedline = weaponStateComponent.inRedline;
         weaponStateComponent.inRedline = weapon.heatEnabled
             && !weaponStateComponent.overheated
             && weaponStateComponent.barrelHeat >= weapon.redlineThreshold;
-        if (!prevRedline && weaponStateComponent.inRedline) {
-            context.getAudio().play(SoundCue.GATLING_REDLINE_WARN);
-        }
 
         // ── Railgun Tech: hold-to-charge, release-to-fire (gated by fireCooldown) ──
         if (weapon.chargeEnabled) {
@@ -154,17 +159,9 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
 
             if (weaponStateComponent.isShooting) {
                 if (readyToShoot) {
-                    boolean wasCharging = weaponStateComponent.isCharging;
                     weaponStateComponent.isCharging = true;
-                    if (!wasCharging) {
-                        context.getAudio().play(SoundCue.RAILGUN_CHARGE_ENGAGE);
-                    }
                     float dur = Math.max(0.05f, weapon.chargeDuration);
-                    float prevCharge = weaponStateComponent.chargeProgress;
-                    weaponStateComponent.chargeProgress = Math.min(1f, prevCharge + deltaTime / dur);
-                    if (prevCharge < 0.999f && weaponStateComponent.chargeProgress >= 0.999f) {
-                        context.getAudio().play(SoundCue.RAILGUN_CHARGE_FULL);
-                    }
+                    weaponStateComponent.chargeProgress = Math.min(1f, weaponStateComponent.chargeProgress + deltaTime / dur);
                 }
                 weaponStateComponent.wasShooting = true;
                 return;
@@ -200,7 +197,7 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
 
         float effectiveCooldown = weapon.fireCooldown;
         if (weapon.heatEnabled && weaponStateComponent.inRedline) {
-            effectiveCooldown = Math.max(0.055f, weapon.fireCooldown / (1f + weapon.redlineFireRateBonus));
+            effectiveCooldown = Math.max(config.gatlingRedlineMinCooldown, weapon.fireCooldown / (1f + weapon.redlineFireRateBonus));
         }
 
         weaponStateComponent.shootTimer += deltaTime;
@@ -262,12 +259,9 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
 
         if (!weaponStateComponent.isShooting || (weapon.heatEnabled && weaponStateComponent.overheated)
                 || (weapon.maxAmmo > 0 && weaponStateComponent.currentAmmo <= 0)) {
-            if (weaponStateComponent.isShooting && !weaponStateComponent.wasShooting) {
-                if (weapon.heatEnabled && weaponStateComponent.overheated) {
-                    context.getAudio().play(SoundCue.GATLING_DRY_FIRE);
-                } else if (weapon.maxAmmo > 0 && weaponStateComponent.currentAmmo <= 0) {
-                    context.getAudio().play(SoundCue.SHOTGUN_DRY_FIRE);
-                }
+            if (weaponStateComponent.isShooting && !weaponStateComponent.wasShooting
+                    && weapon.maxAmmo > 0 && weaponStateComponent.currentAmmo <= 0) {
+                context.getAudio().play(SoundCue.SHOTGUN_DRY_FIRE);
             }
             weaponStateComponent.shootTimer = Math.min(weaponStateComponent.shootTimer, effectiveCooldown);
             weaponStateComponent.wasShooting = weaponStateComponent.isShooting;
@@ -302,7 +296,7 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
                     if (weaponStateComponent.barrelHeat >= 1f) {
                         weaponStateComponent.overheated = true;
                         weaponStateComponent.inRedline = false;
-                        context.getAudio().play(SoundCue.GATLING_OVERHEAT_TRIP);
+                        context.getAudio().play(SoundCue.GATLING_COOLDOWN);
                         shotsFired++;
                         break;
                     }
@@ -360,9 +354,6 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
         WeaponVisualType baseVisualShot = bulletData.weaponVisual != null ? bulletData.weaponVisual : WeaponVisualType.BASIC;
         WeaponVisualType effectiveVisualShot = siegeDeployedShot ? WeaponVisualType.SIEGE : baseVisualShot;
         weaponStateComponent.shotSequence++;
-        if (legacyMinigunHeat && !weapon.heatEnabled && effectiveVisualShot == WeaponVisualType.MINIGUN) {
-            weaponStateComponent.barrelHeat = Math.min(1f, weaponStateComponent.barrelHeat + 0.13f);
-        }
         AudioService audio = context.getAudio();
         PerkInventoryComponent inv = Mappers.perks.get(player);
         boolean hasSeeker = inv != null && inv.getLevel("seeker_barrage") > 0;
