@@ -6,6 +6,8 @@ package com.karatesan.game.ecs.components.render;
 public enum VfxType {
     MUZZLE_FLASH,
     SHOCKWAVE_RING,
+    SIEGE_REPULSE,
+    CANNON_SHOCKWAVE,
     LIGHTNING_ARC,
     CRYO_SHATTER,
     OMEGA_LANCE_BEAM,

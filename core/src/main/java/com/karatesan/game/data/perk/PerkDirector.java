@@ -65,7 +65,7 @@ public class PerkDirector {
     private final ObjectSet<String> debugFilter = ObjectSet.with();
     // Debug-only starting perks: leave empty for normal play.
     // Entries use "perk_id" (level 1) or "perk_id:level", e.g. {"bloodthirst", "railgun_tech:2"}.
-    private final String[] debugStartingPerks = {"explosive_rounds"};
+    private final String[] debugStartingPerks = {"siege_protocol"};
 
     public PerkDirector(PerkRegistry registry, BlueprintRegistry blueprints, GameConfig config) {
         if (config.waves.size <= 0) {

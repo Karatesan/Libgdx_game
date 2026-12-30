@@ -14,6 +14,7 @@ import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
 import com.karatesan.game.ecs.components.combat.projectile.ProximityMineComponent;
 import com.karatesan.game.ecs.components.perks.SiegeProtocolComponent;
+import com.karatesan.game.ecs.components.render.VfxType;
 import com.karatesan.game.ecs.components.physics.InputComponent;
 import com.karatesan.game.ecs.components.physics.TransformComponent;
 import com.karatesan.game.ecs.components.physics.VelocityComponent;
@@ -115,7 +116,7 @@ public class SiegeProtocolSystem extends EntitySystem implements PausableSystem 
                     float repulseDmg = (wpn != null && off != null) ? WeaponComponent.averageDamage(wpn, off) : 10f;
                     RadialPulseHelper.emitShockwave(factory, enemyGrid, queryCandidates, player, pt.x, pt.y,
                         siege.repulseRadius, repulseDmg, siege.repulseKnockback, HitSourceType.SIEGE, 1, 0,
-                        REPULSE_COLOR, 0.25f);
+                        REPULSE_COLOR, 0.52f, VfxType.SIEGE_REPULSE);
                     siege.repulseCooldownTimer = siege.repulseCooldown;
                 }
             }

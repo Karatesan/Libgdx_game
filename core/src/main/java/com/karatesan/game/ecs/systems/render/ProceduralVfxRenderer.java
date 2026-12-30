@@ -71,6 +71,8 @@ final class ProceduralVfxRenderer {
         switch (vfx.type) {
             case MUZZLE_FLASH -> renderMuzzleFlash(transform, vfx, progress);
             case SHOCKWAVE_RING -> renderShockwaveRing(transform, vfx, progress);
+            case SIEGE_REPULSE -> renderSiegeRepulse(transform, vfx, progress, false, false);
+            case CANNON_SHOCKWAVE -> renderCannonShockwaveGround(transform, vfx, progress, false);
             case LIGHTNING_ARC -> renderLightningArc(transform, vfx, progress);
             case CRYO_SHATTER -> renderCryoShatter(transform, vfx, progress);
             case OMEGA_LANCE_BEAM -> renderOmegaLanceBeam(transform, vfx, progress);
@@ -240,6 +242,222 @@ final class ProceduralVfxRenderer {
         shapeDrawer.circle(transform.x, transform.y, radius, 3.5f * alpha + 1.2f);
     }
 
+    /** Draws a segmented arc around (cx, cy) without allocating. */
+    private void drawArcPoly(float cx, float cy, float radius, float startRad, float endRad,
+                             int segments, float width, Color color) {
+        if (segments <= 0 || radius <= 0.5f) return;
+        float step = (endRad - startRad) / segments;
+        float px = cx + MathUtils.cos(startRad) * radius;
+        float py = cy + MathUtils.sin(startRad) * radius;
+        for (int i = 1; i <= segments; i++) {
+            float a = startRad + i * step;
+            float nx = cx + MathUtils.cos(a) * radius;
+            float ny = cy + MathUtils.sin(a) * radius;
+            shapeDrawer.line(px, py, nx, ny, width, false, color, color);
+            px = nx;
+            py = ny;
+        }
+    }
+
+    /** Shared notched AoE perimeter indicator + fast inner pressure front for explosions and Siege shells. */
+    private void drawNotchedBlastRing(float cx, float cy, float maxR, float timeSec, float ringDur,
+                                      Color accent, boolean emissivePass, float crowdAtten) {
+        if (maxR <= 1f || timeSec < 0f || timeSec >= ringDur) return;
+        float rp = timeSec / ringDur;
+        float snap = MathUtils.clamp(timeSec / 0.08f, 0f, 1f);
+        float rCur = maxR * (0.86f + 0.14f * snap);
+        float ra = (rp < 0.36f ? 0.92f : 0.92f * (1f - (rp - 0.36f) / 0.64f)) * crowdAtten;
+        if (ra <= 0.01f) return;
+
+        if (!emissivePass) {
+            c1.set(accent.r, accent.g, accent.b, 0.12f * ra);
+            shapeDrawer.setColor(c1);
+            shapeDrawer.filledCircle(cx, cy, rCur);
+        }
+
+        c2.set(accent.r, accent.g, accent.b, (emissivePass ? 0.62f : 0.90f) * ra);
+        float rimW = (emissivePass ? 2.0f : 2.4f);
+        for (int i = 0; i < 8; i++) {
+            float a0 = i * (MathUtils.PI * 0.25f) + 0.09f;
+            float a1 = (i + 1) * (MathUtils.PI * 0.25f) - 0.09f;
+            drawArcPoly(cx, cy, rCur, a0, a1, 5, rimW, c2);
+        }
+
+        c3.set(1f, 0.92f, 0.72f, (emissivePass ? 0.72f : 0.94f) * ra);
+        for (int k = 0; k < 4; k++) {
+            float ak = k * (MathUtils.PI * 0.5f);
+            float cos = MathUtils.cos(ak);
+            float sin = MathUtils.sin(ak);
+            shapeDrawer.line(cx + cos * (rCur - 7f), cy + sin * (rCur - 7f),
+                cx + cos * (rCur + 4f), cy + sin * (rCur + 4f), 2.1f, false, c3, c3);
+        }
+
+        // Fast inner pressure shock front racing outward
+        if (timeSec < 0.26f) {
+            float wp = timeSec / 0.26f;
+            float inv = 1f - wp;
+            float wr = maxR * (0.15f + 0.85f * (1f - inv * inv * inv));
+            c4.set(1f, 0.95f, 0.78f, (emissivePass ? 0.78f : 0.92f) * inv * crowdAtten);
+            shapeDrawer.setColor(c4);
+            shapeDrawer.circle(cx, cy, wr, (emissivePass ? 2.4f : 3.4f) * inv + 0.8f);
+        }
+    }
+
+    /** Ground-plane charred scorch mark with cooling ember cracks (normal alpha pass only). */
+    void drawScorchDecal(float cx, float cy, float maxR, float progress, float seed, float crowdAtten) {
+        if (progress >= 0.96f || maxR <= 2f) return;
+        float inv = 1f - progress / 0.96f;
+        float sa = inv * inv * 0.72f * crowdAtten;
+        if (sa <= 0.01f) return;
+
+        if (spriteBank != null && spriteBank.contactShadow != null) {
+            float diam = maxR * 0.92f;
+            float half = diam * 0.5f;
+            batch.setColor(0.09f, 0.06f, 0.05f, sa);
+            batch.draw(spriteBank.contactShadow, cx - half, cy - half, diam, diam);
+            batch.setColor(Color.WHITE);
+        }
+
+        if (progress < 0.55f) {
+            float ea = (1f - progress / 0.55f);
+            c1.set(1f, 0.54f, 0.14f, 0.76f * ea * ea * crowdAtten);
+            float sr = maxR * 0.42f;
+            for (int i = 0; i < 6; i++) {
+                float a = seed * 0.47f + i * 1.0472f + 0.3f;
+                float len = sr * (0.58f + (i % 2) * 0.28f);
+                float mx = cx + MathUtils.cos(a + 0.14f) * len * 0.55f;
+                float my = cy + MathUtils.sin(a + 0.14f) * len * 0.55f;
+                shapeDrawer.line(cx, cy, mx, my, 1.7f, false, c1, c1);
+                shapeDrawer.line(mx, my, cx + MathUtils.cos(a) * len, cy + MathUtils.sin(a) * len, 1.2f, false, c1, c1);
+            }
+        }
+    }
+
+    /** Kinetic Bastion Discharge for Siege Protocol deploy repulse (normal alpha dust/rim or additive arcs). */
+    void renderSiegeRepulse(TransformComponent transform, VfxComponent vfx, float progress,
+                            boolean dustOnlyPass, boolean emissivePass) {
+        if (progress >= 0.99f) return;
+        float maxR = Math.max(16f, vfx.size);
+        float timeSec = progress * 0.52f;
+        float cx = transform.x;
+        float cy = transform.y;
+
+        if (dustOnlyPass) {
+            // 1. Subtle fading dashed rim marking exact repulse radius
+            float rimA = MathUtils.clamp(1f - Math.max(0f, (progress - 0.15f) / 0.85f), 0f, 1f) * 0.55f;
+            if (rimA > 0.01f) {
+                c1.set(1f, 0.80f, 0.38f, rimA);
+                float step = MathUtils.PI2 / 24f;
+                for (int i = 0; i < 24; i++) {
+                    float a0 = i * step;
+                    drawArcPoly(cx, cy, maxR, a0, a0 + step * 0.52f, 2, 1.8f, c1);
+                }
+            }
+            // 2. Perimeter dust puff ring
+            if (progress > 0.14f && spriteBank != null && spriteBank.contactShadow != null) {
+                float dT = (progress - 0.14f) / 0.86f;
+                float dInv = 1f - dT;
+                float dA = dInv * dInv * 0.38f;
+                if (dA > 0.01f) {
+                    batch.setColor(0.82f, 0.72f, 0.58f, dA);
+                    float dEase = 1f - dInv * dInv;
+                    for (int i = 0; i < 12; i++) {
+                        float a = (i / 12f) * MathUtils.PI2 + 0.18f;
+                        float dr = maxR * (0.76f + 0.26f * dEase);
+                        float diam = 22f + (i % 3) * 6f + dT * 18f;
+                        float half = diam * 0.5f;
+                        batch.draw(spriteBank.contactShadow,
+                            cx + MathUtils.cos(a) * dr - half,
+                            cy + MathUtils.sin(a) * dr - half, diam, diam);
+                    }
+                    batch.setColor(Color.WHITE);
+                }
+            }
+            return;
+        }
+
+        // Additive / emissive pass: 4-vent segmented wave front + push streaks + claw flares
+        if (timeSec < 0.34f) {
+            float wT = timeSec / 0.34f;
+            float wInv = 1f - wT;
+            float wEase = 1f - wInv * wInv * wInv;
+            float r = maxR * (0.18f + 0.82f * wEase);
+            float spanRad = (62f - wT * 10f) * MathUtils.degreesToRadians;
+            float outerW = (emissivePass ? 3.0f : 4.2f) * wInv + 1.2f;
+            float innerW = (emissivePass ? 1.8f : 2.2f) * wInv + 0.8f;
+
+            c1.set(1f, 0.91f, 0.63f, (emissivePass ? 0.76f : 0.95f) * wInv);
+            c2.set(1f, 0.59f, 0.14f, (emissivePass ? 0.58f : 0.74f) * wInv);
+            for (int i = 0; i < 4; i++) {
+                float cAng = i * (MathUtils.PI * 0.5f);
+                drawArcPoly(cx, cy, r, cAng - spanRad * 0.5f, cAng + spanRad * 0.5f, 8, outerW, c1);
+                if (r > 12f) {
+                    drawArcPoly(cx, cy, r - 10f, cAng - spanRad * 0.42f, cAng + spanRad * 0.42f, 6, innerW, c2);
+                }
+            }
+
+            // 12 radial push force streaks
+            for (int s = 0; s < 12; s++) {
+                float sa = (s * 30f + (s % 2 == 0 ? 0f : 7f)) * MathUtils.degreesToRadians;
+                float cos = MathUtils.cos(sa);
+                float sin = MathUtils.sin(sa);
+                float hR = maxR * (0.28f + 0.72f * wEase);
+                float tR = Math.max(14f, hR - (24f + (s % 3) * 8f) * wInv);
+                Color sc = (s % 3 == 0) ? c1 : c2;
+                float sw = (s % 3 == 0 ? 2.4f : 1.5f) * (0.5f + 0.5f * wInv);
+                shapeDrawer.line(cx + cos * tR, cy + sin * tR, cx + cos * hR, cy + sin * hR, sw, false, sc, sc);
+            }
+        }
+
+        // Cardinal hydraulic anchor-claw flares (aligns with PerkVfxRenderer.renderSiegeAnchor at 45° diagonals)
+        if (timeSec < 0.14f) {
+            float fa = 1f - timeSec / 0.14f;
+            c3.set(1f, 0.97f, 0.82f, fa * (emissivePass ? 0.82f : 1f));
+            float r0 = 20f;
+            float r1 = 44f + (1f - fa) * 26f;
+            float fw = 4.6f * fa;
+            for (int k = 0; k < 4; k++) {
+                float ak = (45f + k * 90f) * MathUtils.degreesToRadians;
+                float cos = MathUtils.cos(ak);
+                float sin = MathUtils.sin(ak);
+                shapeDrawer.line(cx + cos * r0, cy + sin * r0, cx + cos * r1, cy + sin * r1, fw, false, c3, c3);
+            }
+        }
+    }
+
+    /** Ground-plane notched AoE indicator for Siege Cannon terminal detonation. */
+    void renderCannonShockwaveGround(TransformComponent transform, VfxComponent vfx, float progress,
+                                     boolean emissivePass) {
+        float maxR = Math.max(12f, vfx.size);
+        float timeSec = progress * 0.85f;
+        drawNotchedBlastRing(transform.x, transform.y, maxR, timeSec, 0.40f, vfx.color, emissivePass, 1f);
+    }
+
+    /** Scorch mark for Siege Cannon terminal detonation (normal alpha ground pass). */
+    void renderCannonShockwaveScorch(TransformComponent transform, VfxComponent vfx, float progress) {
+        drawScorchDecal(transform.x, transform.y, Math.max(12f, vfx.size), progress, vfx.seed, 1f);
+    }
+
+    /** Compact amber 5-puff kinetic burst for Siege Cannon terminal detonation (airborne pass). */
+    void renderCannonShockwaveFireball(TransformComponent transform, VfxComponent vfx, float progress,
+                                       float crowdAtten) {
+        float timeSec = progress * 0.85f;
+        if (timeSec >= 0.36f) return;
+        float fp = timeSec / 0.36f;
+        renderExplosionFireballCore(transform.x, IsoProjection.worldToDisplayY(transform.y) + 12f,
+            Math.max(12f, vfx.size), vfx.seed, false, fp, crowdAtten, true);
+    }
+
+    /** Compact additive flash core for Siege Cannon terminal detonation. */
+    void renderCannonShockwaveFlash(TransformComponent transform, VfxComponent vfx, float progress,
+                                    boolean emissivePass, float crowdAtten) {
+        float timeSec = progress * 0.85f;
+        if (timeSec >= 0.19f) return;
+        float fp = timeSec / 0.36f;
+        renderExplosionFlashCore(transform.x, IsoProjection.worldToDisplayY(transform.y) + 15f,
+            Math.max(12f, vfx.size), vfx.seed, false, fp, emissivePass, crowdAtten, true);
+    }
+
     private void renderLightningArc(TransformComponent transform, VfxComponent vfx, float progress) {
         float alpha = MathUtils.clamp(1f - progress, 0f, 1f);
         if (alpha <= 0.005f) return;
@@ -361,38 +579,33 @@ final class ProceduralVfxRenderer {
     }
 
 
-    /** Ground-plane pressure shockwave ring matching the AoE blast radius (Pass 1c & Emissive). */
+    /** Ground-plane scorch mark for explosive_rounds / chain explosions (Pass 1c normal alpha). */
+    void renderExplosionScorch(TransformComponent transform, ExplosionComponent exp,
+                               float progress, float crowdAtten) {
+        float maxR = Math.max(12f, transform.size * 0.5f);
+        drawScorchDecal(transform.x, transform.y, maxR, progress, exp != null ? exp.seed : 0f, crowdAtten);
+    }
+
+    /** Ground-plane notched AoE indicator matching the blast radius (Pass 1c additive & Emissive). */
     void renderExplosionGround(TransformComponent transform, float progress,
                                boolean emissivePass, float crowdAtten) {
-        if (progress >= 0.84f) return;
         float maxR = Math.max(12f, transform.size * 0.5f);
-        float invP = 1f - progress;
-        float shockR = maxR * (0.22f + 0.80f * (1f - invP * invP * invP));
-        float ringT = progress / 0.84f;
-        float ringInv = 1f - ringT;
-
-        if (!emissivePass) {
-            c1.set(EXP_MID.r, EXP_MID.g, EXP_MID.b, 0.36f * ringInv * ringInv * crowdAtten);
-            shapeDrawer.setColor(c1);
-            shapeDrawer.circle(transform.x, transform.y, shockR, 6.2f * ringInv + 1.5f);
-        }
-
-        c2.set(EXP_MID).lerp(EXP_CORE, MathUtils.clamp(1f - ringT * 1.25f, 0.25f, 1f));
-        c2.a = (emissivePass ? 0.78f : 0.92f) * ringInv * crowdAtten;
-        shapeDrawer.setColor(c2);
-        shapeDrawer.circle(transform.x, transform.y, shockR, (emissivePass ? 2.4f : 2.8f) * ringInv + 0.75f);
+        drawNotchedBlastRing(transform.x, transform.y, maxR, progress * 0.36f, 0.36f, EXP_MID, emissivePass, crowdAtten);
     }
 
     /** Volumetric 2.5D billowing fireball above upright entities (Pass 4, normal alpha blending). */
     void renderExplosionFireball(TransformComponent transform, ExplosionComponent exp,
                                  float progress, float crowdAtten) {
-        if (progress >= 0.96f || spriteBank == null || spriteBank.contactShadow == null) return;
+        renderExplosionFireballCore(transform.x, IsoProjection.worldToDisplayY(transform.y) + 12f,
+            Math.max(12f, transform.size * 0.5f),
+            exp != null ? exp.seed : 0f,
+            exp != null && exp.procDepth > 1,
+            progress, crowdAtten, false);
+    }
 
-        float seed = exp != null ? exp.seed : 0f;
-        boolean isChain = exp != null && exp.procDepth > 1;
-        float R = Math.max(12f, transform.size * 0.5f);
-        float baseX = transform.x;
-        float baseY = IsoProjection.worldToDisplayY(transform.y) + 12f;
+    private void renderExplosionFireballCore(float baseX, float baseY, float R, float seed, boolean isChain,
+                                             float progress, float crowdAtten, boolean compact) {
+        if (progress >= 0.96f || spriteBank == null || spriteBank.contactShadow == null) return;
 
         float invP = 1f - progress;
         float easeOut = 1f - invP * invP;
@@ -403,44 +616,47 @@ final class ProceduralVfxRenderer {
         Texture puffTex = spriteBank.contactShadow;
         int texW = puffTex.getWidth();
         int texH = puffTex.getHeight();
-        int puffCount = crowdAtten < 0.52f ? 5 : 7;
+        int puffCount = compact ? 5 : (crowdAtten < 0.52f ? 5 : 7);
+        float sizeScale = compact ? 0.64f : 1f;
         float crowdAlpha = 0.78f + 0.22f * crowdAtten;
 
         for (int i = 0; i < puffCount; i++) {
             boolean isCore = (i == puffCount - 1);
             float h1 = 0.5f + 0.5f * MathUtils.sin(seed * 1.73f + i * 4.17f);
             float h2 = 0.5f + 0.5f * MathUtils.sin(seed * 3.11f + i * 7.31f);
-            float localT = MathUtils.clamp(progress * 1.12f + (isCore ? -0.10f : 0.04f + 0.14f * (1f - i / (float) puffCount)), 0f, 1f);
+            float localT = MathUtils.clamp(progress * (compact ? 1.24f : 1.12f)
+                + (isCore ? -0.10f : 0.04f + 0.14f * (1f - i / (float) puffCount)), 0f, 1f);
             if (localT >= 0.98f) continue;
 
             float tailShrink = localT > 0.65f ? MathUtils.lerp(1f, 0.72f, (localT - 0.65f) / 0.35f) : 1f;
-            float diam = R * (isCore ? 0.80f + 0.14f * h1 : 0.54f + 0.26f * h1) * popCurve * (0.94f + 0.26f * easeOut) * tailShrink;
+            float diam = R * sizeScale * (isCore ? 0.80f + 0.14f * h1 : 0.54f + 0.26f * h1)
+                * popCurve * (0.94f + 0.26f * easeOut) * tailShrink;
             float half = diam * 0.5f;
 
             float px = baseX;
-            float py = baseY + R * (0.08f + 0.22f * easeOut);
+            float py = baseY + R * sizeScale * (0.08f + 0.22f * easeOut);
             if (!isCore) {
                 float angle = seed * 0.61f + i * 2.3999632f + (h2 - 0.5f) * 0.35f;
-                float dist = R * (0.16f + 0.34f * h1) * (0.35f + 0.65f * easeCubic);
+                float dist = R * sizeScale * (0.16f + 0.34f * h1) * (0.35f + 0.65f * easeCubic);
                 px = baseX + MathUtils.cos(angle) * dist;
-                py = baseY + MathUtils.sin(angle) * dist * 0.62f + R * (0.06f + 0.26f * h2) * easeOut + i * 2.2f;
+                py = baseY + MathUtils.sin(angle) * dist * 0.62f + R * sizeScale * (0.06f + 0.26f * h2) * easeOut + i * 2.2f;
             }
 
-            // Blackbody thermal cooling ramp: incandescent core -> amber -> crimson -> dark charcoal
+            // Blackbody thermal cooling ramp: incandescent core -> amber -> crimson -> dark charcoal (less smoke if compact)
             if (localT < 0.22f) {
                 c1.set(EXP_CORE).lerp(EXP_MID, (localT / 0.22f) * 0.60f);
             } else if (localT < 0.50f) {
                 c1.set(EXP_MID).lerp(EXP_OUTER, (localT - 0.22f) / 0.28f);
-            } else if (localT < 0.78f) {
+            } else if (localT < 0.78f && !compact) {
                 c1.set(EXP_OUTER).lerp(EXP_SMOKE, (localT - 0.50f) / 0.28f);
             } else {
-                c1.set(EXP_SMOKE);
+                c1.set(compact ? EXP_OUTER : EXP_SMOKE);
             }
             if (isCore && localT < 0.45f) {
                 c1.lerp(EXP_CORE, (1f - localT / 0.45f) * (isChain ? 0.80f : 0.65f));
             }
 
-            float baseAlpha = isCore ? 0.94f : 0.84f;
+            float baseAlpha = isCore ? 0.90f : (compact ? 0.68f : 0.84f);
             float fade = localT < 0.42f ? 1f : (1f - (localT - 0.42f) / 0.58f);
             float alpha = baseAlpha * fade * fade * crowdAlpha;
             if (alpha <= 0.015f) continue;
@@ -458,22 +674,28 @@ final class ProceduralVfxRenderer {
     /** Additive detonation flash core + starburst flame petals (Pass 4 & airborne Emissive Pass). */
     void renderExplosionFlash(TransformComponent transform, ExplosionComponent exp,
                               float progress, boolean emissivePass, float crowdAtten) {
-        if (progress >= 0.52f) return;
+        renderExplosionFlashCore(transform.x, IsoProjection.worldToDisplayY(transform.y) + 15f,
+            Math.max(12f, transform.size * 0.5f),
+            exp != null ? exp.seed : 0f,
+            exp != null && exp.procDepth > 1,
+            progress, emissivePass, crowdAtten, false);
+    }
 
-        float seed = exp != null ? exp.seed : 0f;
-        boolean isChain = exp != null && exp.procDepth > 1;
-        float R = Math.max(12f, transform.size * 0.5f);
-        float cx = transform.x;
-        float cy = IsoProjection.worldToDisplayY(transform.y) + 15f;
+    private void renderExplosionFlashCore(float cx, float cy, float R, float seed, boolean isChain,
+                                          float progress, boolean emissivePass, float crowdAtten,
+                                          boolean compact) {
+        if (progress >= 0.52f) return;
+        float sizeScale = compact ? 0.72f : 1f;
 
         if (spriteBank != null && spriteBank.softCircle != null) {
             float heartT = progress / 0.52f;
             float heartInv = 1f - heartT;
-            float diam = R * (0.72f + 0.55f * heartT) * (isChain ? 1.10f : 1.0f) * (emissivePass ? 1.15f : 0.92f);
+            float diam = R * sizeScale * (0.72f + 0.55f * heartT) * (isChain ? 1.10f : 1.0f)
+                * (emissivePass ? 1.15f : 0.92f);
             float half = diam * 0.5f;
             c1.set(EXP_MID).lerp(EXP_CORE, MathUtils.clamp(heartInv * 1.35f, 0f, 1f));
             batch.setColor(c1.r, c1.g, c1.b, (emissivePass ? 0.72f : 0.80f) * heartInv * heartInv * crowdAtten);
-            batch.draw(spriteBank.softCircle, cx - half, cy - half + R * 0.08f * heartT, diam, diam);
+            batch.draw(spriteBank.softCircle, cx - half, cy - half + R * sizeScale * 0.08f * heartT, diam, diam);
             batch.setColor(Color.WHITE);
         }
 
@@ -482,14 +704,14 @@ final class ProceduralVfxRenderer {
             float petalInv = 1f - petalT;
             float petalAlpha = petalInv * petalInv * (emissivePass ? 0.68f : 0.88f) * crowdAtten;
             float ease = 1f - petalInv * petalInv;
-            int petalCount = crowdAtten < 0.55f ? 4 : 5;
+            int petalCount = (compact || crowdAtten < 0.55f) ? 4 : 5;
             c4.set(EXP_MID);
             for (int i = 0; i < petalCount; i++) {
                 float hLen = 0.5f + 0.5f * MathUtils.sin(seed * 2.37f + i * 5.13f);
                 float hAng = 0.5f + 0.5f * MathUtils.sin(seed * 4.19f + i * 3.71f);
                 float angle = seed * 0.43f + (i / (float) petalCount) * MathUtils.PI2 + (hAng - 0.5f) * 0.42f;
-                drawFlamePetal(cx, cy, angle, R * (0.48f + 0.46f * hLen) * (0.40f + 0.65f * ease),
-                    R * (0.12f + 0.06f * hLen) * (0.45f + 0.55f * petalInv), c4, petalAlpha);
+                drawFlamePetal(cx, cy, angle, R * sizeScale * (0.48f + 0.46f * hLen) * (0.40f + 0.65f * ease),
+                    R * sizeScale * (0.12f + 0.06f * hLen) * (0.45f + 0.55f * petalInv), c4, petalAlpha);
             }
         }
     }

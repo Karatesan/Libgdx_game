@@ -264,12 +264,14 @@ public class RenderSystem extends EntitySystem {
             }
         }
         arenaGroundRenderer.renderEnemyTelegraphs(delayedBoilerBlasts, uprightEntities, false);
+        renderGroundExplosionScorches(explosionCrowdAtten);
+        renderGroundVfxNormal();
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
         if (effectsLayer != null) {
             effectsLayer.renderGroundLights(batch, spriteBank, false);
         }
         renderGroundExplosions(false, explosionCrowdAtten);
-        renderGroundVfx();
+        renderGroundVfx(false);
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         batch.setColor(Color.WHITE);
         batch.end();
@@ -352,7 +354,7 @@ public class RenderSystem extends EntitySystem {
         renderGroundEmissives();
         renderGroundExplosions(true, explosionCrowdAtten);
         arenaGroundRenderer.renderEnemyTelegraphs(delayedBoilerBlasts, uprightEntities, true);
-        renderGroundVfx();
+        renderGroundVfx(true);
         batch.setColor(Color.WHITE);
         batch.end();
 
@@ -468,7 +470,8 @@ public class RenderSystem extends EntitySystem {
             Entity entity = renderables.get(i);
             VfxComponent vfx = Mappers.vfx.get(entity);
             if (vfx != null) {
-                if (vfx.type == VfxType.SHOCKWAVE_RING || vfx.type == VfxType.CRYO_SHATTER) {
+                if (vfx.type == VfxType.SHOCKWAVE_RING || vfx.type == VfxType.CRYO_SHATTER
+                    || vfx.type == VfxType.SIEGE_REPULSE || vfx.type == VfxType.CANNON_SHOCKWAVE) {
                     groundVfx.add(entity);
                 } else {
                     elevatedEntities.add(entity);
@@ -607,6 +610,15 @@ public class RenderSystem extends EntitySystem {
         }
     }
 
+    private void renderGroundExplosionScorches(float crowdAtten) {
+        for (int i = 0, n = activeExplosions.size; i < n; i++) {
+            Entity e = activeExplosions.get(i);
+            LifeTimeComponent life = Mappers.lifeTime.get(e);
+            float progress = (life != null && life.maxTime > 0f) ? MathUtils.clamp(1f - life.timer / life.maxTime, 0f, 1f) : 0.5f;
+            vfxRenderer.renderExplosionScorch(Mappers.transform.get(e), Mappers.explosionTag.get(e), progress, crowdAtten);
+        }
+    }
+
     private void renderGroundExplosions(boolean emissivePass, float crowdAtten) {
         for (int i = 0, n = activeExplosions.size; i < n; i++) {
             Entity e = activeExplosions.get(i);
@@ -627,6 +639,19 @@ public class RenderSystem extends EntitySystem {
                 vfxRenderer.renderExplosionFlash(t, exp, progress, emissivePass, crowdAtten);
             } else {
                 vfxRenderer.renderExplosionFireball(t, exp, progress, crowdAtten);
+            }
+        }
+        for (int i = 0, n = groundVfx.size; i < n; i++) {
+            Entity e = groundVfx.get(i);
+            VfxComponent vfx = Mappers.vfx.get(e);
+            if (vfx == null || vfx.type != VfxType.CANNON_SHOCKWAVE) continue;
+            LifeTimeComponent life = Mappers.lifeTime.get(e);
+            float progress = (life != null && life.maxTime > 0f) ? MathUtils.clamp(1f - life.timer / life.maxTime, 0f, 1f) : 0f;
+            TransformComponent t = Mappers.transform.get(e);
+            if (flashPass) {
+                vfxRenderer.renderCannonShockwaveFlash(t, vfx, progress, emissivePass, crowdAtten);
+            } else {
+                vfxRenderer.renderCannonShockwaveFireball(t, vfx, progress, crowdAtten);
             }
         }
     }
@@ -671,7 +696,26 @@ public class RenderSystem extends EntitySystem {
         }
     }
 
-    private void renderGroundVfx() {
+    private void renderGroundVfxNormal() {
+        for (int i = 0, n = groundVfx.size; i < n; i++) {
+            Entity entity = groundVfx.get(i);
+            VfxComponent vfx = Mappers.vfx.get(entity);
+            if (vfx == null) continue;
+            if (vfx.type != VfxType.SIEGE_REPULSE && vfx.type != VfxType.CANNON_SHOCKWAVE) continue;
+            TransformComponent transform = Mappers.transform.get(entity);
+            LifeTimeComponent life = Mappers.lifeTime.get(entity);
+            float progress = (life != null && life.maxTime > 0f)
+                ? MathUtils.clamp(1f - life.timer / life.maxTime, 0f, 1f)
+                : 0f;
+            if (vfx.type == VfxType.SIEGE_REPULSE) {
+                vfxRenderer.renderSiegeRepulse(transform, vfx, progress, true, false);
+            } else {
+                vfxRenderer.renderCannonShockwaveScorch(transform, vfx, progress);
+            }
+        }
+    }
+
+    private void renderGroundVfx(boolean emissivePass) {
         for (int i = 0, n = groundVfx.size; i < n; i++) {
             Entity entity = groundVfx.get(i);
             TransformComponent transform = Mappers.transform.get(entity);
@@ -680,7 +724,13 @@ public class RenderSystem extends EntitySystem {
             float progress = (life != null && life.maxTime > 0f)
                 ? MathUtils.clamp(1f - life.timer / life.maxTime, 0f, 1f)
                 : 0f;
-            vfxRenderer.renderVfx(transform, vfx, progress);
+            if (vfx.type == VfxType.SIEGE_REPULSE) {
+                vfxRenderer.renderSiegeRepulse(transform, vfx, progress, false, emissivePass);
+            } else if (vfx.type == VfxType.CANNON_SHOCKWAVE) {
+                vfxRenderer.renderCannonShockwaveGround(transform, vfx, progress, emissivePass);
+            } else {
+                vfxRenderer.renderVfx(transform, vfx, progress);
+            }
         }
     }
 

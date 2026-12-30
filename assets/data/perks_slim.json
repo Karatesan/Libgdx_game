@@ -179,22 +179,6 @@
     ]
   },
   {
-    "id": "depleted_uranium",
-    "name": "Depleted Uranium",
-    "description": "Dense rounds that tear through multiple targets.",
-    "levels": [
-      {
-        "levelUpDescription": "Bullets pierce 1 enemy\n85% dmg kept per pierce"
-      },
-      {
-        "levelUpDescription": "Bullets pierce 3 enemies (+2)\n+10% Damage (85% dmg/pierce)"
-      },
-      {
-        "levelUpDescription": "Bullets pierce 5 enemies (+2)\n+20% Damage (85% dmg/pierce)"
-      }
-    ]
-  },
-  {
     "id": "thick_skin",
     "name": "Thick Skin",
     "description": "Hardens your frame, turning raw mass into stopping power.",

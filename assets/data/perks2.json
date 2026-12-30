@@ -791,58 +791,6 @@
     ]
   },
   {
-    "id": "depleted_uranium",
-    "name": "Depleted Uranium",
-    "description": "Dense rounds that tear through multiple targets.",
-    "rarity": "COMMON",
-    "maxLevel": 3,
-    "levels": [
-      {
-        "level": 1,
-        "levelUpDescription": "Bullets pierce 1 enemy\n85% dmg kept per pierce",
-        "effects": [
-          {
-            "type": "TRAIT_ADDITION",
-            "target": "PIERCE",
-            "value": 1
-          }
-        ]
-      },
-      {
-        "level": 2,
-        "levelUpDescription": "Bullets pierce 3 enemies (+2)\n+10% Damage (85% dmg/pierce)",
-        "effects": [
-          {
-            "type": "TRAIT_ADDITION",
-            "target": "PIERCE",
-            "value": 2
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": 0.1
-          }
-        ]
-      },
-      {
-        "level": 3,
-        "levelUpDescription": "Bullets pierce 5 enemies (+2)\n+20% Damage (85% dmg/pierce)",
-        "effects": [
-          {
-            "type": "TRAIT_ADDITION",
-            "target": "PIERCE",
-            "value": 2
-          },
-          {
-            "type": "STAT_MODIFIER",
-            "target": "damageMultiplier",
-            "value": 0.1
-          }
-        ]
-      }
-    ]
-  },
-  {
     "id": "thick_skin",
     "name": "Thick Skin",
     "description": "Hardens your frame, turning raw mass into stopping power.",
@@ -2202,7 +2150,7 @@
     "rarity": "RARE",
     "maxLevel": 3,
     "requiresAny": [
-      "depleted_uranium",
+      "heavy_ordnance",
       "assassins_mark",
       "overcharge",
       "loaded_dice"
@@ -3101,7 +3049,7 @@
       "thick_skin",
       "iron_plates",
       "pain_engine",
-      "heavy_ordnance"
+      "second_wind"
     ],
     "requiresMinLevels": 3,
     "requiresMinDistinct": 2,
@@ -3165,7 +3113,7 @@
       },
       {
         "level": 2,
-        "levelUpDescription": "Repulse 160r | Mines 1.5s (max 4, 30% slow)\nCannon: +270% Dmg, 105r/75% AoE, +1 Prc\n+200 KB, 2.25x Size, +16 Armor\n+90% Pickup, 30% slower FR",
+        "levelUpDescription": "Repulse 160r | Mines 1.5s (max 4, 30% slow)\nCannon: +270% Dmg, 105r/75% AoE on stop\n+200 KB, 2.25x Size, +16 Armor\n+90% Pickup, 30% slower FR",
         "effects": [
           {
             "type": "SIEGE_MODE",
@@ -3198,10 +3146,6 @@
                 "value": 1.25
               },
               {
-                "target": "PIERCE",
-                "value": 1
-              },
-              {
                 "target": "knockbackForce",
                 "value": 200.0
               },
@@ -3223,7 +3167,7 @@
       },
       {
         "level": 3,
-        "levelUpDescription": "Repulse 180r | Mines 1.1s (max 5, 40% slow)\nCannon: +380% Dmg, 125r/90% AoE, +1 Prc\n+250 KB, 2.5x Size, +22 Armor\n+120% Pickup, 25% slower FR",
+        "levelUpDescription": "Repulse 180r | Mines 1.1s (max 5, 40% slow)\nCannon: +380% Dmg, 125r/90% AoE on stop\n+250 KB, 2.5x Size, +22 Armor\n+120% Pickup, 25% slower FR",
         "effects": [
           {
             "type": "SIEGE_MODE",
@@ -3254,10 +3198,6 @@
               {
                 "target": "projectileSizeMultiplier",
                 "value": 1.5
-              },
-              {
-                "target": "PIERCE",
-                "value": 1
               },
               {
                 "target": "knockbackForce",

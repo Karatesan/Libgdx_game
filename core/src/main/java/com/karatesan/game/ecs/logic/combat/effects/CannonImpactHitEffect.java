@@ -8,7 +8,9 @@ import com.karatesan.game.audio.SoundCue;
 import com.karatesan.game.ecs.Mappers;
 import com.karatesan.game.ecs.components.combat.hit.HitOutcome;
 import com.karatesan.game.ecs.components.combat.hit.HitSourceType;
+import com.karatesan.game.ecs.components.combat.projectile.PierceStampComponent;
 import com.karatesan.game.ecs.components.perks.SiegeProtocolComponent;
+import com.karatesan.game.ecs.components.render.VfxType;
 import com.karatesan.game.ecs.components.render.VisualComponent;
 import com.karatesan.game.ecs.components.render.VisualId;
 import com.karatesan.game.ecs.components.tag.EnemyComponent;
@@ -18,11 +20,13 @@ import com.karatesan.game.ecs.logic.combat.projectile.ProjectileImpactContext;
 import com.karatesan.game.ecs.spatial.EnemySpatialGrid;
 
 /**
- * Emits a radial kinetic shockwave when a Siege Protocol Lv 3 heavy cannon shell hits an enemy.
+ * Emits a radial kinetic shockwave when a Siege Protocol heavy cannon shell terminates on an enemy
+ * (or on its first hit if the shell has infinite pierce).
  */
 public class CannonImpactHitEffect implements ProjectileHitEffect {
 
-    private static final Color SHOCKWAVE_COLOR = new Color(1f, 0.58f, 0.16f, 0.85f);
+    private static final Color SHOCKWAVE_COLOR = new Color(1f, 0.70f, 0.28f, 0.92f);
+    private static final float SHOCKWAVE_VFX_DURATION = 0.85f;
 
     private final EntityFactory factory;
     private final EnemySpatialGrid enemyGrid;
@@ -55,6 +59,20 @@ public class CannonImpactHitEffect implements ProjectileHitEffect {
             return;
         }
 
+        // Option B: detonate only when the shell terminates (exhausted pierce/ricochet),
+        // or on its first hit if it carries infinite pierce.
+        boolean terminated = Mappers.pendingRemoval.has(context.bullet);
+        if (!terminated) {
+            PierceStampComponent pierce = Mappers.pierce.get(context.bullet);
+            boolean infiniteFirstHit = pierce != null
+                && pierce.remaining == PierceStampComponent.INFINITE_PIERCE
+                && !context.hit.fromPierce
+                && !context.hit.fromRicochet;
+            if (!infiniteFirstHit) {
+                return;
+            }
+        }
+
         SiegeProtocolComponent siege = Mappers.siegeProtocol.get(context.hit.attacker);
         if (siege == null || siege.cannonShockwaveRadius <= 0f || siege.cannonShockwaveDamagePercent <= 0f) {
             return;
@@ -71,6 +89,7 @@ public class CannonImpactHitEffect implements ProjectileHitEffect {
             ? SoundCue.SIEGE_CANNON_SHOCKWAVE : SoundCue.PERK_EXPLOSION, context.hit.x, context.hit.y);
         RadialPulseHelper.emitShockwave(factory, enemyGrid, candidates, context.hit.attacker,
             context.hit.x, context.hit.y, siege.cannonShockwaveRadius, dmg, 140f,
-            HitSourceType.SIEGE, 1, excludedId, SHOCKWAVE_COLOR, 0.20f);
+            HitSourceType.SIEGE, 1, excludedId, SHOCKWAVE_COLOR, SHOCKWAVE_VFX_DURATION,
+            VfxType.CANNON_SHOCKWAVE);
     }
 }

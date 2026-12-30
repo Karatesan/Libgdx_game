@@ -581,6 +581,7 @@ public class WeaponSystem extends EntitySystem implements PausableSystem {
                 if (cameraSystem != null) cameraSystem.triggerRecoilKick(shotAngleDeg, 0.40f, 0.05f);
             }
             case SIEGE -> {
+                effectsLayer.spawnSiegeShotSmoke(transform.x, transform.y, muzzleX, muzzleY, muzzleZ, shotAngleDeg);
                 entityFactory.effects().createMuzzleFlashVfx(muzzleX, muzzleY, muzzleZ, shotAngleDeg,
                     44f + tier * 3f, 0.155f, SIEGE_FLASH_COLOR, tier, WeaponVisualType.SIEGE, followPlayerMuzzle);
                 effectsLayer.spawnGroundLight(muzzleX, muzzleY, 125f, 1.0f, 0.50f, 0.14f, 0.70f, 0.13f);

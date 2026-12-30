@@ -534,6 +534,65 @@ public class WorldEffectsLayer {
         }
     }
 
+    /**
+     * Heavy cannon recoil smoke: twin opposing parallel barrel-vent lines of SMOKE_HEAVY
+     * plus a thin ground dust ring of SMOKE_SOFT radiating around the player.
+     */
+    public void spawnSiegeShotSmoke(float playerX, float playerY,
+                                    float muzzleX, float muzzleY, float muzzleZ, float aimDeg) {
+        float rad = aimDeg * MathUtils.degreesToRadians;
+        float fwdX = MathUtils.cos(rad);
+        float fwdY = MathUtils.sin(rad);
+        float perpX = -fwdY;
+        float perpY = fwdX;
+
+        // 1. Twin opposing parallel muzzle-brake vent plumes
+        final int perSide = 6;
+        for (int side = -1; side <= 1; side += 2) {
+            float dirX = perpX * side;
+            float dirY = perpY * side;
+            for (int i = 0; i < perSide; i++) {
+                float t = i / (float) (perSide - 1);
+                float sideOffset = 5f + t * 14f;
+                float backOffset = MathUtils.random(-2f, 2f);
+                float speed = MathUtils.lerp(48f, 118f, t) + MathUtils.random(-8f, 8f);
+                float driftFwd = MathUtils.random(-8f, 8f);
+                float shade = MathUtils.random(0.62f, 0.78f);
+                emitSmokePuff(
+                    muzzleX + dirX * sideOffset + fwdX * backOffset,
+                    muzzleY + dirY * sideOffset + fwdY * backOffset,
+                    muzzleZ + MathUtils.random(-2f, 2f),
+                    dirX * speed + fwdX * driftFwd,
+                    dirY * speed + fwdY * driftFwd,
+                    MathUtils.random(4f, 16f),
+                    MathUtils.lerp(11f, 16f, t) + MathUtils.random(-1.5f, 1.5f),
+                    MathUtils.lerp(24f, 38f, t) + MathUtils.random(-2f, 2f),
+                    MathUtils.random(0.42f, 0.64f),
+                    shade + 0.03f, shade + 0.01f, shade - 0.02f,
+                    MathUtils.lerp(0.82f, 0.62f, t), SMOKE_HEAVY, 0f);
+            }
+        }
+
+        // 2. Thin mortar-style ground recoil dust ring around the player
+        final int ringCount = 16;
+        for (int i = 0; i < ringCount; i++) {
+            float baseAngle = (i / (float) ringCount) * MathUtils.PI2;
+            float angle = baseAngle + MathUtils.random(-0.10f, 0.10f);
+            float startRadius = MathUtils.random(16f, 22f);
+            float speed = MathUtils.random(75f, 112f);
+            float shade = MathUtils.random(0.66f, 0.78f);
+            emitSmokePuff(
+                playerX + MathUtils.cos(angle) * startRadius,
+                playerY + MathUtils.sin(angle) * startRadius,
+                MathUtils.random(2f, 6f),
+                MathUtils.cos(angle) * speed, MathUtils.sin(angle) * speed, MathUtils.random(4f, 12f),
+                MathUtils.random(14f, 20f), MathUtils.random(34f, 46f),
+                MathUtils.random(0.38f, 0.56f),
+                shade + 0.02f, shade, shade - 0.02f,
+                MathUtils.random(0.34f, 0.46f), SMOKE_SOFT, 0f);
+        }
+    }
+
     public void spawnHeatWisp(float x, float y, float z) {
         emitSmokePuff(x + MathUtils.random(-2.5f, 2.5f), y + MathUtils.random(-2.5f, 2.5f), z,
             MathUtils.random(-12f, 12f), MathUtils.random(-10f, 10f), MathUtils.random(24f, 44f),

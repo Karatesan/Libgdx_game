@@ -37,7 +37,6 @@ DEDICATED_PERK_METRIC = {
     "explosive_rounds": "explosion_damage",
     "bouncing_chaos": "ricochet_damage",
     "pinball_wizard": "ricochet_damage",
-    "depleted_uranium": "pierce_damage",
     "railgun_tech": "pierce_damage",
     "lucky_strikes": "bonus_shot_damage",
     "assassins_mark": "mark_kills",
